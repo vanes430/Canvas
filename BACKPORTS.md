@@ -32,17 +32,31 @@ Rules for this fork:
   `@@ -110,7 +_,7 @@` — the `+_` side is recalculated automatically; minus-side
   line numbers reference the tree state produced by `applyUpstream` + base patches).
 
-## Backported
+## Backport stream
 
-| Upstream commit(s) | Subject | Fork commit | Why |
-|---|---|---|---|
-| `ebd5382f` / `b8080fea` / `3b777a77` (wrapper) + `3c1f3d15` (param fix) | Region-threading wrapper for `PlayerList.reloadAdvancementData()` / `reloadRecipes()` | `6c82a99e` | On 26.1.2 these loops run on the caller thread. Any runtime resource reload (e.g. a plugin re-registering Bukkit recipes → `RecipeManager.finalizeRecipeLoading()` → `PlayerList.reloadResources()`) then mutates/iterates every online player's non-thread-safe advancement HashSets from a foreign region thread while their own ticks iterate them → `ConcurrentModificationException` in `PlayerAdvancements.flushDirty` → Canvas kicks the player. Upstream 26.2 wraps both loops in `taskScheduler.scheduleOrExecute` (their comment: the unwrapped version "would kill any player that is outside the region in context"). |
-| `14553ed3` | Thread check for `PlayerAdvancements.award()` / `revoke()` | `8ea7aa08` | Fail-fast guard: cross-thread award/revoke now throws instead of silently corrupting the dirty sets (defense in depth for the bug above). Patch tool-generated via `rebuildMinecraftSourcePatches`. |
-| `9ad41deb` | Region-threaded breeding criterion triggers (`Animal.spawnChildFromBreeding`, `TurtleBreedGoal.breed`) | `e3a14008` | awardStat + BRED_ANIMALS.trigger routed through `taskScheduler.scheduleOrExecute` — breeding can complete outside the love-causer's region. |
-| `021409f8` | Fox breeding criterion trigger (`FoxBreedGoal.breed`) | `8307a5f7` | Same fix for foxes, with upstream's partner-snapshot local. |
-| `66e84257` | `ServerLevel.getLocalPlayers(selector[, maxResults])` overloads + usages (LightningBolt 256-block loop, EnderDragonFight validPlayer loop) | `dd954440` | Region-local player iteration; never touches out-of-region players. |
-| `989ae18b` | Entity selector AABB thread-check fix | `db3b096c` | Selector boxes crossing region bounds tripped `getEntities` thread checks; now collects via predicate overload + manual AABB intersect. |
-| `8aba8c2b` | Criterion trigger region-threading races | `249aba58` | `SimpleCriterionTrigger.trigger` guard (placed after the `disableCriterionTrigger` early-return to mirror 26.2's effective behavior), `ServerRecipeBook.addRecipes/removeRecipes` guards, `PLAYER_HURT_ENTITY` (×2) + `THROWN_ITEM_PICKED_UP_BY_ENTITY` + `CURED_ZOMBIE_VILLAGER` triggers routed through `scheduleOrExecute`. LightningBolt hunk skipped — superseded by the `66e84257` port. Adapted to 26.1.2 shapes (instanceof bindings, package `advancements/criterion`). |
+One entry per fork commit, in order, until the queue is exhausted.
+Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
+
+1. backported at `6c82a99e` <- `ebd5382f`/`b8080fea`/`3b777a77` + `3c1f3d15` — **PlayerList.reloadAdvancementData/reloadRecipes region-threading wrapper** — build 877
+   - **Alasan**: di 26.1.2 kedua loop itu jalan di thread pemanggil. Reload resource runtime (plugin re-register resep Bukkit → `RecipeManager.finalizeRecipeLoading()` → `PlayerList.reloadResources()`) memodifikasi/mengiterasi HashSet advancement SEMUA pemain online yang tidak thread-safe dari foreign region thread, sementara tick pemain sendiri mengiterasi set yang sama → `ConcurrentModificationException` di `PlayerAdvancements.flushDirty` → Canvas nge-kick pemain (bug `/mi reload all` — deterministik 3/3 saat ada pemain online). Upstream 26.2 membungkus kedua loop dengan `taskScheduler.scheduleOrExecute` (komentar mereka: tanpa wrapper "would kill any player that is outside the region in context").
+
+2. backported at `8ea7aa08` <- `14553ed3` — **Thread check untuk PlayerAdvancements award/revoke** — build 878
+   - **Alasan**: fail-fast guard — award/revoke criterion dari thread asing sekarang melempar exception eksplisit, bukan diam-diam merusak dirty set. Defense in depth untuk #1: sisa caller async yang salah akan terlihat jelas di log, bukan jadi CME kick acak.
+
+3. backported at `e3a14008` <- `9ad41deb` — **Breeding criterion trigger region-threading (Animal.spawnChildFromBreeding + TurtleBreedGoal.breed)** — build 878
+   - **Alasan**: `awardStat(ANIMALS_BRED)` + `BRED_ANIMALS.trigger` jalan di thread yang menyelesaikan breeding — bisa di luar region love-causer → pelanggaran thread check / korupsi state criteria. Sekarang dijadwalkan lewat `scheduleOrExecute` (snapshot `fDamage`/`partner` seperti upstream).
+
+4. backported at `8307a5f7` <- `021409f8` — **Fox breeding criterion trigger region-threading (FoxBreedGoal.breed)** — build 878
+   - **Alasan**: fix yang sama seperti #3 untuk jalur fox breeding, dengan partner-snapshot local seperti upstream.
+
+5. backported at `dd954440` <- `66e84257` — **ServerLevel.getLocalPlayers(selector[, maxResults]) overloads + usages (LightningBolt, EnderDragonFight)** — build 878
+   - **Alasan**: loop pemain 256-block LightningBolt dan loop `validPlayer` EnderDragonFight mengiterasi daftar pemain GLOBAL (bisa berisi pemain di luar region → thread check). Overload region-local baru memastikan iterasi hanya pemain lokal region tersebut.
+
+6. backported at `db3b096c` <- `989ae18b` — **Entity selector region-bounds thread-check fix** — build 878
+   - **Alasan**: bounding box selector yang cukup besar sampai memotong batas region membuat overload `getEntities` berbasis AABB kena thread check. Sekarang koleksi lewat overload predicate + cek intersect AABB manual (entitas di luar box tetap tersaring).
+
+7. backported at `249aba58` <- `8aba8c2b` — **Criterion trigger region-threading races** — build 879
+   - **Alasan**: beberapa criterion fire di luar thread pemain: `PLAYER_HURT_ENTITY` (jalur hurt + shield-block — "indirect damage sources" bisa beda thread), `THROWN_ITEM_PICKED_UP_BY_ENTITY` (`getGlobalPlayerByUUID` di-override ServerLevel untuk ambil dari full player list → pemain bisa out-of-region), `CURED_ZOMBIE_VILLAGER` (conversion starter bisa out-of-region). Ditambah guard `ensureTickThread` di funnel `SimpleCriterionTrigger.trigger` dan `ServerRecipeBook.addRecipes/removeRecipes`. Hunk LightningBolt di-skip (sudah disupersede #5). Adaptasi bentuk 26.1.2: binding `instanceof`, guard ditaruh SESUDAH early-return `disableCriterionTrigger` (26.1.2 menaruh config check di method base — penempatan ini mereplikasi perilaku efektif 26.2), package `advancements/criterion`.
 
 ## Deploy status
 
@@ -51,8 +65,12 @@ Rules for this fork:
 - Build 878 (`26.1.2.build.878-stable`, commit `db3b096c`) — adds the advancement
   thread checks (`8ea7aa08`), breeding criterion triggers (`e3a14008`, `8307a5f7`),
   `getLocalPlayers` overloads + usages (`dd954440`) and the entity-selector fix
-  (`db3b096c`). Boot clean (0 errors, all plugins enabled), reload smoke clean;
-  player-side live test of the reload-kick scenario pending.
+  (`db3b096c`). Boot clean (0 errors, all plugins enabled), reload smoke clean.
+- Build 879 (`26.1.2.build.879-stable`, banner commit `83bbc1b` = docs HEAD captured
+  at versioning time; code identical to `249aba58`) — adds the criterion trigger race
+  fixes (`8aba8c2b`). Boot clean: 0 errors, 0 guard exceptions.
+- Player-side live test of the reload-kick scenario: **pending** (needs a logged-in
+  player; idle players don't dirty the advancement sets, so the old bug can't fire).
 - Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
   gradle invocations — combined in one graph they trip a validation problem
   (`:applyAllPatches` uses `:canvas-api:generateApiVersioningFile` output without a
