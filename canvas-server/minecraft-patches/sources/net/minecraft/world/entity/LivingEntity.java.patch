@@ -140,6 +140,14 @@
      }
  
      private void updateGlowingStatus() {
+@@ -1079,6 +_,7 @@
+     }
+ 
+     public boolean canAttack(final LivingEntity target) {
++        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(target)) return false; // Canvas - region threading
+         return (!(target instanceof Player) || this.level().getDifficulty() != Difficulty.PEACEFUL) && target.canBeSeenAsEnemy();
+     }
+ 
 @@ -1593,7 +_,16 @@
          }
  

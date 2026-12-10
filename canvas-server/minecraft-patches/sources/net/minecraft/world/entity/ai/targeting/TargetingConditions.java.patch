@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/entity/ai/targeting/TargetingConditions.java
++++ b/net/minecraft/world/entity/ai/targeting/TargetingConditions.java
+@@ -60,6 +_,12 @@
+         if (targeter == target) {
+             return false;
+         }
++        // Canvas start - region threading
++
++        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(target)) {
++            return false;
++        }
++        // Canvas end - region threading
+ 
+         if (!target.canBeSeenByAnyone()) {
+             return false;

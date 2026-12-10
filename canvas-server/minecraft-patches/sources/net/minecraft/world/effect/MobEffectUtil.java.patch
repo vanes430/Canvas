@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/effect/MobEffectUtil.java
++++ b/net/minecraft/world/effect/MobEffectUtil.java
+@@ -90,6 +_,7 @@
+             // Paper start - Add ElderGuardianAppearanceEvent
+             input -> {
+                 final boolean condition = input.gameMode.isSurvival()
++                && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(input) // Canvas - region threading
+                 && (source == null || !source.isAlliedTo(input))
+                 && position.closerThan(input.position(), radius)
+                 && (

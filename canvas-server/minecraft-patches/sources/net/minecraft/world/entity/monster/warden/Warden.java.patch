@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/monster/warden/Warden.java
++++ b/net/minecraft/world/entity/monster/warden/Warden.java
+@@ -386,7 +_,7 @@
+     @Contract("null->false")
+     public boolean canTargetEntity(final @Nullable Entity entity) {
+         return entity instanceof LivingEntity livingEntity
+-            && this.level() == entity.level()
++            && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(entity) // Canvas - region threading
+             && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity)
+             && !this.isAlliedTo(entity)
+             && !livingEntity.is(EntityType.ARMOR_STAND)
