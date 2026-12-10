@@ -225,8 +225,7 @@
          }
      }
  
-@@ -1358,8 +_,17 @@
-         // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
+@@ -1375,8 +_,17 @@
          //     playerAdvancements.reload(this.server.getAdvancements());
          // }
          for (ServerPlayer player : this.players) {
@@ -245,7 +244,8 @@
 +            // Canvas end - region threading
          }
          // CraftBukkit end
-@@ -1381,7 +_,16 @@
+ 
+@@ -1397,8 +_,17 @@
          );
  
          for (ServerPlayer player : this.players) {
@@ -264,3 +264,4 @@
 +            // Canvas end - region threading
          }
      }
+ 

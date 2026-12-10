@@ -10,11 +10,18 @@ Rules for this fork:
 - Every critical backport / patch-API change must be **built locally, live-tested on
   the server, and deployed via a panel restart** before it counts as done.
 - Build: `BUILD_NUMBER=<n> JAVA_HOME=<jdk25> ./gradlew applyAllPatches && BUILD_NUMBER=<n> ./gradlew createPaperclipJar`
-  (Java 25 required; git identity must be configured — the patch tooling commits
-  internally). **Always set a numeric `BUILD_NUMBER`** (877+ for post-876 builds):
+  (or just `../build.sh` — wrapper that auto-increments the build number).
+  Java 25 required; git identity must be configured — the patch tooling commits
+  internally. **Always set a numeric `BUILD_NUMBER`** (877+ for post-876 builds):
   without it the version becomes `26.1.2.local-SNAPSHOT`, and the `local` token
   breaks version parsers downstream (AuraSkills `VersionUtils` died with
   `NumberFormatException: "local"` while loading skills).
+- **Patches are tool-generated, never hand-written**: edit the applied tree
+  (`canvas-server/src/minecraft/java/`) → run `./gradlew rebuildMinecraftSourcePatches`
+  (see `rbp.sh` / `prepare_for_patch_roulette.sh`). The tool regenerates all source
+  patches from the tree diff (143 files; untouched ones come out byte-identical) with
+  exact roulette line references. Hand-written hunks only apply via fuzzy context
+  matching and drift from the tool's line numbering.
 - Deploy: the root `server.jar` is the self-contained Paperclip (embedded
   `server-26.1.2.jar.patch` + libraries). Replace the root `server.jar` with the
   freshly built paperclip and move the old `versions/26.1.2/canvas-26.1.2.jar`
@@ -30,7 +37,7 @@ Rules for this fork:
 | Upstream commit(s) | Subject | Fork commit | Why |
 |---|---|---|---|
 | `ebd5382f` / `b8080fea` / `3b777a77` (wrapper) + `3c1f3d15` (param fix) | Region-threading wrapper for `PlayerList.reloadAdvancementData()` / `reloadRecipes()` | `6c82a99e` | On 26.1.2 these loops run on the caller thread. Any runtime resource reload (e.g. a plugin re-registering Bukkit recipes → `RecipeManager.finalizeRecipeLoading()` → `PlayerList.reloadResources()`) then mutates/iterates every online player's non-thread-safe advancement HashSets from a foreign region thread while their own ticks iterate them → `ConcurrentModificationException` in `PlayerAdvancements.flushDirty` → Canvas kicks the player. Upstream 26.2 wraps both loops in `taskScheduler.scheduleOrExecute` (their comment: the unwrapped version "would kill any player that is outside the region in context"). |
-| `14553ed3` | Thread check for `PlayerAdvancements.award()` / `revoke()` | pending | Fail-fast guard: cross-thread award/revoke now throws instead of silently corrupting the dirty sets (defense in depth for the bug above). |
+| `14553ed3` | Thread check for `PlayerAdvancements.award()` / `revoke()` | `8ea7aa08` | Fail-fast guard: cross-thread award/revoke now throws instead of silently corrupting the dirty sets (defense in depth for the bug above). Patch tool-generated via `rebuildMinecraftSourcePatches`. |
 
 ## Already present on this branch (do not re-backport)
 
