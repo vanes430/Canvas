@@ -9,6 +9,18 @@
          this.chatMessageChain = new FutureChain(server.chatExecutor); // CraftBukkit - async chat
          this.tickEndEvent = new io.papermc.paper.event.packet.ClientTickEndEvent(player.getBukkitEntity()); // Paper - add client tick end event
          this.playerGameConnection =  new io.papermc.paper.connection.PaperPlayerGameConnection(this); // Paper
+@@ -821,6 +_,11 @@
+             this.lastGoodZ = this.awaitingPositionFromClient.z;
+             this.player.hasChangedDimension();
+             this.awaitingPositionFromClient = null;
++            // Canvas start - fix moved too quickly loop on join
++            if (this.tickCount == 0) {
++                this.resetPosition();
++            }
++            // Canvas end - fix moved too quickly loop on join
+             this.player.level().getChunkSource().move(this.player); // CraftBukkit
+         }
+     }
 @@ -2475,7 +_,7 @@
          command = event.getMessage().substring(1);
          // CraftBukkit end
