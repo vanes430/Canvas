@@ -45,9 +45,9 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 26/49 fix-kandidat sudah di-backport (20 deployed di 877-882; 883 live; wave-1 di build berikutnya) · 3 already-present + 10 policy-(a) skip terdokumentasi · 10 masih di antrean (Tier-3 wave-2)
+**Progress**: 29/49 fix-kandidat sudah di-backport (26 deployed di build 877-883 + 917; wave-2a menunggu build 918) · 3 already-present + 10 policy-(a) skip terdokumentasi · 7 masih di antrean (Tier-3 wave-2b).
 
-One entry per fork commit, in order, until the queue is exhausted.
+One entry per fork commit, in chronological order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
 
 1. backported at `6c82a99e` <- `ebd5382f`/`b8080fea`/`3b777a77` + `3c1f3d15` — **PlayerList.reloadAdvancementData/reloadRecipes region-threading wrapper** — build 877
@@ -113,6 +113,9 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 21. backported at `e90946da` <- `1771aead` — **MC-261810 firework low-propulsion fix (FireworkRocketEntity.onBelowWorld + config `vanillaFixes.mc261810`)** — build 883
    - **Alasan**: firework rocket yang menempel entitas dibuang `onBelowWorld()` padahal entitas tempelnya masih di tick-region yang sama → boost putus ~1 tick. Override skip discard saat flag config ON (**default false** = default upstream — opt-in) + entitas tempel di region (`isTickThreadFor(Entity)` overload verified). Flag masuk Part `UpstreamFixes` (pola bare-field, konsisten sibling `mc*`).
 
+22. backported at `a18b4afe` <- `649a3c36` — **EnderDragon velocity-packet filter (ServerEntity)** — build 883
+   - **Alasan**: naga yang di-summon via command (atau edge-case first world load) tidak pernah menerima velocity packet → wing-flapping di client terlihat abnormal cepat sampai kena hit. EnderDragon ikut daftar filter motion-packet (bersama ShulkerBullet/EyeOfEnder/Squid/ItemEntity) + komentar item 5. Re-indent komentar kosmetik upstream di-skip.
+
 23. backported at `ced8a6f9` <- `4920e986` (#279) — **ActivityArrayMap hashCode/iterator fixes** — build 916+
    - **Alasan**: class util map Canvas (turunan Leaf brain-collections): hashCode salah, equals/iterator内部 rapuh (SimpleEntry, remove() iterator tak support). Ketiga file utama verified BYTE-IDENTIK antara parent 26.2 dan tree 26.1.2 → versi post-fix diambil verbatim ke `src/sources/java`; package-info dapat `@NullMarked` (jspecify sudah dipakai di source set itu).
 
@@ -125,8 +128,14 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 26. backported at `27cfebb8` <- `28c7ab99` — **async-teleport login/logout hard ISE** — build 916+
    - **Alasan**: `canvas$ensureCanTeleportAsync` kini hard-throws `IllegalStateException` untuk ServerPlayer saat login (`suppressTrackerForLogin`) / logout (`hasDisconnected`) — kedua state itu tidak boleh di-silence lewat path soft TeleportValidationException: teleport async di sana merusak pemain parah / orphan region. Field API verified ada di 26.1.2.
 
-22. backported at `a18b4afe` <- `649a3c36` — **EnderDragon velocity-packet filter (ServerEntity)** — build 883
-   - **Alasan**: naga yang di-summon via command (atau edge-case first world load) tidak pernah menerima velocity packet → wing-flapping di client terlihat abnormal cepat sampai kena hit. EnderDragon ikut daftar filter motion-packet (bersama ShulkerBullet/EyeOfEnder/Squid/ItemEntity) + komentar item 5. Re-indent komentar kosmetik upstream di-skip.
+27. backported at `6b109c5b` <- `f569db16` (#297) — **PlayerList playersByName concurrent map** — build 918
+   - **Alasan**: map `playersByName` di-akses region thread sementara list utama dimutasi thread lain → `ConcurrentHashMap` (komentar upstream dipertahankan).
+
+28. backported at `b81137b4` <- `5f5bb692` — **bstats build number lenient** — build 918
+   - **Alasan**: `buildInfo.buildNumber().getAsInt()` melempar exception saat info versioning absen (build non-CI); upstream pakai `orElse(-1)`. Edit satu baris + line `paper-patches/base/0001-Rebrand.patch` (line count tetap; applyAllPatches memverifikasi — tak ada tooling regen untuk paper-patches/base).
+
+29. backported at `b902febc` <- `0c7cdcea` (#311) — **biome fiddle-distance formula fix (BiomeManager)** — build 918
+   - **Alasan**: bound max-law `Math.max(d+fiddle, |d-fiddle|)` + `<` strict membuat corner salah survive prune loop → seleksi biome di border chunk keliru. Formula upstream: bound min `max(0, |d|-fiddle)` + `<=` (3 blok dikonversi). Patch tool-generated.
 ## Deploy status
 
 - Build 877 (`26.1.2.build.877-stable`, commit `6c82a99e`) — first deployed fork build
@@ -143,7 +152,11 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
   Velocity prevention is config-gated (default off = upstream default).
 - Build 881 (`26.1.2.build.881-stable`) — adds the scoreboard deltas (`e25d2442`, `e3a7d4bf`). LIVE.
 - Build 882 (`26.1.2.build.882-stable`) — adds Tier-3 batch A (`3f6183fa`, `1f58a0b7`, `77a52374`, `ebcebcd0`). LIVE.
-- Build 883 (`26.1.2.build.883-stable`) — adds Tier-3 batch B (`e90946da`, `a18b4afe`). Building.
+- Build 883 (`26.1.2.build.883-stable`) — adds Tier-3 batch B (`e90946da`, `a18b4afe`). LIVE.
+- Build 917 (`26.1.2.build.917-stable`, commit e688d41c) — wave-1 (entries 23-26). LIVE — first
+  build under the git-derived number scheme (876 + commits-since-base). Incident note: a stale
+  `local-SNAPSHOT` jar was briefly deployed by an alphabetical glob mistake and removed;
+  build.sh now prints the exact jar path.
 - Player-side live test of the reload-kick scenario: **pending** (needs a logged-in
   player; idle players don't dirty the advancement sets, so the old bug can't fire).
 - Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
@@ -247,6 +260,8 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   ~~`54115b94`~~ skip-(a) · ~~`3697b18a`~~ skip-(a) · ~~`2624a2dc`~~ already-present (entry 1).
   Wave-1 DONE: ~~`4920e986`~~ ✓ · ~~`97d6fd44`~~ ✓ · ~~`e197fc98`~~ ✓ · ~~`28c7ab99`~~ ✓ ·
   ~~`d64886d6`~~ skip-(a) · ~~`66e05fb3`~~ skip-(a).
-  Remaining wave-2 (10): `4ad5c341` JsonRCP · `41de6d49` packet ordering · `a008767c`+`f3209ecb`
+  Wave-2a DONE: ~~`f569db16`~~ ✓ · ~~`5f5bb692`~~ ✓ · ~~`0c7cdcea`~~ ✓.
+  Remaining wave-2b (7): `4ad5c341` JsonRCP · `41de6d49` packet ordering · `a008767c`+`f3209ecb`
   bossbars pair · `2e7ac271` watchdog output · `d3519838` watchdog shutdown · `4fee475d` watchdog
-  brand · `5f5bb692` bstats versioning · `0c7cdcea` (#311) · `f569db16` (#297).
+  brand. Preliminary: `2e7ac271`/`4fee475d` look policy-(a) (26.1.2's watchdog is the Folia base
+  file; the canvas watchdog rewrite + brand message are 26.2-only) — confirming.
