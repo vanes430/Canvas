@@ -1,5 +1,14 @@
 --- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
 +++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+@@ -93,7 +_,7 @@
+ 
+                 // dismount from any vehicles, so we can teleport and to prevent desync
+                 if (entity.isPassenger()) {
+-                    entity.unRide();
++                    entity.unRide(true);
+                 }
+ 
+                 if (onPortalCooldown) {
 @@ -177,9 +_,9 @@
                  if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this)) {
                      throw new IllegalStateException("Must be on tick thread for ticking entity: " + this);

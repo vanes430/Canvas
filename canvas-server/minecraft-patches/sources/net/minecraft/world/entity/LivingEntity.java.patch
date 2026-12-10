@@ -73,7 +73,7 @@
                  AttributeInstance speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
                  if (speed == null) {
                      return;
-@@ -595,6 +_,7 @@
+@@ -595,10 +_,11 @@
      public boolean broadcastedDeath = false; // Folia - region threading
      protected void tickDeath() {
          this.deathTime++;
@@ -81,6 +81,11 @@
          if (this.deathTime >= 20 && !this.level().isClientSide() && !this.isRemoved()) {
              this.level().broadcastEntityEvent(this, EntityEvent.POOF); this.broadcastedDeath = true; // Folia - region threading - death has been broadcasted
              if (!(this instanceof ServerPlayer)) this.remove(Entity.RemovalReason.KILLED, org.bukkit.event.entity.EntityRemoveEvent.Cause.DEATH); // CraftBukkit - add Bukkit remove cause // Folia - region threading - don't remove, we want the tick scheduler to be running
+-            if ((this instanceof ServerPlayer)) this.unRide(); // Folia - region threading - unmount player when dead
++            if ((this instanceof ServerPlayer)) this.unRide(true); // Folia - region threading - unmount player when dead
+         }
+     }
+ 
 @@ -754,6 +_,7 @@
  
          super.remove(reason, eventCause); // CraftBukkit

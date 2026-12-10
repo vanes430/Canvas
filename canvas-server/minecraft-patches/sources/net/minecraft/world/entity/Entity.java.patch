@@ -11,6 +11,27 @@
      // Paper start - rewrite chunk system
      private final boolean isHardColliding = this.moonrise$isHardCollidingUncached();
      private net.minecraft.server.level.FullChunkStatus chunkStatus;
+@@ -625,12 +_,18 @@
+     }
+ 
+     public final void unRide() {
++    // Canvas start - region threading
++        unRide(false);
++    }
++
++    public final void unRide(final boolean suppressCancellation) {
++    // Canvas end - region threading
+         if (this.isVehicle()) {
+-            this.ejectPassengers();
++            this.ejectPassengers(suppressCancellation); // Canvas - region threading
+         }
+ 
+         if (this.isPassenger()) {
+-            this.stopRiding();
++            this.stopRiding(suppressCancellation); // Canvas - region threading
+         }
+     }
+ 
 @@ -903,7 +_,7 @@
          }
  
@@ -142,6 +163,22 @@
                  if (this.level.paperConfig().collisions.onlyPlayersCollide && !(entity instanceof ServerPlayer || this instanceof ServerPlayer)) return; // Paper - Collision option for requiring a player participant
                  double xa = entity.getX() - this.getX();
                  double za = entity.getZ() - this.getZ();
+@@ -3338,8 +_,14 @@
+     }
+ 
+     public void ejectPassengers() {
++    // Canvas start - region threading
++        ejectPassengers(false);
++    }
++
++    public void ejectPassengers(final boolean suppressCancellation) {
++    // Canvas end - region threading
+         for (int i = this.passengers.size() - 1; i >= 0; i--) {
+-            this.passengers.get(i).stopRiding();
++            this.passengers.get(i).stopRiding(suppressCancellation); // Canvas - region threading
+         }
+     }
+ 
 @@ -3840,6 +_,7 @@
      }
  
@@ -195,6 +232,16 @@
          if (!ServerLevel.isInSpawnableBounds(new BlockPos(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getBlockX(pos), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getBlockY(pos), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getBlockZ(pos)))) {
              throw new TeleportValidationException("Destination pos not in spawnable bounds");
          }
+@@ -4431,7 +_,8 @@
+                 entity.getBukkitEntity(); // force bukkit entity to be created before TPing
+             }
+         } else {
+-            this.unRide();
++            // we have to suppress cancellation here otherwise.. uhhh.. we fucked
++            this.unRide(true);
+         }
+ 
+         if ((teleportFlags & TELEPORT_FLAG_TELEPORT_PASSENGERS) != 0L) {
 @@ -4629,7 +_,7 @@
      public boolean endPortalLogicAsync(BlockPos portalPos) {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot portal entity async");

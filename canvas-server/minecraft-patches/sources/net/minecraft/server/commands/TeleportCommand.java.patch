@@ -1,0 +1,11 @@
+--- a/net/minecraft/server/commands/TeleportCommand.java
++++ b/net/minecraft/server/commands/TeleportCommand.java
+@@ -251,7 +_,7 @@
+             Float yawFinal = Float.valueOf(newYRot);
+             Float pitchFinal = Float.valueOf(newXRot);
+             victim.getBukkitEntity().taskScheduler.scheduleOrExecute((Entity nmsEntity) -> { // Canvas - region threading
+-                nmsEntity.stopRiding();
++                nmsEntity.stopRiding(true);
+                 nmsEntity.teleportAsync(
+                         level, posFinal, yawFinal, pitchFinal, Vec3.ZERO,
+                         org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND,
