@@ -1,0 +1,13 @@
+--- a/io/papermc/paper/threadedregions/ThreadedRegionizer.java
++++ b/io/papermc/paper/threadedregions/ThreadedRegionizer.java
+@@ -830,8 +_,8 @@
+                 final int x1 = CoordinateUtils.getChunkX(k1);
+                 final int x2 = CoordinateUtils.getChunkX(k2);
+ 
+-                final int z1 = CoordinateUtils.getChunkZ(x1);
+-                final int z2 = CoordinateUtils.getChunkZ(x2);
++                final int z1 = CoordinateUtils.getChunkZ(k1); // Canvas - region threading - Backport from 26.3-era main (df823b4c): was getChunkZ(x1) - wrong axis
++                final int z2 = CoordinateUtils.getChunkZ(k2);
+ 
+                 final int zCompare = Integer.compare(z1, z2);
+                 if (zCompare != 0) {

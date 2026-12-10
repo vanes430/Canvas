@@ -1,0 +1,11 @@
+--- a/src/main/java/io/papermc/paper/threadedregions/scheduler/FoliaEntityScheduler.java
++++ b/src/main/java/io/papermc/paper/threadedregions/scheduler/FoliaEntityScheduler.java
+@@ -135,7 +_,7 @@
+         }
+ 
+         private final int getStateVolatile() {
+-            return (int)STATE_HANDLE.get(this);
++            return (int)STATE_HANDLE.getVolatile(this); // Canvas - region threading - Backport from 26.3-era main (df823b4c)
+         }
+ 
+         private final int compareAndExchangeStateVolatile(final int expect, final int update) {
