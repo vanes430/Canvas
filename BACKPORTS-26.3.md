@@ -12,10 +12,10 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **39 DONE + 9 SKIP (8 slots) + 1 DEFER = 48/50 slots processed; 2 pending.** Builds 908-946 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 946.
+Progress: **40 DONE + 9 SKIP (8 slots) + 1 DEFER = 49/50 slots processed; 1 pending.** Builds 908-947 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 947.
 
-## Done (39)
+## Done (40)
 
 Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail in each fork commit message).
 
@@ -36,6 +36,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `a106962b` -> `d7a4063c` -> **936** -> DONE (partial) — tick-rate bounds + pearl region lookup — MIN_TR/MAX_TR (0.01/10000) + setTickRate IllegalStateException guard; pearl shutdown save looked up the region via entityPlayer.level() instead of thrownEnderpearl.level() (stasis-chamber pearls in other dimensions). RegionTickSubCommand bounds hunk skipped (command absent; ServerRegionTickManager is the tree's caller).
 - `6c44b2db` -> `c75d38dc` -> **937** -> DONE — axolotl off-region fluid-read guard (isTickThreadFor before getFluidIfLoaded in AxolotlAi).
 - `b6c3a681` -> `ae63b9c7` -> **938** -> DONE — Allay AI safety check MOVED: coarse getItemDepositPosition guard removed (eraseMemory fallthrough preserved), precise isTickThreadFor guard joined shouldDepositItemsAtLikedNoteblock's return condition.
+- `5d695174` -> `e694a002` -> **947** -> DONE (adapted) — shoulder-entity release/get thread guards (Fix #346) — releaseLeft/RightShoulderEntity + getShoulderEntityLeft/Right get ensureTickThread top guards; getters also snapTo the player position (y+0.7) before getBukkitEntity to prevent thread violations. Set-guards NOT re-applied: tree already carries 0f485c1d's final NPE-safe placement (910). EntityType.create arg shape kept at 26.1.2 form (no EntitySpawnRequest).
 - `bb9abef5` -> `77f80835` -> **946** -> DONE — criterion-trigger same-region enforcement (Fix #369) — scheduleOrExecute wrappers around PLAYER_HURT_ENTITY (direct + shield paths), THROWN_ITEM_PICKED_UP_BY_ENTITY, BRED_ANIMALS (Animal/Fox/Turtle) and CURED_ZOMBIE_VILLAGER replaced with strict TickThread.isTickThreadFor same-region guards; AbstractArrow/TargetBlock hunks NO-OP (26.2-only canvas blocks absent from tree, grep-verified).
 - `7f706c0a` -> `a5848bb1` -> **945** -> DONE — clone-command redstone-time shift + failure report — cloned ScheduledTicks kept absolute triggerTick -> wrong firing window in the destination region; now shifted by (toRedstone - fromRedstone) + ERROR_FAILED report at count 0.
 - `7bd764a3` -> `03b3a738` -> **944** -> DONE — remaining Folia visibility API races (Folia#536 companion) — CraftPlayer.unlistedEntities -> ConcurrentHashMap.newKeySet() + pluginWeakReferences -> synchronizedMap (cross-region reads/mutations).
@@ -116,11 +117,11 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (2 — next up first, one per cycle)
-- `5d695174` -> Fix #346
+## Pending queue (1 — next up first, one per cycle)
+
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-44 processed (39 done, 9 skip commits / 8 slots, 1 deferred). Queue resumes at `5d695174` (2 pending).
+Note: cycles 12-45 processed (40 done, 9 skip commits / 8 slots, 1 deferred). Queue resumes at `a0176e8e` (1 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
