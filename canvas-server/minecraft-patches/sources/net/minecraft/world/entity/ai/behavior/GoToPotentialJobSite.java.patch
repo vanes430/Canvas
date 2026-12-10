@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/ai/behavior/GoToPotentialJobSite.java
++++ b/net/minecraft/world/entity/ai/behavior/GoToPotentialJobSite.java
+@@ -51,7 +_,7 @@
+                     manager.release(pos);
+                 }
+ 
+-                level.debugSynchronizers().updatePoi(pos);
++                serverLevel.debugSynchronizers().updatePoi(pos); // Canvas - region threading // TODO - is this a Vanilla bug?
+                 }); // Folia - region threading
+             }
+         });
