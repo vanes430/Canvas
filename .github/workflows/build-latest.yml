@@ -34,14 +34,22 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Cache gradle dependencies
+      - name: Cache gradle deps + paperweight upstreams
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-          key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-deps-${{ runner.os }}-
+            ~/.gradle/caches/paperweight
+          key: gradle-stable-${{ runner.os }}-${{ hashFiles('gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', '**/*.versions.toml') }}
+          restore-keys: gradle-stable-${{ runner.os }}-
+
+      - name: Cache gradle build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-buildcache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: gradle-buildcache-${{ runner.os }}-
 
       - name: Configure git identity
         run: |
