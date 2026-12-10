@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/entity/monster/creaking/Creaking.java
++++ b/net/minecraft/world/entity/monster/creaking/Creaking.java
+@@ -150,7 +_,7 @@
+     @Override
+     public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+         BlockPos homePos = this.getHomePos();
+-        if (homePos == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
++        if (homePos == null || !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, homePos) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) { // Canvas - region threading
+             return super.hurtServer(level, source, damage);
+         }
+ 
+@@ -242,7 +_,15 @@
+         if (!this.level().isClientSide()) {
+             BlockPos homePos = this.getHomePos();
+             if (homePos != null) {
+-                boolean hasProtectionFromCreakingHeart = this.level().getBlockEntity(homePos) instanceof CreakingHeartBlockEntity creakingHeartBlockEntity
++                // Canvas start - region threading
++                // note: while maybe not the greatest fix, i think it's best if we consider
++                //       the "home position" as a generic reference, and that we cover checks
++                //       that try and verify said position, making it so that the block is
++                //       treated as air if the block is out of region, similar to collisions
++                //       out of region being treated as full blocks
++                boolean hasProtectionFromCreakingHeart = ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level(), homePos)
++                    && this.level().getBlockEntity(homePos) instanceof CreakingHeartBlockEntity creakingHeartBlockEntity
++                // Canvas end - region threading
+                     && creakingHeartBlockEntity.isProtector(this);
+                 if (!hasProtectionFromCreakingHeart) {
+                     this.setHealth(0.0F);
