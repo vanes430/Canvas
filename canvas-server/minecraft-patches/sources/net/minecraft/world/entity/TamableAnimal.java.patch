@@ -1,0 +1,34 @@
+--- a/net/minecraft/world/entity/TamableAnimal.java
++++ b/net/minecraft/world/entity/TamableAnimal.java
+@@ -328,13 +_,29 @@
+             return false;
+         }
+ 
+-        BlockState blockStateBelow = this.level().getBlockState(pos.below());
+-        if (!this.canFlyToOwner() && blockStateBelow.getBlock() instanceof LeavesBlock) {
++        // Canvas start - region threading
++
++        // we don't want to try and load chunks as this could be outside the current region
++        BlockState blockStateBelow = this.level().getBlockStateIfLoaded(pos.below());
++        if (!this.canFlyToOwner() && (blockStateBelow == null || blockStateBelow.getBlock() instanceof LeavesBlock)) {
++        // Canvas end - region threading
+             return false;
+         }
+ 
+         BlockPos delta = pos.subtract(this.blockPosition());
++        // Canvas start - region threading
++
++        // Folia makes chunks outside the current region count as collidable which can
++        // make this check fail when it's checking at a location in a different region
++
++        // assume we can if not same region. the path type eval check actually covers this a lot, so this should be safe
++        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.level(), this.getBoundingBox().move(delta))) {
++            return true;
++        }
++
++        // same region, run Vanilla check
+         return this.level().noCollision(this, this.getBoundingBox().move(delta));
++        // Canvas end - region threading
+     }
+ 
+     public final boolean unableToMoveToOwner() {
