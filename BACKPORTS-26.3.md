@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **26 DONE + 4 SKIP = 30/50 fixes processed; 20 pending.** Builds 908-933 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 933.
+Progress: **28 DONE + 4 SKIP = 32/50 fixes processed; 18 pending.** Builds 908-935 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 935.
 
 ## Done (14)
 
@@ -33,6 +33,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `85078754` -> `2e5eed1a` -> **919** -> DONE (partial) — WeakConcurrentCollection fixes — iterator(): dropped the redundant List.copyOf snapshot (backed = CopyOnWriteArrayList whose iterator is already snapshot-safe); compactIfNeeded(): counts dead WeakReferences in one pass instead of trusting the drifted liveCount atomic for the 25% threshold. LockedReference volatile: tree's copy ALREADY has it (nothing to port).
 - `5f3ba31b` -> `e408b5f6` -> **920** -> DONE (partial) — InvSee closeInventory thread-safety — entity-removal inventory closing (SPIGOT-6876 block) called closeInventory on merchant traders + viewers directly; InvSee-style plugins add viewers from foreign threads -> thread-check trips. Both UNLOADED sites wrapped via CraftHumanEntity.taskScheduler.scheduleOrExecute ("// invsee plugins?" comments kept). The commit's two CANT_USE sites have NO target in 26.1.2 (ServerLevel has no CANT_USE close paths — 26.2-era upstream additions).
 - `8cbdb20e` -> `f1917b99` -> **922** -> DONE — region file cache close on shutdown — worlds with NO regions never reached the saveRegionChunks call that closes the caches; new `finishChunkSystemShutdown(world)` + isEmpty guards in both shutdown paths (rotation-skipped during cycles 12-14, resumed first).
+- `4a717828` -> `29bbfc33` -> **934** -> DONE — preRemove gets the correct `reason` param (was the stale `removalReason` field, assigned two lines below).
+- `a5f8c4c7` -> `7d8432c1` -> **935** -> DONE — book/drop rate-limit nanoTime trackers — lastTick-only updates kicked players editing a book twice without moving; nanotime windows replace them (old fields kept as upstream).
 - `14b91c8a` -> `cb224912` -> **932** -> DONE — respect ALLOW_ENTERING_NETHER_USING_PORTALS — canvas$ensureCanPortalAsync now throws TeleportValidationException when the origin level's gamerule forbids nether portal entry (isAllowedToEnterPortal verified at ServerLevel:2976).
 - `9767c6b8` -> `e8e6f768` -> **933** -> DONE — dismount-cancellation suppression — unRide(boolean) + ejectPassengers(boolean) overloads; forced-true at teleportAsync, LivingEntity.die() player unmount, ThrownEnderpearl attemptTeleport, TeleportCommand stopRiding.
 - `230cce23` -> `8309ddd8` -> **931** -> DONE (adapted) — shulker-bullet portal mid-tick abort — tree keeps the move sequence inline in tick() (no stepMoveAndHit decomposition); faithful adaptation = 'if (this.handlePortal()) return;' at the tree's single portal check (handlePortal already boolean via Folia base). Upstream's ThrowableProjectile/AbstractArrow hunks = renumbering noise.
@@ -75,8 +77,6 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 ## Pending queue (34 — next up first, one per cycle)
 
 - `2d289a0f` -> off-region unsafe-operation fix
-- `4a717828` -> correct removal reason into preRemove
-- `a5f8c4c7` -> book editing logic with region threading
 - `15e77434` -> scheduled entity passed to entity command actions
 - `080f4bf9` -> exploration map structure claimed through tryReference
 - `a106962b` -> tick rate bound to Vanilla values + pearl saving fix
@@ -97,7 +97,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: rotation-skips/reorders through cycles 12-26 all DONE. Queue resumes at `4a717828`.
+Note: rotation-skips/reorders through cycles 12-28 all DONE. Queue resumes at `15e77434`.
 
 ## Optimizations (14 — separate user decision, NOT started)
 
