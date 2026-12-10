@@ -34,31 +34,11 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      # 1) Maven deps + gradle wrapper (user-home; portable across runs)
-      - name: Cache gradle deps
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper
-          key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
-          restore-keys: gradle-deps-${{ runner.os }}-
-
-      # 2) Paperweight upstreams — PROJECT-LOCAL .gradle (this is where the
-      #    Paper/Folia checkouts, MC manifests, mappings, mache + taskCache live;
-      #    ~/.gradle/caches/paperweight does NOT exist). Keyed on gradle.properties
-      #    (upstream pins); gradle's own input-hashing handles patch-level changes.
-      - name: Cache paperweight upstreams
-        uses: actions/cache@v4
-        with:
-          path: |
-            .gradle/caches/paperweight
-            canvas-server/.gradle/caches/paperweight
-          key: gradle-paperweight-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
-          restore-keys: gradle-paperweight-${{ runner.os }}-
-
-      # 3) Gradle build cache (org.gradle.caching=true) — unchanged compile tasks
-      #    come back FROM-CACHE instead of recompiling
+      # Gradle build cache ONLY (org.gradle.caching=true) — unchanged compile tasks
+      # come back FROM-CACHE. The deps/paperweight cache entries were REMOVED after
+      # measurement (runs #7/#8, 2026-12-10): restoring + re-verifying ~4.6GB of
+      # caches cost more than the upstream setup it saved (all-hit run = 7.4min vs
+      # lean-config run = 4.2min). Fresh upstream setup per run is cheaper.
       - name: Cache gradle build cache
         uses: actions/cache@v4
         with:
@@ -72,12 +52,13 @@ jobs:
           git config --global user.email "ci@canvasmc.io"
 
       - name: Compute build number
-        # Scheme (user, 2026-12-10): BUILD_NUMBER = 876 (official upstream build
-        # of the fork base abd7a65b, per the 26.1.2-876 jar manifest) + the number
-        # of commits since that base. Deterministic from git history: local builds
-        # (build.sh) and CI compute the SAME number for the same HEAD. Update the
-        # constants when rebasing onto a newer upstream.
-        run: echo "BUILD_NUMBER=$(( 876 + $(git rev-list --count abd7a65b..HEAD) ))" >> "$GITHUB_ENV"
+        # Scheme B (user, 2026-12-10): BUILD_NUMBER = 876 (official upstream build
+        # of the fork base abd7a65b, per the 26.1.2-876 jar manifest) + count of
+        # "Backport" commits since that base. Docs/CI pushes do NOT bump the
+        # version, so the gradle build cache stays effective (version churn
+        # regenerates versioned sources and invalidates compile caches). build.sh
+        # computes the SAME number. Update constants when rebasing.
+        run: echo "BUILD_NUMBER=$(( 876 + $(git rev-list --count --grep "^Backport" abd7a65b..HEAD) ))" >> "$GITHUB_ENV"
 
       # Separate invocations on purpose: combined in one graph they trip a
       # validation problem (:applyAllPatches uses :canvas-api:generateApiVersioningFile

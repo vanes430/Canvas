@@ -20,13 +20,15 @@ Rules for this fork:
   tooling note under Deploy status) — or just run `build.sh`, which does this and
   computes the build number for you. Java 25 required; git identity must be
   configured — the patch tooling commits internally.
-- **Build number scheme** (user, 2026-12-10): `BUILD_NUMBER = 876 + jumlah commit
-  sejak fork base abd7a65b` — deterministik dari git history, jadi build lokal dan
-  CI menghitung nomor yang SAMA untuk HEAD yang sama (build.sh + workflow
-  mengimplementasikannya; perbarui kedua konstanta saat rebase ke upstream baru).
-  Jangan pernah build tanpa ini: versi jadi `26.1.2.local-SNAPSHOT` dan token
-  `local` merusak parser versi downstream (AuraSkills `VersionUtils` mati dengan
-  `NumberFormatException: "local"` saat loading skill).
+- **Build number scheme B** (user, 2026-12-10): `BUILD_NUMBER = 876 + jumlah commit
+  "Backport ..." sejak fork base abd7a65b` — deterministik dari git history (build.sh
+  + workflow menghitung nomor SAMA; perbarui konstanta saat rebase). Hanya commit
+  backport yang dihitung: push docs/CI TIDAK menaikkan versi → build-cache gradle
+  tetap efektif (churn versi me-regenerate source versioned & meng-invalidasi cache
+  compile — terbukti: run #8 all-caches-hit 7.4 menit vs run #7 lean 4.2 menit).
+  Jangan pernah build tanpa BUILD_NUMBER numerik: versi jadi `26.1.2.local-SNAPSHOT`
+  dan token `local` merusak parser versi downstream (AuraSkills `VersionUtils` mati
+  dengan `NumberFormatException: "local"` saat loading skill).
 - **Patches are tool-generated, never hand-written**: edit the applied tree
   (`canvas-server/src/minecraft/java/`) → run `./gradlew rebuildMinecraftSourcePatches`
   (see `rbp.sh` / `prepare_for_patch_roulette.sh`). The tool regenerates all source
@@ -45,7 +47,7 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 29/49 fix-kandidat sudah di-backport (26 deployed di build 877-883 + 917; wave-2a menunggu build 918) · 3 already-present + 10 policy-(a) skip terdokumentasi · 7 masih di antrean (Tier-3 wave-2b).
+**Progress**: 29/49 fix-kandidat sudah di-backport (26 deployed di build 877-883 + 917; wave-2a dst. menunggu build 905 — skema B) · 3 already-present + 10 policy-(a) skip terdokumentasi · 7 masih di antrean (Tier-3 wave-2b).
 
 One entry per fork commit, in chronological order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -156,7 +158,13 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 - Build 917 (`26.1.2.build.917-stable`, commit e688d41c) — wave-1 (entries 23-26). LIVE — first
   build under the git-derived number scheme (876 + commits-since-base). Incident note: a stale
   `local-SNAPSHOT` jar was briefly deployed by an alphabetical glob mistake and removed;
-  build.sh now prints the exact jar path.
+  build.sh now prints the exact jar path. Release `latest` = build 917 (run #8).
+- Numbering/cache correction (2026-12-10): build 917 = LAST scheme-A build (total
+  commits). Scheme B (Backport-only) restarts the number at **905** (876+29) — the
+  number "goes down" from 917, semantically honest (number = fixes on top of
+  upstream). CI cache slimmed to build-cache ONLY: the deps+paperweight entries
+  measured net-negative (run #7 lean 4.2min vs run #8 all-caches-hit 7.4min —
+  restore+re-verify of ~4.6GB cost more than the upstream setup it saved).
 - Player-side live test of the reload-kick scenario: **pending** (needs a logged-in
   player; idle players don't dirty the advancement sets, so the old bug can't fire).
 - Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
