@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
++++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
+@@ -177,7 +_,7 @@
+                 if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this)) {
+                     throw new IllegalStateException("Must be on tick thread for ticking entity: " + this);
+                 }
+-                Entity entity = this.getOwnerRaw();
++                final Entity entity = this.owner != null ? findOwnerIncludingDeadPlayer(level, this.owner.getUUID()) : null; // the owner may be removed from the world while teleporting - Backport from 26.3-era main (2f76331c)
+                 if (entity != null) {
+                     attemptTeleport(entity, (ServerLevel)this.level(), this.position());
+                 }
