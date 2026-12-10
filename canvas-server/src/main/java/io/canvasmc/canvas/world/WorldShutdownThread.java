@@ -195,12 +195,15 @@ public class WorldShutdownThread extends RegionShutdownThread {
 
         LOGGER.info("Saved {} level data", getWorldName());
 
-        RegionizedServer.getInstance().worlds.remove(this.level);
-        MinecraftServer.getServer().removeLevel(this.level);
-        MinecraftServer.getServer().server.worlds.remove(this.level.getWorld().getName().toLowerCase(java.util.Locale.ROOT));
+        // run on the global tick so parallel unloads can't race on the world list
+        RegionizedServer.getInstance().addTask(() -> { // Canvas - region threading - Backport from 26.3-era main (6a5b48e9)
+            RegionizedServer.getInstance().worlds.remove(this.level);
+            MinecraftServer.getServer().removeLevel(this.level);
+            MinecraftServer.getServer().server.worlds.remove(this.level.getWorld().getName().toLowerCase(java.util.Locale.ROOT));
 
-        LOGGER.info("Completed {} unload", getWorldName());
+            LOGGER.info("Completed {} unload", getWorldName());
 
-        this.level.canvas$unloadTicket.getOrThrow().callback().accept(io.canvasmc.canvas.WorldUnloadResult.SUCCESS);
+            this.level.canvas$unloadTicket.getOrThrow().callback().accept(io.canvasmc.canvas.WorldUnloadResult.SUCCESS);
+        });
     }
 }
