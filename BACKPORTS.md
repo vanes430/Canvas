@@ -45,7 +45,7 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 22/49 fix-kandidat sudah di-backport (20 deployed di build 877-882; 2 di build 883) · 3 already-present + 8 policy-(a) skip terdokumentasi · 16 masih di antrean (Tier-3)
+**Progress**: 26/49 fix-kandidat sudah di-backport (20 deployed di 877-882; 883 live; wave-1 di build berikutnya) · 3 already-present + 10 policy-(a) skip terdokumentasi · 10 masih di antrean (Tier-3 wave-2)
 
 One entry per fork commit, in order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -112,6 +112,18 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 
 21. backported at `e90946da` <- `1771aead` — **MC-261810 firework low-propulsion fix (FireworkRocketEntity.onBelowWorld + config `vanillaFixes.mc261810`)** — build 883
    - **Alasan**: firework rocket yang menempel entitas dibuang `onBelowWorld()` padahal entitas tempelnya masih di tick-region yang sama → boost putus ~1 tick. Override skip discard saat flag config ON (**default false** = default upstream — opt-in) + entitas tempel di region (`isTickThreadFor(Entity)` overload verified). Flag masuk Part `UpstreamFixes` (pola bare-field, konsisten sibling `mc*`).
+
+23. backported at `ced8a6f9` <- `4920e986` (#279) — **ActivityArrayMap hashCode/iterator fixes** — build 916+
+   - **Alasan**: class util map Canvas (turunan Leaf brain-collections): hashCode salah, equals/iterator内部 rapuh (SimpleEntry, remove() iterator tak support). Ketiga file utama verified BYTE-IDENTIK antara parent 26.2 dan tree 26.1.2 → versi post-fix diambil verbatim ke `src/sources/java`; package-info dapat `@NullMarked` (jspecify sudah dipakai di source set itu).
+
+24. backported at `900c9352` <- `97d6fd44` (#272) — **LevelStorageSource concurrent resources map** — build 916+
+   - **Alasan**: `LevelDirectory.resources` HashMap diakses banyak region thread saat world-list/storage → `Maps.newConcurrentMap()` (komentar upstream dipertahankan).
+
+25. backported at `d53016b7` <- `e197fc98` — **block-destroy progress hanya ke local players** — build 916+
+   - **Alasan**: broadcast destroy-progress mengiterasi FULL player list (semua world/region) hanya untuk filter dimensi; pemain out-of-region memang tidak bisa melihat block-nya → `getLocalPlayers()`.
+
+26. backported at `27cfebb8` <- `28c7ab99` — **async-teleport login/logout hard ISE** — build 916+
+   - **Alasan**: `canvas$ensureCanTeleportAsync` kini hard-throws `IllegalStateException` untuk ServerPlayer saat login (`suppressTrackerForLogin`) / logout (`hasDisconnected`) — kedua state itu tidak boleh di-silence lewat path soft TeleportValidationException: teleport async di sana merusak pemain parah / orphan region. Field API verified ada di 26.1.2.
 
 22. backported at `a18b4afe` <- `649a3c36` — **EnderDragon velocity-packet filter (ServerEntity)** — build 883
    - **Alasan**: naga yang di-summon via command (atau edge-case first world load) tidak pernah menerima velocity packet → wing-flapping di client terlihat abnormal cepat sampai kena hit. EnderDragon ikut daftar filter motion-packet (bersama ShulkerBullet/EyeOfEnder/Squid/ItemEntity) + komentar item 5. Re-indent komentar kosmetik upstream di-skip.
@@ -187,6 +199,10 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   26.1.2 (the mob-caps command is 26.2 feature `a7d7a7b6`, itself out of fix scope).
 - `3697b18a` (BlockPos.containing in command execution) — **policy (a)**: `AbstractCommandExecution.java`
   does not exist in 26.1.2 (command system restructured in 26.2 by `f9549a2d`).
+- `d64886d6` (run callback when scheduling failed) + `66e05fb3` (CSEs not throwing runtime
+  exception) — **policy (a)**: both live in `AbstractCommandExecution.java` (Canvas async command
+  scheduler) — same absent-command-system situation as `3697b18a`; 26.1.2 has no equivalent
+  scheduling-callback code to patch.
 - `ecfb582a` (task self-link during cursor iteration of mid-tick tasks) — **policy (a)**: the crash
   surface is 26.2's rewritten scheduler mid-tick cursor loop (`localQueue.insert(cursor)` /
   `adjustedForRunBuffer` gating in the 861-line `threadedregions/scheduler/AffinitySchedulerThreadPool`).
@@ -229,6 +245,8 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   ~~`ed2a35d0`~~ ✓ · ~~`86aa9cb1`~~ skip-(a) · ~~`332533c7`~~ skip-(a).
   Batch B DONE: ~~`1771aead`~~ ✓ · ~~`649a3c36`~~ ✓ · ~~`9584ea5c`~~ skip-(a) ·
   ~~`54115b94`~~ skip-(a) · ~~`3697b18a`~~ skip-(a) · ~~`2624a2dc`~~ already-present (entry 1).
-  Remaining (16): `4920e986` · `97d6fd44` · `4ad5c341` · `41de6d49` · `28c7ab99` · `e197fc98` ·
-  `d64886d6` · `66e05fb3` · `a008767c` + `f3209ecb` (bossbars pair) · `2e7ac271` · `d3519838` ·
-  `4fee475d` · `5f5bb692` · `0c7cdcea` (#311) · `f569db16` (#297).
+  Wave-1 DONE: ~~`4920e986`~~ ✓ · ~~`97d6fd44`~~ ✓ · ~~`e197fc98`~~ ✓ · ~~`28c7ab99`~~ ✓ ·
+  ~~`d64886d6`~~ skip-(a) · ~~`66e05fb3`~~ skip-(a).
+  Remaining wave-2 (10): `4ad5c341` JsonRCP · `41de6d49` packet ordering · `a008767c`+`f3209ecb`
+  bossbars pair · `2e7ac271` watchdog output · `d3519838` watchdog shutdown · `4fee475d` watchdog
+  brand · `5f5bb692` bstats versioning · `0c7cdcea` (#311) · `f569db16` (#297).
