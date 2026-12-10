@@ -57,7 +57,12 @@ jobs:
           git config --global user.email "ci@canvasmc.io"
 
       - name: Compute build number
-        run: echo "BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        # Shared source of truth: the repo's .build-number file holds the last
+        # used build number (local build.sh increments it too). CI builds the
+        # NEXT number in the same sequence, so GitHub releases continue from
+        # the local builds (877, 878, ... 883, 884, ...) instead of a separate
+        # 1000+ range.
+        run: echo "BUILD_NUMBER=$(( $(cat .build-number) + 1 ))" >> "$GITHUB_ENV"
 
       # Separate invocations on purpose: combined in one graph they trip a
       # validation problem (:applyAllPatches uses :canvas-api:generateApiVersioningFile

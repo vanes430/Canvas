@@ -40,7 +40,7 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 20/49 fix-kandidat sudah di-backport (8 deployed di 877-881; 12 di build 882+) · 3 already-present + 5 policy-(a) skip terdokumentasi · 21 masih di antrean (Tier-3) · dari 284 commit upstream, ~235 bukan kategori fix (merge/upstream/reorganisasi/fitur/cleanup/docs — lihat "Skipped") · sub-skip policy-(a): bagian `0005-Canvas-RegionizedWorldData` dari 29615ea1; `ecfb582a` + bagian class-canvas dari `0d4958ba` masih dievaluasi.
+**Progress**: 22/49 fix-kandidat sudah di-backport (20 deployed di build 877-882; 2 di build 883) · 3 already-present + 8 policy-(a) skip terdokumentasi · 16 masih di antrean (Tier-3)
 
 One entry per fork commit, in order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -84,8 +84,14 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 13. backported at `2ef5aa8c` <- `2b498431` — **fail-hard player save crashes with context** — build 880
    - **Alasan**: `saveAll` memanggil `this.save(player)` tanpa penjagaan — exception save mati diam/abstrak. Kini dibungkus try/catch: Throwable → `CrashReport` berisi nama pemain + `fillCrashReportCategory` + UUID → dilempar ulang sebagai `ReportedException`. Diadaptasi-around optimasi save Canvas 26.1.2 (iterasi local-player + `maxPerTick`).
 
+14. backported at `abdb089b` <- `0edfd9d1` — **excessive-velocity region-bounds prevention** — build 880
+   - **Alasan**: entitas dengan velocity berlebih bisa terbawa melewati batas region → crash/kontaminasi. Guard di `Entity` movement (setelah `maybeBackOffFromEdge`): jika velocity >= 30 block dan `isTickThreadFor(Level, Vec3, Vec3, int)` false → warn + `setDeltaMovement(Vec3.ZERO)` + return. Digerbangi flag config baru `regionScheduler.preventExcessiveVelocityMoveOutOfRegion` (**default false** = default upstream — opt-in; guard aktif hanya bila di-set true di config).
+
 15. backported at `e25d2442` <- `d5553b6f` — **scoreboard global-tick ownership allowance** — build 881
    - **Alasan**: 3 check reset strict (`resetAllPlayerScores`/`resetSinglePlayerScore`/`listPlayerScores`) melempar exception saat global tick memiliki pemain (disconnect handling). Helper `tryThreadCheckScoreHolder` membiarkan ServerPlayer yang di-own global tick lolos (holder non-entity tetap di-check). `RegionizedServer.isGlobalTickThread` verified ada di 26.1.2.
+
+16. backported at `e3a7d4bf` <- `843d9d71` — **null-score guard getPlayerScoreInfo** — build 881
+   - **Alasan**: `PlayerScores.get(objective)` itu `@Nullable` — tree hanya guard lookup `PlayerScores`-nya, tapi tetap membungkus Score yang mungkin null ke `ReadOnlyScore`. Kini Score diekstrak + null-check sebelum wrapping (adapted ke `io.canvasmc.canvas.world.scores.ReadOnlyScore` 26.1.2).
 
 17. backported at `3f6183fa` <- `ddc374bb` — **Creaking home-pos region-threading guards** — build 882
    - **Alasan**: `hurtServer` + cek protectorheart membaca `getHomePos()` lintas region → bisa crash/aneh. Hunk 1: home-pos out-of-region = bypass (fallthrough ke super). Hunk 2: `isTickThreadFor(level(), homePos)` gate sebelum `getBlockEntity` (blok treated-as-air out-of-region,semantik "generic reference" upstream — komentar dipertahankan).
@@ -99,12 +105,11 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 20. backported at `ebcebcd0` <- `ed2a35d0` — **world-shutdown exception scheduling + volatile teleport fields** — build 882
    - **Alasan**: error uncaught di WORLD shutdown thread memanggil `stopServer()` langsung di thread itu → shutdown salah thread. Kini dijadwalkan via `RegionizedServer.addTask` (global tick). Field teleport-transfer `canvas$lastTeleportOrigin`/`canvas$teleportingToDimension` → `volatile` (read lintas thread saat region transfer). Import sudah ada di 26.1.2.
 
-16. backported at `e3a7d4bf` <- `843d9d71` — **null-score guard getPlayerScoreInfo** — build 881
-   - **Alasan**: `PlayerScores.get(objective)` itu `@Nullable` — tree hanya guard lookup `PlayerScores`-nya, tapi tetap membungkus Score yang mungkin null ke `ReadOnlyScore`. Kini Score diekstrak + null-check sebelum wrapping (adapted ke `io.canvasmc.canvas.world.scores.ReadOnlyScore` 26.1.2).
+21. backported at `e90946da` <- `1771aead` — **MC-261810 firework low-propulsion fix (FireworkRocketEntity.onBelowWorld + config `vanillaFixes.mc261810`)** — build 883
+   - **Alasan**: firework rocket yang menempel entitas dibuang `onBelowWorld()` padahal entitas tempelnya masih di tick-region yang sama → boost putus ~1 tick. Override skip discard saat flag config ON (**default false** = default upstream — opt-in) + entitas tempel di region (`isTickThreadFor(Entity)` overload verified). Flag masuk Part `UpstreamFixes` (pola bare-field, konsisten sibling `mc*`).
 
-14. backported at `abdb089b` <- `0edfd9d1` — **excessive-velocity region-bounds prevention** — build 880
-   - **Alasan**: entitas dengan velocity berlebih bisa terbawa melewati batas region → crash/kontaminasi. Guard di `Entity` movement (setelah `maybeBackOffFromEdge`): jika velocity >= 30 block dan `isTickThreadFor(Level, Vec3, Vec3, int)` false → warn + `setDeltaMovement(Vec3.ZERO)` + return. Digerbangi flag config baru `regionScheduler.preventExcessiveVelocityMoveOutOfRegion` (**default false** = default upstream — opt-in; guard aktif hanya bila di-set true di config).
-
+22. backported at `a18b4afe` <- `649a3c36` — **EnderDragon velocity-packet filter (ServerEntity)** — build 883
+   - **Alasan**: naga yang di-summon via command (atau edge-case first world load) tidak pernah menerima velocity packet → wing-flapping di client terlihat abnormal cepat sampai kena hit. EnderDragon ikut daftar filter motion-packet (bersama ShulkerBullet/EyeOfEnder/Squid/ItemEntity) + komentar item 5. Re-indent komentar kosmetik upstream di-skip.
 ## Deploy status
 
 - Build 877 (`26.1.2.build.877-stable`, commit `6c82a99e`) — first deployed fork build
@@ -120,7 +125,8 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
   `3f9903c5`, `a0fb4168`, `84c1be06`, `d62d80a9`, `6e320867`, `2ef5aa8c`, `abdb089b`).
   Velocity prevention is config-gated (default off = upstream default).
 - Build 881 (`26.1.2.build.881-stable`) — adds the scoreboard deltas (`e25d2442`, `e3a7d4bf`). LIVE.
-- Build 882 (`26.1.2.build.882-stable`) — adds Tier-3 batch A (`3f6183fa`, `1f58a0b7`, `77a52374`, `ebcebcd0`).
+- Build 882 (`26.1.2.build.882-stable`) — adds Tier-3 batch A (`3f6183fa`, `1f58a0b7`, `77a52374`, `ebcebcd0`). LIVE.
+- Build 883 (`26.1.2.build.883-stable`) — adds Tier-3 batch B (`e90946da`, `a18b4afe`). Building.
 - Player-side live test of the reload-kick scenario: **pending** (needs a logged-in
   player; idle players don't dirty the advancement sets, so the old bug can't fire).
 - Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
@@ -136,6 +142,9 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 - `98102b62` hunk A (`maybeTeleportTo` chunk-loaded guard) — already in the Folia base
   (byte-identical comment + `getChunkIfLoaded(x >> 4, z >> 4)` check, tree line ~283). Only
   hunk B (`canTeleportTo`) was ported.
+- `2624a2dc` (CraftServer#updateResources fix) — its substantive hunk (the PlayerList
+  `scheduleOrExecute` wrapper) IS entry 1 (`6c82a99e`); the commit's other touched file
+  (0007-Purpur-Ender-Chest) is index-line-only noise (verified). Nothing left to port.
 - `e5b85ba6` (allow async iteration of objectives) — already present via a DIFFERENT shape in
   26.1.2: `292d3f0f` + Folia base removed the iterate/getOrCreate checks; `ScoreAccess.get()` is
   `synchronized` (tree line ~132); `getPlayerScoreInfo` carries "no need for thread check, this is
@@ -166,6 +175,13 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 - `332533c7` (waypoint transmitter NPE) — **policy (a)**: `shouldScheduleBasedOnDistance` does not
   exist anywhere in 26.1.2 (grep-verified); the fix targets 26.2's waypoints-rewrite structure
   (`LivingEntity` vs `ServerPlayer` transmitter casts in the new Canvas file).
+- `9584ea5c` (enchant command cap 255) — **policy (a)**: it modifies the `enchantCommand.uncapMaxLevel`-gated
+  line; 26.1.2's `EnchantCommand.java` has NO Canvas enchant-command config lines (grep-verified) — the
+  target line does not exist here.
+- `54115b94` (category parsing `upper`) — **policy (a)**: `MobCapsSubCommand.java` does not exist in
+  26.1.2 (the mob-caps command is 26.2 feature `a7d7a7b6`, itself out of fix scope).
+- `3697b18a` (BlockPos.containing in command execution) — **policy (a)**: `AbstractCommandExecution.java`
+  does not exist in 26.1.2 (command system restructured in 26.2 by `f9549a2d`).
 - `ecfb582a` (task self-link during cursor iteration of mid-tick tasks) — **policy (a)**: the crash
   surface is 26.2's rewritten scheduler mid-tick cursor loop (`localQueue.insert(cursor)` /
   `adjustedForRunBuffer` gating in the 861-line `threadedregions/scheduler/AffinitySchedulerThreadPool`).
@@ -206,3 +222,8 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   `0c7cdcea` (#311), `f569db16` (#297) — each needs an applicability check against the 26.1.2
   layout before porting. Batch A DONE: ~~`11f9083d`~~ ✓ · ~~`ddc374bb`~~ ✓ · ~~`df0f2ebb`~~ ✓ ·
   ~~`ed2a35d0`~~ ✓ · ~~`86aa9cb1`~~ skip-(a) · ~~`332533c7`~~ skip-(a).
+  Batch B DONE: ~~`1771aead`~~ ✓ · ~~`649a3c36`~~ ✓ · ~~`9584ea5c`~~ skip-(a) ·
+  ~~`54115b94`~~ skip-(a) · ~~`3697b18a`~~ skip-(a) · ~~`2624a2dc`~~ already-present (entry 1).
+  Remaining (16): `4920e986` · `97d6fd44` · `4ad5c341` · `41de6d49` · `28c7ab99` · `e197fc98` ·
+  `d64886d6` · `66e05fb3` · `a008767c` + `f3209ecb` (bossbars pair) · `2e7ac271` · `d3519838` ·
+  `4fee475d` · `5f5bb692` · `0c7cdcea` (#311) · `f569db16` (#297).
