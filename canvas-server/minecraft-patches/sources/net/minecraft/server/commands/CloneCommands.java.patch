@@ -1,0 +1,31 @@
+--- a/net/minecraft/server/commands/CloneCommands.java
++++ b/net/minecraft/server/commands/CloneCommands.java
+@@ -300,6 +_,7 @@
+                         long minSubTick = info.getMin();
+                         long maxSubTick = info.getMax();
+ 
++                        final long fromRedstoneTime = fromDimension.getRedstoneGameTime();
+                         final net.minecraft.core.BlockPos.MutableBlockPos sourcePos = new net.minecraft.core.BlockPos.MutableBlockPos();
+ 
+                         for (int z = from.minZ(); z <= from.maxZ(); z++) {
+@@ -406,14 +_,19 @@
+                                     }
+                                 }
+ 
++                                final long tickOffset = toDimension.getRedstoneGameTime() - fromRedstoneTime;
+                                 ticksToAdd.forEach(
+                                     tick -> toDimension.getBlockTicks().schedule(
+                                         new net.minecraft.world.ticks.ScheduledTick<>(
+-                                            tick.type(), tick.pos().offset(offset), tick.triggerTick(), tick.priority(), tick.subTickOrder() - minSubTick + maxSubTick + 1L
++                                            tick.type(), tick.pos().offset(offset), tick.triggerTick() + tickOffset, tick.priority(), tick.subTickOrder() - minSubTick + maxSubTick + 1L // Canvas - region threading - tick times are relative to the owning region
+                                         )
+                                     )
+                                 );
+ 
++                                if (count.intValue() == 0) {
++                                    source.sendFailure(net.minecraft.network.chat.ComponentUtils.fromMessage(ERROR_FAILED.create().getRawMessage()));
++                                    return;
++                                }
+                                 source.sendSuccess(() -> Component.translatable("commands.clone.success", count.get()), true);
+                             }
+                         );
