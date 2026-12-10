@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **22 DONE + 4 SKIP = 26/50 fixes processed; 24 pending.** Builds 908-929 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 929.
+Progress: **23 DONE + 4 SKIP = 27/50 fixes processed; 23 pending.** Builds 908-930 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 930.
 
 ## Done (14)
 
@@ -33,6 +33,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `85078754` -> `2e5eed1a` -> **919** -> DONE (partial) — WeakConcurrentCollection fixes — iterator(): dropped the redundant List.copyOf snapshot (backed = CopyOnWriteArrayList whose iterator is already snapshot-safe); compactIfNeeded(): counts dead WeakReferences in one pass instead of trusting the drifted liveCount atomic for the 25% threshold. LockedReference volatile: tree's copy ALREADY has it (nothing to port).
 - `5f3ba31b` -> `e408b5f6` -> **920** -> DONE (partial) — InvSee closeInventory thread-safety — entity-removal inventory closing (SPIGOT-6876 block) called closeInventory on merchant traders + viewers directly; InvSee-style plugins add viewers from foreign threads -> thread-check trips. Both UNLOADED sites wrapped via CraftHumanEntity.taskScheduler.scheduleOrExecute ("// invsee plugins?" comments kept). The commit's two CANT_USE sites have NO target in 26.1.2 (ServerLevel has no CANT_USE close paths — 26.2-era upstream additions).
 - `8cbdb20e` -> `f1917b99` -> **922** -> DONE — region file cache close on shutdown — worlds with NO regions never reached the saveRegionChunks call that closes the caches; new `finishChunkSystemShutdown(world)` + isEmpty guards in both shutdown paths (rotation-skipped during cycles 12-14, resumed first).
+- `546ea293` -> `a50d4860` -> **930** -> DONE — pearl owner teleport location (Folia#529) — the canvas block sent owners to `this.position()` (can overshoot the landing point); vanilla-correct = `this.oldPosition()`. Completes the 2f76331c line to upstream's final state.
 - `2d289a0f` -> `e330f9a5` -> **929** -> DONE (partial) — off-region unsafe-operation guards — Warden.canTargetEntity level-check -> isTickThreadFor(entity); MobEffectUtil ElderGuardian condition +isTickThreadFor(input); LivingEntity.canAttack + TargetingConditions.test early guards. SKIPPED (policy-a): the 5x synchronized(additionalAlliedRules) Warden blocks (Paper API absent).
 - `bf0cda37` -> `eac6871c` -> **927** -> DONE — scheduled-tick priority on region merge — LevelChunkTicks.offsetTicks rebuilt moved ticks WITHOUT priority -> repeaters/comparators fell back to normal priority after merges; entry.priority() added verbatim.
 - `e5a620c9` -> `70f7f57a` -> **928** -> DONE — tracker-own-region guards (Folia#536) — CraftPlayer unregisterEntity + show-path seenBy now require isTickThreadFor guards (cross-region tracker touches).
@@ -71,7 +72,6 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 ## Pending queue (34 — next up first, one per cycle)
 
 - `2d289a0f` -> off-region unsafe-operation fix
-- `546ea293` -> owners teleported to the proper (vanilla) location
 - `230cce23` -> shulker bullets/arrows portal properly
 - `14b91c8a` -> respect ALLOW_ENTERING_NETHER_USING_PORTALS
 - `9767c6b8` -> dismount event cancellation suppressed properly
@@ -97,7 +97,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: rotation-skips/reorders through cycles 12-22 all DONE. Queue resumes at `546ea293`.
+Note: rotation-skips/reorders through cycles 12-23 all DONE. Queue resumes at `230cce23`.
 
 ## Optimizations (14 — separate user decision, NOT started)
 
