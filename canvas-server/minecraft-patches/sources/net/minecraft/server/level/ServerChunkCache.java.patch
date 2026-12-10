@@ -10,7 +10,7 @@
  
          // note: we can use the backing array here because:
          // 1. we do not care about new additions
-@@ -171,7 +_,7 @@
+@@ -171,11 +_,11 @@
  
          java.util.Objects.checkFromToIndex(0, size, raw.length);
          for (int i = 0; i < size; ++i) {
@@ -19,6 +19,11 @@
  
              // call mid-tick tasks for chunk system
              if ((i & 7) == 0) {
+-                ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.level.getServer()).moonrise$executeMidTickTasks();
++                // ((ca.spottedleaf.moonrise.patches.chunk_system.server.ChunkSystemMinecraftServer)this.level.getServer()).moonrise$executeMidTickTasks(); // Canvas - region threading - do not process mid tick tasks during random tick
+                 continue;
+             }
+         }
 @@ -537,9 +_,9 @@
                  }
                  // Paper end - per player mob spawning backoff
