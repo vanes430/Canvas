@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **15 DONE + 2 SKIP = 17/50 fixes processed; 33 pending.** Builds 908-922 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 922.
+Progress: **16 DONE + 2 SKIP = 18/50 fixes processed; 32 pending.** Builds 908-923 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 923.
 
 ## Done (14)
 
@@ -33,6 +33,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `85078754` -> `2e5eed1a` -> **919** -> DONE (partial) — WeakConcurrentCollection fixes — iterator(): dropped the redundant List.copyOf snapshot (backed = CopyOnWriteArrayList whose iterator is already snapshot-safe); compactIfNeeded(): counts dead WeakReferences in one pass instead of trusting the drifted liveCount atomic for the 25% threshold. LockedReference volatile: tree's copy ALREADY has it (nothing to port).
 - `5f3ba31b` -> `e408b5f6` -> **920** -> DONE (partial) — InvSee closeInventory thread-safety — entity-removal inventory closing (SPIGOT-6876 block) called closeInventory on merchant traders + viewers directly; InvSee-style plugins add viewers from foreign threads -> thread-check trips. Both UNLOADED sites wrapped via CraftHumanEntity.taskScheduler.scheduleOrExecute ("// invsee plugins?" comments kept). The commit's two CANT_USE sites have NO target in 26.1.2 (ServerLevel has no CANT_USE close paths — 26.2-era upstream additions).
 - `8cbdb20e` -> `f1917b99` -> **922** -> DONE — region file cache close on shutdown — worlds with NO regions never reached the saveRegionChunks call that closes the caches; new `finishChunkSystemShutdown(world)` + isEmpty guards in both shutdown paths (rotation-skipped during cycles 12-14, resumed first).
+- `7c712efc` -> `2d3d3617` -> **923** -> DONE — release retired entity-scheduler tasks — retire() fired the retired callbacks but never cleared the oneTimeDelayed map (retired schedulers kept task lists + captured callbacks alive).
 - `df823b4c` -> `6c88b788` -> **921** -> DONE — volatile scheduler-state reads + center-section sort fix — getStateVolatile(): STATE_HANDLE.get() -> getVolatile() in FoliaRegionScheduler (minecraft tree) + FoliaGlobalRegionScheduler/FoliaEntityScheduler (paper-server tree); RegionizedTaskQueue.getReferenceCounterVolatile(): same swap. ThreadedRegionizer.getCenterSection(): the Z comparator fed getChunkZ(x1/x2) — chunk X values into the Z getter (wrong-axis sort); now getChunkZ(k1/k2).
 
 ## Skipped (2 — evidence below)
@@ -55,7 +56,6 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 
 ## Pending queue (34 — next up first, one per cycle)
 
-- `7c712efc` -> release an entity scheduler's tasks once it retires
 - `83815476` -> POI debug subscribers updated on the wrong level
 - `d700964d` -> Rotations skip-validation flag thread-local
 - `97ae024c` -> "moved too quickly" warn on login sometimes
@@ -89,8 +89,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: `7c712efc` was skipped in rotation during cycles 12-15 (out-of-order run); it resumes at
-the top of this queue (`8cbdb20e` done as build 922).
+Note: `8cbdb20e` (build 922) + `7c712efc` (build 923) were rotation-skipped during cycles 12-16
+(out-of-order run) - both now DONE. Queue resumes at `83815476`.
 
 ## Optimizations (14 — separate user decision, NOT started)
 
