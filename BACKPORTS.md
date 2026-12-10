@@ -47,7 +47,7 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 29/49 fix-kandidat sudah di-backport (26 deployed di build 877-883 + 917; wave-2a dst. menunggu build 905 — skema B) · 3 already-present + 10 policy-(a) skip terdokumentasi · 7 masih di antrean (Tier-3 wave-2b).
+**Progress**: **31/49 di-backport — SEMUA 49 kandidat sudah ditriage (antrean KOSONG)** · 26 deployed di build 877-883+917; wave-2a/2b (5 fix) menunggu build 907 (skema B: 876+31) · 3 already-present · 13 skip policy-(a)/not-applicable · 2 deferred (redesign bossbar — keputusan user).
 
 One entry per fork commit, in chronological order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -136,6 +136,12 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 28. backported at `b81137b4` <- `5f5bb692` — **bstats build number lenient** — build 918
    - **Alasan**: `buildInfo.buildNumber().getAsInt()` melempar exception saat info versioning absen (build non-CI); upstream pakai `orElse(-1)`. Edit satu baris + line `paper-patches/base/0001-Rebrand.patch` (line count tetap; applyAllPatches memverifikasi — tak ada tooling regen untuk paper-patches/base).
 
+30. backported at `b3273862` <- `d3519838` — **watchdog full-exit on shutdown + volatile tick rate (PARTIAL)** — build 907
+   - **Alasan**: watchdog Folia 26.1.2 spin `continue` saat server stop (thread tidak pernah exit bersih); guard `RegionShutdownThread.canvas$isShutdown() → return` + `!TickRegions.started → continue` (field publik tree; 26.2 punya method hasStarted — adaptasi). `CURRENT_TICK_RATE`/`CURRENT_TIME_BETWEEN_TICKS` → `volatile` (nama konstanta tree `DEFAULT_TICK_TIME_NANOS`). guard null `getServer()` DIPERTAHANKAN (keamanan 26.1.2). BAGIAN yang di-skip: rewiring parameter affinityConfig — file scheduler 26.2 (`canvas.threadedregions.SchedulerUtil` dst.) tidak ada di 26.1.2 (struktur `canvas.tick` beda).
+
+31. backported at `392bfa9b` <- `4ad5c341` — **JsonRCP region-threading (ADAPTED)** — build 907
+   - **Alasan**: call management-thread (JSON-RPC) jalan di thread region salah. Executor: `submit()` → `CompletableFuture.supplyAsync/runAsync(..., RegionizedServer.getInstance()::scheduleToOrExecute)`. SaveEverything: → `SaveAllCommand.triggerSaveEverything(...)` + assume-success (komentar upstream dipertahankan). ADAPTASI: `autosaveSafe*` (API RegionizedServer 26.2) tidak ada di 26.1.2 → helper dibungkus ke jalur `saveAll` region-ticket yang sudah terbukti di branch. Bagian AT (`jsonRpcServer` public) di-skip — tidak direferensikan hunk ini.
+
 29. backported at `b902febc` <- `0c7cdcea` (#311) — **biome fiddle-distance formula fix (BiomeManager)** — build 918
    - **Alasan**: bound max-law `Math.max(d+fiddle, |d-fiddle|)` + `<` strict membuat corner salah survive prune loop → seleksi biome di border chunk keliru. Formula upstream: bound min `max(0, |d|-fiddle)` + `<=` (3 blok dikonversi). Patch tool-generated.
 ## Deploy status
@@ -159,6 +165,9 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
   build under the git-derived number scheme (876 + commits-since-base). Incident note: a stale
   `local-SNAPSHOT` jar was briefly deployed by an alphabetical glob mistake and removed;
   build.sh now prints the exact jar path. Release `latest` = build 917 (run #8).
+- Build 907 (`26.1.2.build.907-stable`) — scheme B first full-fork build: wave-2a (`6b109c5b`,
+  `b81137b4`, `b902febc`) + wave-2b (`b3273862`, `392bfa9b`) on top of 917. Number = 876 + 31
+  Backport commits (docs/CI pushes no longer bump it — build-cache stays effective).
 - Numbering/cache correction (2026-12-10): build 917 = LAST scheme-A build (total
   commits). Scheme B (Backport-only) restarts the number at **905** (876+29) — the
   number "goes down" from 917, semantically honest (number = fixes on top of
@@ -224,6 +233,24 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   exception) — **policy (a)**: both live in `AbstractCommandExecution.java` (Canvas async command
   scheduler) — same absent-command-system situation as `3697b18a`; 26.1.2 has no equivalent
   scheduling-callback code to patch.
+- `41de6d49` (Folia packet ordering "with latest upstream") — **not applicable**: the bug needs the
+  immediate-send path enabled; 26.1.2's `Connection.send` has it DISABLED by the Folia connection
+  fixes (`if (false && connected && (InnerUtil.canSendImmediate...` — tree line ~481), so ALL sends
+  go FIFO through `pendingActions` + `flushQueue()` — the out-of-order race cannot occur here.
+- `2e7ac271` (expand watchdog output) — **policy (a)**: touches `canvas-api/build.gradle.kts.patch` +
+  `canvas-server/build.gradle.kts.patch` (26.2 build-file patch structure — absent in 26.1.2) and
+  extends the 26.2 canvas-rewritten watchdog file (107-line patch-provided version); 26.1.2's
+  watchdog = Folia base file.
+- `4fee475d` (uppercase brand name in watchdog) — **policy (a)**: the "DO NOT REPORT THIS TO
+  PAPER/FOLIA...CANVAS" message it fixes does not exist in 26.1.2's Folia-based
+  FoliaWatchdogThread (grep-verified empty) — it belongs to 26.2's watchdog rewrite.
+- **DEFERRED (user decision 2026-12-10)** — `a008767c` + `f3209ecb` (bossbars thread-safe pair):
+  NOT a hunk-port — 26.2 restructured BossEvent into an immutable `VanillaBossData` record inside a
+  `LockedReference` + 7 `compareAndSet*` methods (+165 lines), and CraftBossBar switched to the new
+  accessors. 26.1.2's baseline diverged (Paper-adventure-style accessors; CustomBossEvent already
+  carries its own `Sets.newConcurrentHashSet() // TODO do better` mitigation). Porting = full
+  reimplementation of the bossbar stack on a different baseline + runtime risk on a
+  player-visible feature. Revisit if a concrete bossbar race shows up or after a 26.2 rebase.
 - `ecfb582a` (task self-link during cursor iteration of mid-tick tasks) — **policy (a)**: the crash
   surface is 26.2's rewritten scheduler mid-tick cursor loop (`localQueue.insert(cursor)` /
   `adjustedForRunBuffer` gating in the 861-line `threadedregions/scheduler/AffinitySchedulerThreadPool`).
@@ -253,7 +280,8 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   ~~`98102b62`~~ ✓ (hunk B) · ~~`29615ea1`~~ ✓ · ~~`9d9403bc`~~ ✓ · ~~`2b498431`~~ ✓ ·
   ~~`0edfd9d1`~~ ✓ · ~~`68f14c11`~~ already present · ~~`3d5c3d14`~~ / ~~`0d4958ba`~~ /
   ~~`ecfb582a`~~ skipped (see Skipped, evidence-based).
-- **Tier 3 — concurrency/misc:** `4920e986` ActivityArrayMap hashCode · `97d6fd44`
+- **Tier 3 — concurrency/misc: TRIAGED COMPLETE (wave-1 + wave-2a + wave-2b).** Original list follows
+  for reference: `4920e986` ActivityArrayMap hashCode · `97d6fd44`
   LevelStorageSource concurrent map · `1771aead` MC-261810 · `ddc374bb` creaking
   Folia fix · `649a3c36` dragons flap speed · `332533c7` waypoint NPE (check
   dependency on the 26.2 waypoints rewrite first) · `4ad5c341` JsonRCP ·
