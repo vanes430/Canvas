@@ -40,6 +40,8 @@ Rules for this fork:
 
 ## Backport stream
 
+**Progress**: 11/49 fix-kandidat sudah di-backport (7 deployed di build 877-879; 4 menunggu build 880) · 2 already-present (terdokumentasi) · 36 masih di antrean (Tier-2: 9 termasuk trio scoreboard; Tier-3: 27) · dari 284 commit upstream, ~235 bukan kategori fix (merge/upstream/reorganisasi/fitur/cleanup/docs — lihat "Skipped") · sub-skip policy-(a): bagian `0005-Canvas-RegionizedWorldData` dari 29615ea1; `ecfb582a` + bagian class-canvas dari `0d4958ba` masih dievaluasi.
+
 One entry per fork commit, in order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
 
