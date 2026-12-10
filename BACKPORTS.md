@@ -6,6 +6,10 @@ from `ver/26.2`** so the server can stay on 26.1.2 while picking up important fi
 
 Rules for this fork:
 
+- **One-fix-per-cycle rule (user, 2026-12-10)**: no long batches — each fix gets its
+  own port → commit → build → deploy → live-verify cycle before the next one starts.
+  Long batches were judged too risky (hard to attribute breakage, too much untested
+  surface per restart).
 - **Coverage policy (user, 2026-12-10): backport EVERY fix that is portable — do not
   skip on difficulty/divergence grounds. The only valid skips are:**
   (a) fixes depending on APIs/classes/mechanisms that only exist above 26.1.2
@@ -44,6 +48,76 @@ Rules for this fork:
   `canvas-server/minecraft-patches/sources/**/*.java.patch` (patch-roulette format,
   `@@ -110,7 +_,7 @@` — the `+_` side is recalculated automatically; minus-side
   line numbers reference the tree state produced by `applyUpstream` + base patches).
+
+## 26.3 campaign (source: `main` branch — mcVersion 26.3, 103 commits `ver/26.2..main`)
+
+Same rules as the 26.2 campaign, PLUS the one-fix-per-cycle rule. Caveat: `main`
+contains the 26.3 upstream rebase early in the range (`1a05366b` "26.3 Update" +
+16× "Update Upstream (Paper)" + `8f1bc5c1` "Rewrite packet processing") — most
+fixes target the 26.3 codebase, so every candidate gets an applicability check
+against the 26.1.2 tree before porting (policy (a) skips documented like before).
+
+**Triage (103 commits):**
+- ~50 bug-fix candidates (queue below, priority order)
+- ~14 optimizations (SEPARATE decision — user: fixes-only for now; list: 846f94a9,
+  958848ff, 7b701ef3, 6c907c03, 24034fe6, 0b3d2978, 1d772418, 0bfe3590, b679d034,
+  458a3a18, 0d51fb8c, c43bd4ac, 4f19441f, 070f3a9b)
+- ~20 upstream/chore/structural (skip policy-(a): the 16+ "Update Upstream" commits,
+  `1a05366b` 26.3 Update, `8f1bc5c1` packet-processing rewrite, `7b8da22c`,
+  `8c30aaf2`, `2a3bf65c`, `ca9238f0`, `c14b095d`, `5af07a56`, `e5eef446`,
+  `a636063e` annotations-only, `abfb6b92` shutdown-task API, `b54ce4d0` redstone
+  option, `2aee8627` item-lore option, `34aeaa04` AbstractCommandExecution typo —
+  file absent in 26.1.2)
+
+**Fix queue (priority order — one per cycle):**
+1. `b9375295` TickRegions#started volatile — COMPLETES the d3519838 adaptation (in progress)
+2. `92e2858d` Initialize lastSave when player created
+3. `99106478` loadOrRunAtChunksAsync coordinate order (canvas API exists in tree ✓)
+4. `0f485c1d` NPE shoulder entity null
+5. `681ece82` unloadWorldAsync name lowercasing
+6. `3969b5f7` connection double-counted vs player limit
+7. `6a5b48e9` schedule world-unload completion to global tick
+8. `9717e43a` relist regions each pass of world unload
+9. `f8c39af7` unload remaining entities on world unload
+10. `f9398814` teleport hold tickets wrong world
+11. `2f76331c` pearl owner while teleporting
+12. `2563264d` ender dragon parts before positioned
+13. `abb02f1a` raids tick double-increment + periodic save
+14. `8cbdb20e` region file cache close on shutdown
+15. `7c712efc` release entity scheduler tasks on retire
+16. `df823b4c` volatile task state + region center section sorting
+17. `85078754` concurrent utility fixes
+18. `5f3ba31b` InvSee thread checks
+19. `83815476` POI debug subscribers wrong level
+20. `d700964d` Rotations skip-validation thread-local
+21. `97ae024c` "moved too quickly" warn on login
+22. `bf0cda37` scheduled-tick priority on region merge
+23. `e5a620c9` entity tracker touched from own region only
+24. `2d289a0f` off-region unsafe-operation fix
+25. `2949565d` (+`91e21cec` pair — inventory close on cross-region teleport only; 91e21cec depends on "new API from upstream" — verify)
+26. `546ea293` owners teleported to proper vanilla location
+27. `230cce23` shulker bullets/arrows portals
+28. `14b91c8a` ALLOW_ENTERING_NETHER_USING_PORTALS
+29. `9767c6b8` dismount event cancellation
+30. `4a717828` preRemove removal reason
+31. `a5f8c4c7` book editing region threading
+32. `15e77434` scheduled entity to command actions
+33. `080f4bf9` exploration map structure tryReference
+34. `a106962b` tick rate bound to Vanilla + pearl saving
+35. `6c44b2db` axolotl off-region fluid states
+36. `b6c3a681` Allay AI safety
+37. `2621fedb` end gateway exit-search marking
+38. `2e94f36d` respawn block stale charge
+39. `b519be89` jigsaw packet + off-region sign event
+40. `82c2c551` command fixes
+41. `cffe27f8` spreadplayers region check
+42. `fed5e4b1` region profiler manual stop (#381)
+43. `7bd764a3` remaining Folia visibility API races
+44. `fd6328d3` map holder tracking rework (bigger)
+45. `7f706c0a` clone command rewrite fixes (verify dependency on 26.3 rewrite)
+46. `9a313338` Port LeafPile#13 (verify dependency)
+47. `cc4e7611` wither skull/rose fix removal (verify intent — revert?)
+48. `bb9abef5` Fix #369 · 49. `5d695174` Fix #346 · 50. `a0176e8e` Fix #349
 
 ## Backport stream
 
