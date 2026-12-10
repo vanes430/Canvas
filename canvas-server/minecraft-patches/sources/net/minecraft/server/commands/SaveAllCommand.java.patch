@@ -1,0 +1,19 @@
+--- a/net/minecraft/server/commands/SaveAllCommand.java
++++ b/net/minecraft/server/commands/SaveAllCommand.java
+@@ -67,4 +_,16 @@
+         // Canvas end - region threading
+         return 1;
+     }
++
++    // Canvas start - region threading - Backport from 26.2 (4ad5c341): adapted to
++    // 26.1.2's region-ticket save mechanism (upstream's autosaveSafe* API does not
++    // exist on this branch's RegionizedServer), reusing the proven saveAll path.
++    public static void triggerSaveEverything(final CommandSourceStack source, final MinecraftServer server, final boolean flush) {
++        try {
++            saveAll(source, flush);
++        } catch (final CommandSyntaxException exception) {
++            source.sendFailure(Component.literal(ERROR_FAILED.create().getMessage()));
++        }
++    }
++    // Canvas end - region threading
+ }

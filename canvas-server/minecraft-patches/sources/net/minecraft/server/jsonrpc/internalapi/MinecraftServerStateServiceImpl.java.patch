@@ -1,0 +1,20 @@
+--- a/net/minecraft/server/jsonrpc/internalapi/MinecraftServerStateServiceImpl.java
++++ b/net/minecraft/server/jsonrpc/internalapi/MinecraftServerStateServiceImpl.java
+@@ -26,7 +_,16 @@
+     @Override
+     public boolean saveEverything(final boolean suppressLogs, final boolean flush, final boolean force, final ClientInfo clientInfo) {
+         this.jsonrpcLogger.log(clientInfo, "Save everything. SuppressLogs: {}, flush: {}, force: {}", suppressLogs, flush, force);
+-        return this.server.saveEverything(suppressLogs, flush, force);
++        // Canvas start - region threading - Backport from 26.2 (4ad5c341)
++        net.minecraft.server.commands.SaveAllCommand.triggerSaveEverything(
++            net.minecraft.server.MinecraftServer.getServer().createCommandSourceStack(),
++            net.minecraft.server.MinecraftServer.getServer(),
++            flush
++        );
++        // just assume success, the trigger is run on multiple different thread contexts
++        // so the actual result is unpredictable, so just assume we didn't fail
++        return true;
++        // Canvas end - region threading
+     }
+ 
+     @Override
