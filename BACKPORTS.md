@@ -38,6 +38,24 @@ Rules for this fork:
 |---|---|---|---|
 | `ebd5382f` / `b8080fea` / `3b777a77` (wrapper) + `3c1f3d15` (param fix) | Region-threading wrapper for `PlayerList.reloadAdvancementData()` / `reloadRecipes()` | `6c82a99e` | On 26.1.2 these loops run on the caller thread. Any runtime resource reload (e.g. a plugin re-registering Bukkit recipes → `RecipeManager.finalizeRecipeLoading()` → `PlayerList.reloadResources()`) then mutates/iterates every online player's non-thread-safe advancement HashSets from a foreign region thread while their own ticks iterate them → `ConcurrentModificationException` in `PlayerAdvancements.flushDirty` → Canvas kicks the player. Upstream 26.2 wraps both loops in `taskScheduler.scheduleOrExecute` (their comment: the unwrapped version "would kill any player that is outside the region in context"). |
 | `14553ed3` | Thread check for `PlayerAdvancements.award()` / `revoke()` | `8ea7aa08` | Fail-fast guard: cross-thread award/revoke now throws instead of silently corrupting the dirty sets (defense in depth for the bug above). Patch tool-generated via `rebuildMinecraftSourcePatches`. |
+| `9ad41deb` | Region-threaded breeding criterion triggers (`Animal.spawnChildFromBreeding`, `TurtleBreedGoal.breed`) | `e3a14008` | awardStat + BRED_ANIMALS.trigger routed through `taskScheduler.scheduleOrExecute` — breeding can complete outside the love-causer's region. |
+| `021409f8` | Fox breeding criterion trigger (`FoxBreedGoal.breed`) | `8307a5f7` | Same fix for foxes, with upstream's partner-snapshot local. |
+| `66e84257` | `ServerLevel.getLocalPlayers(selector[, maxResults])` overloads + usages (LightningBolt 256-block loop, EnderDragonFight validPlayer loop) | `dd954440` | Region-local player iteration; never touches out-of-region players. |
+| `989ae18b` | Entity selector AABB thread-check fix | `db3b096c` | Selector boxes crossing region bounds tripped `getEntities` thread checks; now collects via predicate overload + manual AABB intersect. |
+
+## Deploy status
+
+- Build 877 (`26.1.2.build.877-stable`, commit `6c82a99e`) — first deployed fork build
+  (the reload-kick wrapper). Boot clean, 0 errors, reload smoke clean.
+- Build 878 (`26.1.2.build.878-stable`, commit `db3b096c`) — adds the advancement
+  thread checks (`8ea7aa08`), breeding criterion triggers (`e3a14008`, `8307a5f7`),
+  `getLocalPlayers` overloads + usages (`dd954440`) and the entity-selector fix
+  (`db3b096c`). Boot clean (0 errors, all plugins enabled), reload smoke clean;
+  player-side live test of the reload-kick scenario pending.
+- Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
+  gradle invocations — combined in one graph they trip a validation problem
+  (`:applyAllPatches` uses `:canvas-api:generateApiVersioningFile` output without a
+  declared dependency).
 
 ## Already present on this branch (do not re-backport)
 
@@ -64,11 +82,7 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 
 ## Backport queue (triaged from the 284 commits `ver/26.1.2..ver/26.2`)
 
-- **Tier 1 — advancement/criteria/threading (same area as the reload-kick bug):**
-  `9ad41deb` breed criterion scheduling · `8aba8c2b` criterion trigger races ·
-  `021409f8` + `66e84257` fox criterion fixes · `d5553b6f` scoreboard ops on global
-  tick · `e5b85ba6` async objectives iteration · `843d9d71` null score from
-  PlayerScores · `989ae18b` selector thread checks beyond region bounds.
+- **Tier 1 — advancement/criteria/threading:** ~~`9ad41deb`~~ ✓ · ~~`8aba8c2b`~~ (criterion trigger races — **next**) · ~~`021409f8`~~ ✓ · ~~`66e84257`~~ ✓ · `d5553b6f` + `e5b85ba6` + `843d9d71` (scoreboard trio) — **DEFERRED**: 26.1.2's `Scoreboard.java` already diverged via this branch's own `292d3f0f` backport (different check shapes; the trio refines the 26.2-era code). Porting blindly risks breaking working scoreboard threading; revisit only if a concrete scoreboard bug shows up. `843d9d71` (null-score guard) may still be portable case-by-case. · `989ae18b` ✓
 - **Tier 2 — crashes/region threading:** `ecfb582a` task self-link mid-tick crash ·
   `d8b03895` mid-tick tasks during random tick · `68f14c11` CAS task notify ·
   `98102b62` tamable cross-region teleports · `9d9403bc` leashables race ·
