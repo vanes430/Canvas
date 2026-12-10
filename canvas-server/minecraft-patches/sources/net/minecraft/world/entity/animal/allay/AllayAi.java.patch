@@ -1,0 +1,25 @@
+--- a/net/minecraft/world/entity/animal/allay/AllayAi.java
++++ b/net/minecraft/world/entity/animal/allay/AllayAi.java
+@@ -112,14 +_,6 @@
+         Optional<GlobalPos> likedNoteblockPos = brain.getMemory(MemoryModuleType.LIKED_NOTEBLOCK_POSITION);
+         if (likedNoteblockPos.isPresent()) {
+             GlobalPos position = likedNoteblockPos.get();
+-            // Canvas start - region threading
+-            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(
+-                net.minecraft.server.MinecraftServer.getServer().getLevel(position.dimension()), position.pos()
+-            )) {
+-                brain.eraseMemory(MemoryModuleType.LIKED_NOTEBLOCK_POSITION);
+-                return Optional.empty();
+-            }
+-            // Canvas end - region threading
+             if (shouldDepositItemsAtLikedNoteblock(allay, brain, position)) {
+                 return Optional.of(new BlockPosTracker(position.pos().above()));
+             }
+@@ -139,6 +_,7 @@
+         Optional<Integer> likedNoteblockCooldown = brain.getMemory(MemoryModuleType.LIKED_NOTEBLOCK_COOLDOWN_TICKS);
+         Level level = allay.level();
+         return likedNoteblockPos.isCloseEnough(level.dimension(), allay.blockPosition(), 1024)
++            && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, likedNoteblockPos.pos()) // Canvas - region threading
+             && level.getBlockState(likedNoteblockPos.pos()).is(Blocks.NOTE_BLOCK)
+             && likedNoteblockCooldown.isPresent();
+     }
