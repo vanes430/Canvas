@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **19 DONE + 2 SKIP = 21/50 fixes processed; 29 pending.** Builds 908-926 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 926.
+Progress: **21 DONE + 2 SKIP = 23/50 fixes processed; 27 pending.** Builds 908-928 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 928.
 
 ## Done (14)
 
@@ -33,6 +33,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `85078754` -> `2e5eed1a` -> **919** -> DONE (partial) — WeakConcurrentCollection fixes — iterator(): dropped the redundant List.copyOf snapshot (backed = CopyOnWriteArrayList whose iterator is already snapshot-safe); compactIfNeeded(): counts dead WeakReferences in one pass instead of trusting the drifted liveCount atomic for the 25% threshold. LockedReference volatile: tree's copy ALREADY has it (nothing to port).
 - `5f3ba31b` -> `e408b5f6` -> **920** -> DONE (partial) — InvSee closeInventory thread-safety — entity-removal inventory closing (SPIGOT-6876 block) called closeInventory on merchant traders + viewers directly; InvSee-style plugins add viewers from foreign threads -> thread-check trips. Both UNLOADED sites wrapped via CraftHumanEntity.taskScheduler.scheduleOrExecute ("// invsee plugins?" comments kept). The commit's two CANT_USE sites have NO target in 26.1.2 (ServerLevel has no CANT_USE close paths — 26.2-era upstream additions).
 - `8cbdb20e` -> `f1917b99` -> **922** -> DONE — region file cache close on shutdown — worlds with NO regions never reached the saveRegionChunks call that closes the caches; new `finishChunkSystemShutdown(world)` + isEmpty guards in both shutdown paths (rotation-skipped during cycles 12-14, resumed first).
+- `bf0cda37` -> `eac6871c` -> **927** -> DONE — scheduled-tick priority on region merge — LevelChunkTicks.offsetTicks rebuilt moved ticks WITHOUT priority -> repeaters/comparators fell back to normal priority after merges; entry.priority() added verbatim.
+- `e5a620c9` -> (this commit) -> **928** -> DONE — tracker-own-region guards (Folia#536) — CraftPlayer unregisterEntity + show-path seenBy now require isTickThreadFor guards (cross-region tracker touches).
 - `d700964d` -> `22417f58` -> **925** -> DONE — Rotations skip-validation thread-local — shared static flag let one region's createWithoutValidityChecks call suppress another region's rotation validation (Folia port 2732d277).
 - `97ae024c` -> `c512e40d` -> **926** -> DONE — moved-too-quickly join-loop fix — the tree's tickCount==0 reset only covered handleMovePlayer; the teleport-accept path (join/dimension teleports) had none -> warn loop; guard added verbatim.
 - `83815476` -> `9bc920db` -> **924** -> DONE — POI debug-subscriber wrong level — GoToPotentialJobSite.stop() updated debug subscribers on the outer `level` param instead of the dimension-resolved `serverLevel` (cross-dimension job sites); verbatim upstream fix + comment.
@@ -59,8 +61,6 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 
 ## Pending queue (34 — next up first, one per cycle)
 
-- `bf0cda37` -> scheduled-tick priority kept when regions merge
-- `e5a620c9` -> entity tracker touched only from its own region
 - `2d289a0f` -> off-region unsafe-operation fix
 - `2949565d` (+`91e21cec` pair) -> inventories close only on CROSS-region teleports (91e21cec: "new API from upstream" — verify)
 - `546ea293` -> owners teleported to the proper (vanilla) location
@@ -89,8 +89,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: rotation-skips/reorders through cycles 12-19 (8cbdb20e/7c712efc/83815476/d700964d/97ae024c)
-all DONE. Queue resumes at `bf0cda37`.
+Note: rotation-skips/reorders through cycles 12-21 all DONE. Queue resumes at `2d289a0f`.
 
 ## Optimizations (14 — separate user decision, NOT started)
 
