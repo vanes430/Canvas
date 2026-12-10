@@ -213,6 +213,17 @@
          if (destination == null) {
              // wat
              return false;
+@@ -4875,6 +_,10 @@
+         if (to != null && to.canvas$unloadTicket.isPresent()) {
+             throw new TeleportValidationException("Destination world is marked for unload");
+         }
++
++        if (to != null && !((ServerLevel) this.level).isAllowedToEnterPortal(to)) {
++            throw new TeleportValidationException("Not allowed to enter portal(gamerule?)");
++        }
+     }
+     // Canvas end - region threading
+ 
 @@ -5256,7 +_,7 @@
  
      public boolean canTeleport(final Level from, final Level to) {
