@@ -9,9 +9,9 @@ so the server stays on 26.1.2 while picking up important fixes.
 | Campaign | Source | Triaged | DONE | Skipped/NA | Already present | Deferred | Pending | Status |
 |---|---|---|---|---|---|---|---|---|
 | **26.2** | `ver/26.2` (284 commits `ver/26.1.2..ver/26.2`) | 49 fixes | 31 | 13 | 3 (+1 hunk) | 2 | 0 | **CLOSED** → full log: [BACKPORTS-26.2.md](BACKPORTS-26.2.md) |
-| **26.3** | `main` (103 commits `ver/26.2..main`) | 50 fixes + 14 opts + ~20 upstream/chore | 14 | 2 | — | — | 34 fixes (+14 opts = separate user decision) | **ONGOING** → full log: [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
+| **26.3** | `main` (103 commits `ver/26.2..main`) | 50 fixes + 14 opts + ~20 upstream/chore | 15 | 2 | — | — | 33 fixes (+14 opts = separate user decision) | **ONGOING** → full log: [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
 
-Current LIVE build: **921** (`26.1.2.build.921-stable`, commit `6c88b788`).
+Current LIVE build: **922** (`26.1.2.build.922-stable`, commit `f1917b99`).
 
 ## Rules
 
@@ -44,7 +44,9 @@ Current LIVE build: **921** (`26.1.2.build.921-stable`, commit `6c88b788`).
   `scripts/panel_restart.py` (PANEL_KEY = per-session env only, never stored).
 - Boot verification = `Done (` + **zero new ERROR/WARN** (benign pre-existing WARNs excluded:
   DamageIndicator scoreboards, FAWE snapshot, MineSkin key, SkinsRestorer API, Essentials
-  self-built, packetevents update-check, CurrenciesAPI, ViaVersion).
+  self-built, packetevents update-check, CurrenciesAPI, ViaVersion, and the CanvasMC
+  "unknown build channel" probe WARN (transient HTTP status probe against the Canvas API for
+  local build numbers - seen once on build 922 across 30+ clean boots; benign).
 - Patch layers: `canvas-server/minecraft-patches/base/*.patch` (plain git patches on the
   Folia-settled tree) + `minecraft-patches/sources/**/*.java.patch` (patch-roulette `+_` format;
   minus-side line numbers reference the applyUpstream+base tree state). Paper side:
