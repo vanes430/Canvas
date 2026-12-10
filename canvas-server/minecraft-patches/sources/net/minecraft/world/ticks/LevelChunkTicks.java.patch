@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/ticks/LevelChunkTicks.java
++++ b/net/minecraft/world/ticks/LevelChunkTicks.java
+@@ -51,7 +_,7 @@
+         this.tickQueue.clear();
+         for (final ScheduledTick<T> entry : queue) {
+             final ScheduledTick<T> newEntry = new ScheduledTick<>(
+-                entry.type(), entry.pos(), entry.triggerTick() + offset, entry.subTickOrder()
++                entry.type(), entry.pos(), entry.triggerTick() + offset, entry.priority(), entry.subTickOrder() // Canvas - region threading - keep the priority
+             );
+             this.tickQueue.add(newEntry);
+         }
