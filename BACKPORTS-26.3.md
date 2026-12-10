@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **36 DONE + 7 SKIP = 43/50 fixes processed; 8 pending.** Builds 908-943 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 943.
+Progress: **37 DONE + 7 SKIP + 1 DEFER = 44/50 fixes processed; 6 pending.** Builds 908-944 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 944.
 
 ## Done (14)
 
@@ -36,6 +36,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `a106962b` -> `d7a4063c` -> **936** -> DONE (partial) — tick-rate bounds + pearl region lookup — MIN_TR/MAX_TR (0.01/10000) + setTickRate IllegalStateException guard; pearl shutdown save looked up the region via entityPlayer.level() instead of thrownEnderpearl.level() (stasis-chamber pearls in other dimensions). RegionTickSubCommand bounds hunk skipped (command absent; ServerRegionTickManager is the tree's caller).
 - `6c44b2db` -> `c75d38dc` -> **937** -> DONE — axolotl off-region fluid-read guard (isTickThreadFor before getFluidIfLoaded in AxolotlAi).
 - `b6c3a681` -> `ae63b9c7` -> **938** -> DONE — Allay AI safety check MOVED: coarse getItemDepositPosition guard removed (eraseMemory fallthrough preserved), precise isTickThreadFor guard joined shouldDepositItemsAtLikedNoteblock's return condition.
+- `7bd764a3` -> `03b3a738` -> **944** -> DONE — remaining Folia visibility API races (Folia#536 companion) — CraftPlayer.unlistedEntities -> ConcurrentHashMap.newKeySet() + pluginWeakReferences -> synchronizedMap (cross-region reads/mutations).
 - `cffe27f8` -> `091f5a12` -> **942** -> DONE — /spreadplayers owning-region chunk coords — (int) truncation -> Mth.floor for negative-coordinate piles.
 - `fed5e4b1` -> `2389a539` -> **943** -> DONE — region profiler pinned-thread dumper (#381) — vendored spark SamplerModule captures ProfilingState at start + ThreadDumper.Specific(runner thread); manual stops no longer pollute profiles with every region thread.
 - `b519be89` -> `b9e7893e` -> **941** -> DONE — jigsaw region guard + unchecked-sign-event fix — handleJigsawGenerate requires isTickThreadFor; sign block-entity access guarded inside while UncheckedSignChangeEvent still fires off-region.
@@ -56,12 +57,13 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `7c712efc` -> `2d3d3617` -> **923** -> DONE — release retired entity-scheduler tasks — retire() fired the retired callbacks but never cleared the oneTimeDelayed map (retired schedulers kept task lists + captured callbacks alive).
 - `df823b4c` -> `6c88b788` -> **921** -> DONE — volatile scheduler-state reads + center-section sort fix — getStateVolatile(): STATE_HANDLE.get() -> getVolatile() in FoliaRegionScheduler (minecraft tree) + FoliaGlobalRegionScheduler/FoliaEntityScheduler (paper-server tree); RegionizedTaskQueue.getReferenceCounterVolatile(): same swap. ThreadedRegionizer.getCenterSection(): the Z comparator fed getChunkZ(x1/x2) — chunk X values into the Z getter (wrong-axis sort); now getChunkZ(k1/k2).
 
-## Skipped (4 — evidence below)
+## Skipped (4) + Deferred (1 — evidence below)
 
 - `92e2858d` -> SKIP (not applicable) — tree's LAST_SAVE_ABSENT placeholder mechanism is already nanoTime-consistent.
 - `681ece82` -> SKIP (policy-a) — `unloadWorldAsync` is a 26.2-added Canvas API; absent from 26.1.2.
 - `15e77434` -> SKIP (policy-a) — targets 26.2's `AbstractCommandExecution` command system; absent from 26.1.2.
 - `080f4bf9` -> SKIP (policy-a) — tree's ExplorationMapFunction has no structure-claim logic; StructureStart already has the modern tryReference API.
+- `fd6328d3` -> **DEFER** (structural rework, 2337 lines) — map-holder-tracking rework (Folia#540 + Paper #14499/#14500 ports) whose own description states the prerequisite: "Canvas unloads them before its global map autosave, **which replaced Folia's**" — 26.1.2 has NO Canvas global map autosave (grep-verified) and the rework spans ActivationRange/RegionizedServer/MinecraftServer/ServerLevel/ServerEntityGetter/NbtPredicate on a diverged baseline. Faithful port = reimplementation of a 2.3k-line rework — disproportionate risk per the one-fix-per-cycle rule. **Revisit after a 26.2 rebase.**
 
 ### Skip evidence
 
@@ -99,10 +101,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (8 — next up first, one per cycle)
+## Pending queue (6 — next up first, one per cycle)
 
-- `7bd764a3` -> remaining Folia visibility API races
-- `fd6328d3` -> map holder tracking rework (bigger)
 - `7f706c0a` -> clone command rewrite fixes (verify dependency on the 26.3 rewrite)
 - `9a313338` -> Port LeafPile#13 (verify dependency)
 - `cc4e7611` -> wither skull/rose fix removal (verify intent — revert?)
@@ -110,7 +110,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-39 processed (36 done, 7 skip commits / 6 slots). Queue resumes at `7bd764a3` (8 pending).
+Note: cycles 12-40 processed (37 done, 7 skip commits / 6 slots, 1 deferred). Queue resumes at `7f706c0a` (6 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
