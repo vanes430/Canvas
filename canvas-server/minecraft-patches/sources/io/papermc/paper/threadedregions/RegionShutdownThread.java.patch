@@ -1,5 +1,24 @@
 --- a/io/papermc/paper/threadedregions/RegionShutdownThread.java
 +++ b/io/papermc/paper/threadedregions/RegionShutdownThread.java
+@@ -119,6 +_,18 @@
+         }
+     }
+ 
++    // note: the last saveRegionChunks call flushes chunk IO, halts the IO scheduler, closes the
++    //       regionfile caches and marks the scheduler shut down. A world with no regions never makes
++    //       the call, so run the final close step here instead, without saving to fix that issue
++    // note: no chunks should be owned by any region if this is being called
++    public void finishChunkSystemShutdown(final ServerLevel world) {
++        try {
++            world.moonrise$getChunkTaskScheduler().chunkHolderManager.close(false, true, false, true, false);
++        } catch (final Throwable thrown) {
++            LOGGER.error("Failed to finish chunk system shutdown for world '{}'", world.getWorld().getName(), thrown);
++        }
++    }
++
+     private void closePlayerInventories(final ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData> region) {
+         ChunkPos center = null;
+         try {
 @@ -140,6 +_,7 @@
                          player.containerMenu.setCarried(ItemStack.EMPTY);
                          player.drop(carried, false);
@@ -8,3 +27,15 @@
                  } catch (final Throwable thr) {
                      LOGGER.error("Failed to close player inventory for player: " + player, thr);
                  }
+@@ -313,6 +_,11 @@
+             for (int i = 0, len = regions.size(); i < len; ++i) {
+                 this.saveRegionChunks(regions.get(i), (i + 1) == len);
+             }
++
++            if (regions.isEmpty()) {
++                this.finishChunkSystemShutdown(world);
++            }
++
+             LOGGER.info("Saved chunks");
+ 
+             LOGGER.info("Saving level data...");
