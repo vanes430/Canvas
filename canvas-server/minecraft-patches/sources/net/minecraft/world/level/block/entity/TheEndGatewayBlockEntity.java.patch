@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity.java
+@@ -158,7 +_,7 @@
+                 world, chunkX, chunkZ,
+                 () -> {
+                     // update the exit portal location
+-                    TheEndGatewayBlockEntity.this.exitPortal = tpLoc;
++                    TheEndGatewayBlockEntity.this.setExitPosition(tpLoc, TheEndGatewayBlockEntity.this.exactTeleport); // Canvas - region threading
+ 
+                     // remove ticket keeping the gateway loaded
+                     world.moonrise$getChunkTaskScheduler().chunkHolderManager.removeTicketAtLevel(
