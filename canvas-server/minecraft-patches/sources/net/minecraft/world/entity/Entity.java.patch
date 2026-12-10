@@ -26,6 +26,24 @@
          }
  
          this.firstTick = false;
+@@ -1185,6 +_,17 @@
+             // Paper end
+ 
+             delta = this.maybeBackOffFromEdge(delta, moverType);
++            // Canvas start - region threading
++            if (
++                io.canvasmc.canvas.GlobalConfiguration.getInstance().regionScheduler.preventExcessiveVelocityMoveOutOfRegion &&
++                delta.lengthSqr() >= (30.0D * 30.0D) &&
++                !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level(), position(), delta, 16)
++            ) {
++                LOGGER.warn("Entity {} tried to move out of region bounds, resetting velocity to zero", this);
++                setDeltaMovement(Vec3.ZERO);
++                return;
++            }
++            // Canvas end - region threading
+             Vec3 movement = this.collide(delta);
+             double movementLength = movement.lengthSqr();
+             if (movementLength > 1.0E-7 || delta.lengthSqr() - movementLength < 1.0E-7) {
 @@ -1761,6 +_,11 @@
          boolean debugEntityBlockIntersections = this.level instanceof ServerLevel serverLevel
              && serverLevel.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS);
