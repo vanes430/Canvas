@@ -40,7 +40,7 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 11/49 fix-kandidat sudah di-backport (7 deployed di build 877-879; 4 menunggu build 880) · 2 already-present (terdokumentasi) · 36 masih di antrean (Tier-2: 9 termasuk trio scoreboard; Tier-3: 27) · dari 284 commit upstream, ~235 bukan kategori fix (merge/upstream/reorganisasi/fitur/cleanup/docs — lihat "Skipped") · sub-skip policy-(a): bagian `0005-Canvas-RegionizedWorldData` dari 29615ea1; `ecfb582a` + bagian class-canvas dari `0d4958ba` masih dievaluasi.
+**Progress**: 14/49 fix-kandidat sudah di-backport (7 deployed di build 877-879; 7 menunggu build 880) · 2 already-present + 3 policy-(a) skip terdokumentasi · 30 masih di antrean (trio scoreboard: 3; Tier-3: 27) · dari 284 commit upstream, ~235 bukan kategori fix (merge/upstream/reorganisasi/fitur/cleanup/docs — lihat "Skipped") · sub-skip policy-(a): bagian `0005-Canvas-RegionizedWorldData` dari 29615ea1; `ecfb582a` + bagian class-canvas dari `0d4958ba` masih dievaluasi.
 
 One entry per fork commit, in order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -78,6 +78,15 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 11. backported at `d62d80a9` <- `29615ea1` — **connection disconnect tick guard (RegionizedServer + RegionizedWorldData)** — build 880
    - **Alasan**: Folia tidak pernah menambahkan cek Paper #13616, jadi koneksi yang dijadwalkan disconnect tetap di-tick. Guard `handleConnectionDisconnectOnNextTick` (field verified di Connection.java 26.1.2) ditambahkan ke kedua loop tick koneksi. Bagian `0005-Canvas-RegionizedWorldData.patch` upstream di-skip — struktur class itu hanya ada di 26.2 (policy (a)).
 
+12. backported at `6e320867` <- `9d9403bc` — **Leashable region-threading race guards** — build 880
+   - **Alasan**: `restoreLeashFromSave` bisa bekerja pada delayed leash info yang menunjuk entitas/posisi OUT of region → `getOrCreateKnot`/`setLeashedTo` melempar exception. Kedua cabang kini mewajib `TickThread.isTickThreadFor` (overload Entity + Level/BlockPos verified ada di moonrise 26.1.2). Port langsung, bentuk tree identik dengan pre-fix 26.2.
+
+13. backported at `2ef5aa8c` <- `2b498431` — **fail-hard player save crashes with context** — build 880
+   - **Alasan**: `saveAll` memanggil `this.save(player)` tanpa penjagaan — exception save mati diam/abstrak. Kini dibungkus try/catch: Throwable → `CrashReport` berisi nama pemain + `fillCrashReportCategory` + UUID → dilempar ulang sebagai `ReportedException`. Diadaptasi-around optimasi save Canvas 26.1.2 (iterasi local-player + `maxPerTick`).
+
+14. backported at `abdb089b` <- `0edfd9d1` — **excessive-velocity region-bounds prevention** — build 880
+   - **Alasan**: entitas dengan velocity berlebih bisa terbawa melewati batas region → crash/kontaminasi. Guard di `Entity` movement (setelah `maybeBackOffFromEdge`): jika velocity >= 30 block dan `isTickThreadFor(Level, Vec3, Vec3, int)` false → warn + `setDeltaMovement(Vec3.ZERO)` + return. Digerbangi flag config baru `regionScheduler.preventExcessiveVelocityMoveOutOfRegion` (**default false** = default upstream — opt-in; guard aktif hanya bila di-set true di config).
+
 ## Deploy status
 
 - Build 877 (`26.1.2.build.877-stable`, commit `6c82a99e`) — first deployed fork build
@@ -89,6 +98,9 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 - Build 879 (`26.1.2.build.879-stable`, banner commit `83bbc1b` = docs HEAD captured
   at versioning time; code identical to `249aba58`) — adds the criterion trigger race
   fixes (`8aba8c2b`). Boot clean: 0 errors, 0 guard exceptions.
+- Build 880 (`26.1.2.build.880-stable`) — adds the Tier-2 batch (entries 8-14:
+  `3f9903c5`, `a0fb4168`, `84c1be06`, `d62d80a9`, `6e320867`, `2ef5aa8c`, `abdb089b`).
+  Velocity prevention is config-gated (default off = upstream default).
 - Player-side live test of the reload-kick scenario: **pending** (needs a logged-in
   player; idle players don't dirty the advancement sets, so the old bug can't fire).
 - Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
@@ -111,6 +123,22 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 
 ## Skipped (with reason)
 
+- `3d5c3d14` (startup crash, worlds with no overrides) — **cannot occur in 26.1.2**: the NPE
+  lives in 26.2's redesigned `PerWorldDistanceConfig` (record over `LockedReference<Integer>`,
+  `getValue() == -1` unboxes null). 26.1.2's version (`canvas-server/src/sources/java/.../PerWorldDistanceConfig.java`)
+  uses `AtomicInteger` with a `-1` sentinel — `.get()` is never null, no unboxing comparison exists.
+- `0d4958ba` (nullable canvasWorldData in Projectiles, #314) — **already present + policy (a)**:
+  26.1.2's `Projectile.setPos` already null-guards `getCurrentWorldData()` ("if current world data
+  is null, we may be async or on startup thread" — verified, single usage site, guarded). The
+  `CanvasRegionizedWorldData.getCanvasWorldData()` structure the upstream fix adapts does not exist
+  in 26.1.2 (26.2-only class layout).
+- `ecfb582a` (task self-link during cursor iteration of mid-tick tasks) — **policy (a)**: the crash
+  surface is 26.2's rewritten scheduler mid-tick cursor loop (`localQueue.insert(cursor)` /
+  `adjustedForRunBuffer` gating in the 861-line `threadedregions/scheduler/AffinitySchedulerThreadPool`).
+  26.1.2's scheduler (`io.canvasmc.canvas.tick.AffinitySchedulerThreadPool`) has no cursor loop and no
+  `insert(` calls (verified by grep) — the mechanism does not exist here. Mid-tick task reentrancy in
+  26.1.2 is addressed by the `d8b03895` port (#8).
+
 - Base upgrades & mergers: `7acc9c38` (Update to 26.2), `b6502c3f`/`31fb4ac8`/`85fc1417`
   (merger work), `0a392f3c`/`1fc99621` (patch application), `3e7736fa` (Folia 26.2 pull),
   `4c842889`/`4944078a` (Folia#391), `6a4e150e` (Leaf pull) — these define the 26.2
@@ -129,14 +157,10 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 ## Backport queue (triaged from the 284 commits `ver/26.1.2..ver/26.2`)
 
 - **Tier 1 — advancement/criteria/threading:** COMPLETE (9ad41deb ✓, 021409f8 ✓, 66e84257 ✓, 989ae18b ✓, 8aba8c2b ✓; scoreboard trio d5553b6f/e5b85ba6/843d9d71 — **active queue per coverage policy**: adapt to 26.1.2's post-292d3f0f Scoreboard shapes; port unless a piece depends on 26.2-only APIs).
-- **Tier 2 — crashes/region threading:** ~~`d8b03895`~~ ✓ · ~~`72e34530`~~ ✓ ·
-  ~~`98102b62`~~ ✓ (hunk B) · ~~`29615ea1`~~ ✓ · ~~`68f14c11`~~ already present ·
-  `ecfb582a` task self-link mid-tick crash — **evaluating**: 26.1.2's scheduler
-  (`io.canvasmc.canvas.tick`) lacks 26.2's mid-tick cursor loop; likely policy-(a)
-  skip pending confirmation · remaining: `9d9403bc` leashables race · `0edfd9d1`
-  velocity escaping regions · `2b498431` fail hard on player save crashes · `3d5c3d14`
-  startup crash (no world overrides) · `0d4958ba` nullable canvasWorldData in
-  projectiles (canvas-class piece likely policy-(a); null-safety piece to adapt).
+- **Tier 2 — crashes/region threading:** COMPLETE — ~~`d8b03895`~~ ✓ · ~~`72e34530`~~ ✓ ·
+  ~~`98102b62`~~ ✓ (hunk B) · ~~`29615ea1`~~ ✓ · ~~`9d9403bc`~~ ✓ · ~~`2b498431`~~ ✓ ·
+  ~~`0edfd9d1`~~ ✓ · ~~`68f14c11`~~ already present · ~~`3d5c3d14`~~ / ~~`0d4958ba`~~ /
+  ~~`ecfb582a`~~ skipped (see Skipped, evidence-based).
 - **Tier 3 — concurrency/misc:** `4920e986` ActivityArrayMap hashCode · `97d6fd44`
   LevelStorageSource concurrent map · `1771aead` MC-261810 · `ddc374bb` creaking
   Folia fix · `649a3c36` dragons flap speed · `332533c7` waypoint NPE (check

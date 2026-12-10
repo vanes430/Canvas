@@ -1,0 +1,88 @@
+name: Build & Release Latest
+
+# Builds the Canvas paperclip jar from ver/26.1.2 on every push and RECREATES
+# the `latest` release (delete + create) so its date always reflects the
+# newest build. The artifact is the self-contained Paperclip — drop-in
+# replacement for the root server.jar (it extracts versions/<mc>/canvas-*.jar
+# on boot).
+
+on:
+  push:
+    branches: [ver/26.1.2]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-latest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-deps-${{ runner.os }}-
+
+      - name: Configure git identity
+        run: |
+          git config --global user.name "Canvas CI"
+          git config --global user.email "ci@canvasmc.io"
+
+      - name: Compute build number
+        run: echo "BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      # Separate invocations on purpose: combined in one graph they trip a
+      # validation problem (:applyAllPatches uses :canvas-api:generateApiVersioningFile
+      # output without a declared dependency).
+      - name: Apply patches
+        run: ./gradlew applyAllPatches --console=plain --no-daemon
+
+      - name: Build paperclip jar
+        run: ./gradlew createPaperclipJar --console=plain --no-daemon
+
+      - name: Delete previous latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete latest --cleanup-tag -y || true
+
+      - name: Create fresh latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          JAR=$(ls canvas-server/build/libs/canvas-paperclip-*.jar | head -1)
+          SHA=$(git rev-parse --short HEAD)
+          BRANCH=$(git branch --show-current)
+          gh release create latest "$JAR" \
+            --title "Canvas 26.1.2 — latest build (${{ env.BUILD_NUMBER }})" \
+            --notes "Auto-built from \`${BRANCH}\` @ \`${SHA}\` on $(date -u '+%Y-%m-%d %H:%M UTC').
+
+          The \`latest\` release is deleted and recreated on every push, so its
+          date always reflects the newest build.
+
+          Artifact: \`$(basename "$JAR")\` — self-contained Paperclip; replace the
+          root \`server.jar\` with it and boot (it re-extracts \`versions/26.1.2/canvas-26.1.2.jar\`).
+          Remember a numeric \`BUILD_NUMBER\` in local builds — the \`local-SNAPSHOT\`
+          token breaks downstream version parsers.
+
+          Backport stream & status: see \`BACKPORTS.md\`." \
+            --latest
