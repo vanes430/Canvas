@@ -42,6 +42,7 @@ Rules for this fork:
 | `021409f8` | Fox breeding criterion trigger (`FoxBreedGoal.breed`) | `8307a5f7` | Same fix for foxes, with upstream's partner-snapshot local. |
 | `66e84257` | `ServerLevel.getLocalPlayers(selector[, maxResults])` overloads + usages (LightningBolt 256-block loop, EnderDragonFight validPlayer loop) | `dd954440` | Region-local player iteration; never touches out-of-region players. |
 | `989ae18b` | Entity selector AABB thread-check fix | `db3b096c` | Selector boxes crossing region bounds tripped `getEntities` thread checks; now collects via predicate overload + manual AABB intersect. |
+| `8aba8c2b` | Criterion trigger region-threading races | `249aba58` | `SimpleCriterionTrigger.trigger` guard (placed after the `disableCriterionTrigger` early-return to mirror 26.2's effective behavior), `ServerRecipeBook.addRecipes/removeRecipes` guards, `PLAYER_HURT_ENTITY` (×2) + `THROWN_ITEM_PICKED_UP_BY_ENTITY` + `CURED_ZOMBIE_VILLAGER` triggers routed through `scheduleOrExecute`. LightningBolt hunk skipped — superseded by the `66e84257` port. Adapted to 26.1.2 shapes (instanceof bindings, package `advancements/criterion`). |
 
 ## Deploy status
 
@@ -82,7 +83,7 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 
 ## Backport queue (triaged from the 284 commits `ver/26.1.2..ver/26.2`)
 
-- **Tier 1 — advancement/criteria/threading:** ~~`9ad41deb`~~ ✓ · ~~`8aba8c2b`~~ (criterion trigger races — **next**) · ~~`021409f8`~~ ✓ · ~~`66e84257`~~ ✓ · `d5553b6f` + `e5b85ba6` + `843d9d71` (scoreboard trio) — **DEFERRED**: 26.1.2's `Scoreboard.java` already diverged via this branch's own `292d3f0f` backport (different check shapes; the trio refines the 26.2-era code). Porting blindly risks breaking working scoreboard threading; revisit only if a concrete scoreboard bug shows up. `843d9d71` (null-score guard) may still be portable case-by-case. · `989ae18b` ✓
+- **Tier 1 — advancement/criteria/threading:** COMPLETE (9ad41deb ✓, 021409f8 ✓, 66e84257 ✓, 989ae18b ✓, 8aba8c2b ✓; scoreboard trio d5553b6f/e5b85ba6/843d9d71 DEFERRED — diverged from this branch's own 292d3f0f scoreboard backport; revisit only on a concrete bug).
 - **Tier 2 — crashes/region threading:** `ecfb582a` task self-link mid-tick crash ·
   `d8b03895` mid-tick tasks during random tick · `68f14c11` CAS task notify ·
   `98102b62` tamable cross-region teleports · `9d9403bc` leashables race ·
