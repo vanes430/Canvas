@@ -34,16 +34,31 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Cache gradle deps + paperweight upstreams
+      # 1) Maven deps + gradle wrapper (user-home; portable across runs)
+      - name: Cache gradle deps
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
-            ~/.gradle/caches/paperweight
-          key: gradle-stable-${{ runner.os }}-${{ hashFiles('gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', '**/*.versions.toml') }}
-          restore-keys: gradle-stable-${{ runner.os }}-
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: gradle-deps-${{ runner.os }}-
 
+      # 2) Paperweight upstreams — PROJECT-LOCAL .gradle (this is where the
+      #    Paper/Folia checkouts, MC manifests, mappings, mache + taskCache live;
+      #    ~/.gradle/caches/paperweight does NOT exist). Keyed on gradle.properties
+      #    (upstream pins); gradle's own input-hashing handles patch-level changes.
+      - name: Cache paperweight upstreams
+        uses: actions/cache@v4
+        with:
+          path: |
+            .gradle/caches/paperweight
+            canvas-server/.gradle/caches/paperweight
+          key: gradle-paperweight-${{ runner.os }}-${{ hashFiles('gradle.properties') }}
+          restore-keys: gradle-paperweight-${{ runner.os }}-
+
+      # 3) Gradle build cache (org.gradle.caching=true) — unchanged compile tasks
+      #    come back FROM-CACHE instead of recompiling
       - name: Cache gradle build cache
         uses: actions/cache@v4
         with:
