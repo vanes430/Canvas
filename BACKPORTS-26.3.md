@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **33 DONE + 6 SKIP = 39/50 fixes processed; 12 pending.** Builds 908-940 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 940.
+Progress: **34 DONE + 7 SKIP = 40/50 fixes processed; 10 pending.** Builds 908-941 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 941.
 
 ## Done (14)
 
@@ -36,6 +36,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `a106962b` -> `d7a4063c` -> **936** -> DONE (partial) — tick-rate bounds + pearl region lookup — MIN_TR/MAX_TR (0.01/10000) + setTickRate IllegalStateException guard; pearl shutdown save looked up the region via entityPlayer.level() instead of thrownEnderpearl.level() (stasis-chamber pearls in other dimensions). RegionTickSubCommand bounds hunk skipped (command absent; ServerRegionTickManager is the tree's caller).
 - `6c44b2db` -> `c75d38dc` -> **937** -> DONE — axolotl off-region fluid-read guard (isTickThreadFor before getFluidIfLoaded in AxolotlAi).
 - `b6c3a681` -> `ae63b9c7` -> **938** -> DONE — Allay AI safety check MOVED: coarse getItemDepositPosition guard removed (eraseMemory fallthrough preserved), precise isTickThreadFor guard joined shouldDepositItemsAtLikedNoteblock's return condition.
+- `b519be89` -> `b9e7893e` -> **941** -> DONE — jigsaw region guard + unchecked-sign-event fix — handleJigsawGenerate requires isTickThreadFor; sign block-entity access guarded inside while UncheckedSignChangeEvent still fires off-region.
 - `2e94f36d` -> `e6066355` -> **940** -> DONE — respawn-anchor stale-charge revalidation — the async charge-consume lambda mutated the captured blockState unconditionally; now re-reads getBlockState(pos) + instanceof RespawnAnchorBlock + charge>0 before setBlockAndUpdate.
 - `2621fedb` -> `7cda3d70` -> **939** -> DONE — end-gateway exit-search marking — async search wrote exitPortal directly (never marked changed -> position lost on restart); now routes through setExitPosition(tpLoc, exactTeleport).
 - `4a717828` -> `29bbfc33` -> **934** -> DONE — preRemove gets the correct `reason` param (was the stale `removalReason` field, assigned two lines below).
@@ -84,15 +85,20 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   `io/canvasmc/canvas/threadedregions/command/AbstractCommandExecution.java` — the 26.2 command
   system restructure (`f9549a2d`); no trace in 26.1.2 (grep-verified: executeOnEntity/CSEFunction
   absent). Same situation as the `3697b18a`/`d64886d6`/`66e05fb3` skips.
+- `82c2c551` (fix a few issues with commands) — **policy (a)**: every hunk lives inside the
+  26.2 command-system restructure (`AbstractCommandExecution` scheduler chains —
+  `.onComplete`/`.start(source)`, `LockedReference` data instances, canvas-wrapped
+  ExecuteCommand/KickCommand/KillCommand paths). Tree's command files are pure
+  vanilla+Folia with NO canvas scheduler blocks (grep-verified: onComplete/
+  ExecutionCallbacks/threadedregions.command absent from all four) — nothing to port.
+  Same family as the `3697b18a`/`d64886d6`/`66e05fb3`/`15e77434` skips.
 - `080f4bf9` (exploration map structure tryReference) — **policy (a)**: tree's
   ExplorationMapFunction (166 lines) has NO structure-claim logic (`claimStructureAt` is a
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (12 — next up first, one per cycle)
+## Pending queue (10 — next up first, one per cycle)
 
-- `b519be89` -> jigsaw packet + unchecked sign event off-region
-- `82c2c551` -> a few issues with commands
 - `cffe27f8` -> /spreadplayers positions checked on the owning region
 - `fed5e4b1` -> region profiler picking up other region threads on manual stop (#381)
 - `7bd764a3` -> remaining Folia visibility API races
@@ -104,7 +110,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-34 processed (32 done, 6 skip commits). Queue resumes at `b519be89` (12 pending).
+Note: cycles 12-36 processed (34 done, 7 skip commits / 6 slots). Queue resumes at `cffe27f8` (10 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 

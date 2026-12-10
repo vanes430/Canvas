@@ -9,9 +9,9 @@ so the server stays on 26.1.2 while picking up important fixes.
 | Campaign | Source | Triaged | DONE | Skipped/NA | Already present | Deferred | Pending | Status |
 |---|---|---|---|---|---|---|---|---|
 | **26.2** | `ver/26.2` (284 commits `ver/26.1.2..ver/26.2`) | 49 fixes | 31 | 13 | 3 (+1 hunk) | 2 | 0 | **CLOSED** → full log: [BACKPORTS-26.2.md](BACKPORTS-26.2.md) |
-| **26.3** | `main` (103 commits `ver/26.2..main`) | 50 fixes + 14 opts + ~20 upstream/chore | 33 | 6 | — | — | 12 fixes (+14 opts = separate user decision) | **ONGOING** → full log: [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
+| **26.3** | `main` (103 commits `ver/26.2..main`) | 50 fixes + 14 opts + ~20 upstream/chore | 34 | 7 | — | — | 10 fixes (+14 opts = separate user decision) | **ONGOING** → full log: [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
 
-Current LIVE build: **940** (`26.1.2.build.940-stable`, commit `e6066355`).
+Current LIVE build: **941** (`26.1.2.build.941-stable`, commit `b9e7893e`).
 
 ## Rules
 
