@@ -70,12 +70,12 @@ against the 26.1.2 tree before porting (policy (a) skips documented like before)
   file absent in 26.1.2)
 
 **Fix queue (priority order — one per cycle):**
-1. `b9375295` TickRegions#started volatile — COMPLETES the d3519838 adaptation (in progress)
-2. `92e2858d` Initialize lastSave when player created
-3. `99106478` loadOrRunAtChunksAsync coordinate order (canvas API exists in tree ✓)
-4. `0f485c1d` NPE shoulder entity null
-5. `681ece82` unloadWorldAsync name lowercasing
-6. `3969b5f7` connection double-counted vs player limit
+1. ~~`b9375295`~~ ✓ TickRegions#started volatile — COMPLETES the d3519838 adaptation (`e947cf8b`, build 908 LIVE)
+2. ~~`92e2858d`~~ SKIP not-applicable — tree's LAST_SAVE_ABSENT placeholder mechanism is already nanoTime-consistent (see Skipped)
+3. ~~`99106478`~~ ✓ loadOrRunAtChunksAsync coordinate order (`9c0601de`, build 909 LIVE) — real bug in tree: (minX,minZ,maxX,maxZ) passed to (minX,maxX,minZ,maxZ) callee
+4. ~~`0f485c1d`~~ ✓ ADAPTED shoulder-entity thread-safety (`95c56e0f`, build 910 LIVE) — tree had NO checks at all; ported 26.3 final NPE-safe placement
+5. ~~`681ece82`~~ SKIP policy-(a) — `unloadWorldAsync` is a Canvas API added in 26.2's patches (`WorldUnloadResult` 26.2-only); absent from 26.1.2 (see Skipped)
+6. ~~`3969b5f7`~~ ✓ connection double-count vs player limit (`b1feb69b`, build 911) — tree pre-state == 26.2 pre-fix verbatim; `> limit` was permissive (maxPlayers+1)
 7. `6a5b48e9` schedule world-unload completion to global tick
 8. `9717e43a` relist regions each pass of world unload
 9. `f8c39af7` unload remaining entities on world unload
@@ -296,6 +296,16 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 - `332533c7` (waypoint transmitter NPE) — **policy (a)**: `shouldScheduleBasedOnDistance` does not
   exist anywhere in 26.1.2 (grep-verified); the fix targets 26.2's waypoints-rewrite structure
   (`LivingEntity` vs `ServerPlayer` transmitter casts in the new Canvas file).
+- `92e2858d` (initialize lastSave at player creation) — **not applicable**: the bug it fixes
+  (26.2's `lastSave = MinecraftServer.currentTick` tick-based init vs the nanoTime autosave loop =
+  unit mismatch) does not exist here — 26.1.2's Folia base uses the `LAST_SAVE_ABSENT`
+  (Long.MIN_VALUE) placeholder + an explicit check in saveAll, and every write is nanoTime-based
+  (PlayerList:295 join-init, :488 save-path, ServerPlayer:205 field). Porting the 26.3
+  simplification = risk-without-benefit on a proven save path.
+- `681ece82` (unloadWorldAsync name lowercasing) — **policy (a)**: `unloadWorldAsync` is itself a
+  Canvas API added by 26.2's `paper-patches/base/0002-Region-Threading.patch` (with 26.2's
+  `io.canvasmc.canvas.WorldUnloadResult`) — grep-verified absent from 26.1.2's trees. The
+  `worlds.get(name)` → `getWorld(name)` lowercasing fix has no target here.
 - `9584ea5c` (enchant command cap 255) — **policy (a)**: it modifies the `enchantCommand.uncapMaxLevel`-gated
   line; 26.1.2's `EnchantCommand.java` has NO Canvas enchant-command config lines (grep-verified) — the
   target line does not exist here.
