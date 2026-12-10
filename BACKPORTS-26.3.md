@@ -12,7 +12,7 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **38 DONE + 8 SKIP (7 slots) + 1 DEFER = 46/50 slots processed; 4 pending.** Builds 908-945 all deployed +
+Progress: **38 DONE + 9 SKIP (8 slots) + 1 DEFER = 47/50 slots processed; 3 pending.** Builds 908-945 all deployed +
 boot-verified (one fix per cycle). Current LIVE = 945.
 
 ## Done (14)
@@ -64,6 +64,12 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `681ece82` -> SKIP (policy-a) — `unloadWorldAsync` is a 26.2-added Canvas API; absent from 26.1.2.
 - `15e77434` -> SKIP (policy-a) — targets 26.2's `AbstractCommandExecution` command system; absent from 26.1.2.
 - `080f4bf9` -> SKIP (policy-a) — tree's ExplorationMapFunction has no structure-claim logic; StructureStart already has the modern tryReference API.
+- `cc4e7611` (Remove wither skull/rose fix) — **SKIP (undocumented revert)**: reverts the tree's
+  LIVE canvas fix for Folia#388 (`canvas$isDyingFromWitherRose` flag in LivingEntity/ServerPlayer,
+  tree LivingEntity:1954) with NO replacement and NO commit rationale (empty body). Porting it would
+  RESURRECT the wither-rose region-thread bug on 26.1.2 (whose Folia base predates any native #388
+  fix). Not a "fix" under the coverage policy — flagged for user override (it's a small 4-deletion
+  revert if ever wanted).
 - `9a313338` (Port LeafPile#13) — **policy (a)**: `ca.spottedleaf.concurrentutil` is an EXTERNAL
   Maven dependency in 26.1.2 (gradle cache: `ca.spottedleaf:concurrentutil` +
   `ca.spottedleaf.leafpile:concurrentutil`; 10 compiled entries in the server jar) — ReentrantAreaLock.java
@@ -109,14 +115,13 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (4 — next up first, one per cycle)
+## Pending queue (3 — next up first, one per cycle)
 
-- `cc4e7611` -> wither skull/rose fix removal (verify intent — revert?)
 - `bb9abef5` -> Fix #369
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-42 processed (38 done, 8 skip commits / 7 slots, 1 deferred). Queue resumes at `cc4e7611` (4 pending).
+Note: cycles 12-43 processed (38 done, 9 skip commits / 8 slots, 1 deferred). Queue resumes at `bb9abef5` (3 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
