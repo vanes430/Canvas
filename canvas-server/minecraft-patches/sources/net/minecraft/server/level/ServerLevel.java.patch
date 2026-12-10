@@ -191,6 +191,34 @@
          // CraftBukkit start
          // If we stop due to everyone sleeping we should reset the weather duration to some other random value.
          // Not that everyone ever manages to get the whole server to sleep at the same time....
+@@ -1645,6 +_,27 @@
+     }
+ 
+     // Folia start - region threading
++    // Canvas start - region threading
++    public List<ServerPlayer> getLocalPlayers(final Predicate<? super ServerPlayer> selector) {
++        return this.getLocalPlayers(selector, Integer.MAX_VALUE);
++    }
++
++    // vanilla copy of above, getPlayers method, using getLocalPlayers from current world data
++    public List<ServerPlayer> getLocalPlayers(final Predicate<? super ServerPlayer> selector, final int maxResults) {
++        List<ServerPlayer> result = Lists.newArrayList();
++
++        for (ServerPlayer player : getCurrentWorldData().getLocalPlayers()) {
++            if (selector.test(player)) {
++                result.add(player);
++                if (result.size() >= maxResults) {
++                    return result;
++                }
++            }
++        }
++
++        return result;
++    }
++    // Canvas end - region threading
+     @Nullable
+     public ServerPlayer getRandomLocalPlayer() {
+         List<ServerPlayer> list = this.getLocalPlayers();
 @@ -1769,7 +_,7 @@
  
      public void unload(final LevelChunk levelChunk) {

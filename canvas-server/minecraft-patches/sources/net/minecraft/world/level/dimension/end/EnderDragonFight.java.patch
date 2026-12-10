@@ -18,3 +18,12 @@
                      if (blockEntity instanceof TheEndPortalBlockEntity) {
                          BlockPattern.BlockPatternMatch match = this.exitPortalPattern.find(this.level, blockEntity.getBlockPos());
                          if (match != null) {
+@@ -392,7 +_,7 @@
+     private void updatePlayers() {
+         Set<ServerPlayer> newPlayers = Sets.newHashSet();
+ 
+-        for (ServerPlayer player : this.level.getPlayers(this.validPlayer)) {
++        for (ServerPlayer player : this.level.getLocalPlayers(this.validPlayer)) { // Canvas - region threading
+             this.dragonEvent.addPlayer(player);
+             newPlayers.add(player);
+         }
