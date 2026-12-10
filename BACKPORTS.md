@@ -40,7 +40,7 @@ Rules for this fork:
 
 ## Backport stream
 
-**Progress**: 14/49 fix-kandidat sudah di-backport (7 deployed di build 877-879; 7 menunggu build 880) · 2 already-present + 3 policy-(a) skip terdokumentasi · 30 masih di antrean (trio scoreboard: 3; Tier-3: 27) · dari 284 commit upstream, ~235 bukan kategori fix (merge/upstream/reorganisasi/fitur/cleanup/docs — lihat "Skipped") · sub-skip policy-(a): bagian `0005-Canvas-RegionizedWorldData` dari 29615ea1; `ecfb582a` + bagian class-canvas dari `0d4958ba` masih dievaluasi.
+**Progress**: 16/49 fix-kandidat sudah di-backport (7 deployed di 877-879; 9 di build 880-881) · 3 already-present + 3 policy-(a) skip terdokumentasi · 27 masih di antrean (Tier-3) · dari 284 commit upstream, ~235 bukan kategori fix (merge/upstream/reorganisasi/fitur/cleanup/docs — lihat "Skipped") · sub-skip policy-(a): bagian `0005-Canvas-RegionizedWorldData` dari 29615ea1; `ecfb582a` + bagian class-canvas dari `0d4958ba` masih dievaluasi.
 
 One entry per fork commit, in order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -84,6 +84,12 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 13. backported at `2ef5aa8c` <- `2b498431` — **fail-hard player save crashes with context** — build 880
    - **Alasan**: `saveAll` memanggil `this.save(player)` tanpa penjagaan — exception save mati diam/abstrak. Kini dibungkus try/catch: Throwable → `CrashReport` berisi nama pemain + `fillCrashReportCategory` + UUID → dilempar ulang sebagai `ReportedException`. Diadaptasi-around optimasi save Canvas 26.1.2 (iterasi local-player + `maxPerTick`).
 
+15. backported at `e25d2442` <- `d5553b6f` — **scoreboard global-tick ownership allowance** — build 881
+   - **Alasan**: 3 check reset strict (`resetAllPlayerScores`/`resetSinglePlayerScore`/`listPlayerScores`) melempar exception saat global tick memiliki pemain (disconnect handling). Helper `tryThreadCheckScoreHolder` membiarkan ServerPlayer yang di-own global tick lolos (holder non-entity tetap di-check). `RegionizedServer.isGlobalTickThread` verified ada di 26.1.2.
+
+16. backported at `e3a7d4bf` <- `843d9d71` — **null-score guard getPlayerScoreInfo** — build 881
+   - **Alasan**: `PlayerScores.get(objective)` itu `@Nullable` — tree hanya guard lookup `PlayerScores`-nya, tapi tetap membungkus Score yang mungkin null ke `ReadOnlyScore`. Kini Score diekstrak + null-check sebelum wrapping (adapted ke `io.canvasmc.canvas.world.scores.ReadOnlyScore` 26.1.2).
+
 14. backported at `abdb089b` <- `0edfd9d1` — **excessive-velocity region-bounds prevention** — build 880
    - **Alasan**: entitas dengan velocity berlebih bisa terbawa melewati batas region → crash/kontaminasi. Guard di `Entity` movement (setelah `maybeBackOffFromEdge`): jika velocity >= 30 block dan `isTickThreadFor(Level, Vec3, Vec3, int)` false → warn + `setDeltaMovement(Vec3.ZERO)` + return. Digerbangi flag config baru `regionScheduler.preventExcessiveVelocityMoveOutOfRegion` (**default false** = default upstream — opt-in; guard aktif hanya bila di-set true di config).
 
@@ -101,6 +107,7 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 - Build 880 (`26.1.2.build.880-stable`) — adds the Tier-2 batch (entries 8-14:
   `3f9903c5`, `a0fb4168`, `84c1be06`, `d62d80a9`, `6e320867`, `2ef5aa8c`, `abdb089b`).
   Velocity prevention is config-gated (default off = upstream default).
+- Build 881 (`26.1.2.build.881-stable`) — adds the scoreboard deltas (`e25d2442`, `e3a7d4bf`).
 - Player-side live test of the reload-kick scenario: **pending** (needs a logged-in
   player; idle players don't dirty the advancement sets, so the old bug can't fire).
 - Tooling note: `build.sh` runs `applyAllPatches` and `createPaperclipJar` as separate
@@ -116,6 +123,11 @@ Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject
 - `98102b62` hunk A (`maybeTeleportTo` chunk-loaded guard) — already in the Folia base
   (byte-identical comment + `getChunkIfLoaded(x >> 4, z >> 4)` check, tree line ~283). Only
   hunk B (`canTeleportTo`) was ported.
+- `e5b85ba6` (allow async iteration of objectives) — already present via a DIFFERENT shape in
+  26.1.2: `292d3f0f` + Folia base removed the iterate/getOrCreate checks; `ScoreAccess.get()` is
+  `synchronized` (tree line ~132); `getPlayerScoreInfo` carries "no need for thread check, this is
+  read only"; team reads use snapshot-copy `Entry(newTeamsByName, ...)` (tree lines ~318-355);
+  `scoresByName` is a ConcurrentHashMap. The upstream async-allow intent is fully covered.
 
 `abd7a65b` precipitation opt fixes · `f0d763aa` typo fixup · `292d3f0f` scoreboards
 fix · `a21b3eb3` notifyTasks optimization · `c089fbc5` (454bf1) · `1a0c49d3` randoms
@@ -156,7 +168,7 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
 
 ## Backport queue (triaged from the 284 commits `ver/26.1.2..ver/26.2`)
 
-- **Tier 1 — advancement/criteria/threading:** COMPLETE (9ad41deb ✓, 021409f8 ✓, 66e84257 ✓, 989ae18b ✓, 8aba8c2b ✓; scoreboard trio d5553b6f/e5b85ba6/843d9d71 — **active queue per coverage policy**: adapt to 26.1.2's post-292d3f0f Scoreboard shapes; port unless a piece depends on 26.2-only APIs).
+- **Tier 1 — advancement/criteria/threading:** COMPLETE (9ad41deb ✓, 021409f8 ✓, 66e84257 ✓, 989ae18b ✓, 8aba8c2b ✓; scoreboard trio ✓✓ — d5553b6f + 843d9d71 ported, e5b85ba6 already-present).
 - **Tier 2 — crashes/region threading:** COMPLETE — ~~`d8b03895`~~ ✓ · ~~`72e34530`~~ ✓ ·
   ~~`98102b62`~~ ✓ (hunk B) · ~~`29615ea1`~~ ✓ · ~~`9d9403bc`~~ ✓ · ~~`2b498431`~~ ✓ ·
   ~~`0edfd9d1`~~ ✓ · ~~`68f14c11`~~ already present · ~~`3d5c3d14`~~ / ~~`0d4958ba`~~ /
