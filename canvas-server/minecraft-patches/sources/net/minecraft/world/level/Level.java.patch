@@ -18,6 +18,15 @@
  
          ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel)this).moonrise$getEntityLookup().getHardCollidingEntities(entity, box, ret, predicate);
  
+@@ -1397,7 +_,7 @@
+         } else {
+             // chunks are not loaded, schedule load and callback
+             serverLevel.moonrise$loadChunksAsync(
+-                minChunkX, minChunkZ, maxChunkX, maxChunkZ, priority, (_) -> callback.run()
++                minChunkX, maxChunkX, minChunkZ, maxChunkZ, priority, (_) -> callback.run()
+             );
+         }
+     }
 @@ -1591,32 +_,58 @@
          // Paper - Fix MC-117075 use removeAll - remove iterator in favour of indexed for loop, ensuring compile error if something uses iter incorrectly
          boolean tickBlockEntities = regionizedWorldData.regionData.tickHandle.getTickManager().doesRunGameElements(); // Canvas - region threading
