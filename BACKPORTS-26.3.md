@@ -1,0 +1,109 @@
+# 26.3 campaign — ONGOING (source: `main` branch)
+
+`main` = mcVersion **26.3**, STABLE channel — 103 commits `ver/26.2..main` (merge-base
+`4a0ed14a`, 2026-06-16). Same rules as the 26.2 campaign ([BACKPORTS-26.2.md](BACKPORTS-26.2.md)
+= closed log; [BACKPORTS.md](BACKPORTS.md) = hub/rules), PLUS the one-fix-per-cycle rule.
+
+**Caveat**: `main` contains the 26.3 upstream rebase early in the range (`1a05366b` "26.3 Update" +
+16x "Update Upstream (Paper)" + `8f1bc5c1` "Rewrite packet processing") — most fixes target the
+26.3 codebase, so every candidate gets an applicability check against the 26.1.2 tree before
+porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
+
+**Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
+decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
+
+Progress: **14 DONE + 2 SKIP = 16/50 fixes processed; 34 pending.** Builds 908-921 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 921.
+
+## Done (14)
+
+Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail in each fork commit message).
+
+- `b9375295` -> `e947cf8b` -> **908** -> DONE — TickRegions#started volatile — completes the d3519838 watchdog adaptation (tree keeps the field public; 26.2 has private + hasStarted()).
+- `99106478` -> `9c0601de` -> **909** -> DONE — loadOrRunAtChunksAsync coordinate order — tree passed (minX,minZ,maxX,maxZ) to a (minX,maxX,minZ,maxZ) callee -> scrambled async chunk loads (areChunksLoaded takes a DIFFERENT order, which is how it slipped through).
+- `0f485c1d` -> `95c56e0f` -> **910** -> DONE (adapted) — shoulder-entity thread-safety — tree had NO checks at all (the 26.2 NPE-prone unconditional check never existed here); ported 26.3's final NPE-safe placement (getHandle check at top + entity check INSIDE the null guard).
+- `3969b5f7` -> `b1feb69b` -> **911** -> DONE — connection double-count vs player limit — tree pre-state == 26.2 pre-fix verbatim (`count > limit`, no dedup) which was PERMISSIVE (maxPlayers+1 connections accepted); now contains-dedup + `>= limit` = vanilla-correct.
+- `6a5b48e9` -> `faa0dfa1` -> **912** -> DONE — world-unload completion scheduled to global tick — WorldShutdownThread's completion block (worlds.remove + removeLevel + server.worlds.remove + ticket callback) ran on the per-world shutdown thread; parallel unloads raced on the shared world lists. Block was byte-identical pre-fix.
+- `9717e43a` -> `72691e56` -> **913** -> DONE — relist regions each unload pass — CraftServer's world-unload waiter computed the region list ONCE and checked staleness against it every pass; regions deschedule during unload -> waiter misjudged liveness. New files/CraftServer patch.
+- `f8c39af7` -> `889b831a` -> **914** -> DONE (#378) — unload remaining entities on world unload — world unload saved chunks but never removed leftover entities -> their schedulers never retired + plugin-retired callbacks kept the unloaded world alive. Loop verbatim; shuttingDown field inherited from RegionShutdownThread:21 (consumers at :34/:44).
+- `f9398814` -> `e320d9df` -> **915** -> DONE — teleport hold tickets wrong world — teleportAsync's TELEPORT_HOLD_TICKET pair was added/removed on the ORIGIN world's holder manager; the DESTINATION region is the one that must keep ticking (arrival + shutdown completion). 2-line swap verbatim; the second hold pair (~line 5019, portal/passenger path) left on originWorld exactly as upstream's commit does.
+- `2f76331c` -> `4034a373` -> **916** -> DONE (adapted) — pearl owner while teleporting — tree's Folia pearl-teleport block used `getOwnerRaw()` (stale/removed reference -> pearls silently stopped pulling their owner); swapped to findOwnerIncludingDeadPlayer(level, owner UUID) (helper already at :71, used in tick()); attemptTeleport call untouched (branch position semantics differ; upstream commit doesn't touch it).
+- `2563264d` -> `3b7ba857` -> **917** -> DONE — ender dragon parts pre-positioned — parts (subEntities) start at 0,0,0 and were used before first positioning; aiStep() now positions every part once through the partsPositioned flag (tree's subEntities = EnderDragonPart[] so the for-each compiles as-is).
+- `abb02f1a` -> `c21397a9` -> **918** -> DONE — raids tick single increment + periodic save — tree had BOTH globalTick() and tick(ServerLevel) incrementing this.tick (double+ increment) and no periodic setDirty (raid state could lag uncommitted); increment + `%200 setDirty` now live in globalTick only; tick() drops its increment. Post-fix state verified against the upstream patch blob.
+- `85078754` -> `2e5eed1a` -> **919** -> DONE (partial) — WeakConcurrentCollection fixes — iterator(): dropped the redundant List.copyOf snapshot (backed = CopyOnWriteArrayList whose iterator is already snapshot-safe); compactIfNeeded(): counts dead WeakReferences in one pass instead of trusting the drifted liveCount atomic for the 25% threshold. LockedReference volatile: tree's copy ALREADY has it (nothing to port).
+- `5f3ba31b` -> `e408b5f6` -> **920** -> DONE (partial) — InvSee closeInventory thread-safety — entity-removal inventory closing (SPIGOT-6876 block) called closeInventory on merchant traders + viewers directly; InvSee-style plugins add viewers from foreign threads -> thread-check trips. Both UNLOADED sites wrapped via CraftHumanEntity.taskScheduler.scheduleOrExecute ("// invsee plugins?" comments kept). The commit's two CANT_USE sites have NO target in 26.1.2 (ServerLevel has no CANT_USE close paths — 26.2-era upstream additions).
+- `df823b4c` -> `6c88b788` -> **921** -> DONE — volatile scheduler-state reads + center-section sort fix — getStateVolatile(): STATE_HANDLE.get() -> getVolatile() in FoliaRegionScheduler (minecraft tree) + FoliaGlobalRegionScheduler/FoliaEntityScheduler (paper-server tree); RegionizedTaskQueue.getReferenceCounterVolatile(): same swap. ThreadedRegionizer.getCenterSection(): the Z comparator fed getChunkZ(x1/x2) — chunk X values into the Z getter (wrong-axis sort); now getChunkZ(k1/k2).
+
+## Skipped (2 — evidence below)
+
+- `92e2858d` -> SKIP (not applicable) — tree's LAST_SAVE_ABSENT placeholder mechanism is already nanoTime-consistent.
+- `681ece82` -> SKIP (policy-a) — `unloadWorldAsync` is a 26.2-added Canvas API; absent from 26.1.2.
+
+### Skip evidence
+
+- `92e2858d` (initialize lastSave at player creation) — the bug it fixes (26.2's
+  `lastSave = MinecraftServer.currentTick` tick-based init vs the nanoTime autosave loop = unit
+  mismatch -> autosave spam) does not exist here: 26.1.2's Folia base uses the `LAST_SAVE_ABSENT`
+  (Long.MIN_VALUE) placeholder + an explicit check in saveAll, and every write is nanoTime-based
+  (PlayerList:295 join-init, :488 save-path, ServerPlayer:205 field). Porting the 26.3
+  simplification = risk-without-benefit on a proven save path.
+- `681ece82` (unloadWorldAsync name lowercasing) — `unloadWorldAsync` is itself a Canvas API added
+  by 26.2's `paper-patches/base/0002-Region-Threading.patch` (the `WorldUnloadResult` ENUM exists
+  in canvas-api, but the METHOD is absent — grep-verified across CraftServer/MinecraftServer/
+  DedicatedServer). The `worlds.get(name)` -> `getWorld(name)` lowercasing fix has no target here.
+
+## Pending queue (34 — next up first, one per cycle)
+
+- `8cbdb20e` -> region file cache not closed on shutdown with no live regions
+- `7c712efc` -> release an entity scheduler's tasks once it retires
+- `83815476` -> POI debug subscribers updated on the wrong level
+- `d700964d` -> Rotations skip-validation flag thread-local
+- `97ae024c` -> "moved too quickly" warn on login sometimes
+- `bf0cda37` -> scheduled-tick priority kept when regions merge
+- `e5a620c9` -> entity tracker touched only from its own region
+- `2d289a0f` -> off-region unsafe-operation fix
+- `2949565d` (+`91e21cec` pair) -> inventories close only on CROSS-region teleports (91e21cec: "new API from upstream" — verify)
+- `546ea293` -> owners teleported to the proper (vanilla) location
+- `230cce23` -> shulker bullets/arrows portal properly
+- `14b91c8a` -> respect ALLOW_ENTERING_NETHER_USING_PORTALS
+- `9767c6b8` -> dismount event cancellation suppressed properly
+- `4a717828` -> correct removal reason into preRemove
+- `a5f8c4c7` -> book editing logic with region threading
+- `15e77434` -> scheduled entity passed to entity command actions
+- `080f4bf9` -> exploration map structure claimed through tryReference
+- `a106962b` -> tick rate bound to Vanilla values + pearl saving fix
+- `6c44b2db` -> axolotls don't read off-region fluid states
+- `b6c3a681` -> Allay AI safety check
+- `2621fedb` -> end gateway marked changed once its exit search links it
+- `2e94f36d` -> respawn block may be stale when reducing the charge
+- `b519be89` -> jigsaw packet + unchecked sign event off-region
+- `82c2c551` -> a few issues with commands
+- `cffe27f8` -> /spreadplayers positions checked on the owning region
+- `fed5e4b1` -> region profiler picking up other region threads on manual stop (#381)
+- `7bd764a3` -> remaining Folia visibility API races
+- `fd6328d3` -> map holder tracking rework (bigger)
+- `7f706c0a` -> clone command rewrite fixes (verify dependency on the 26.3 rewrite)
+- `9a313338` -> Port LeafPile#13 (verify dependency)
+- `cc4e7611` -> wither skull/rose fix removal (verify intent — revert?)
+- `bb9abef5` -> Fix #369
+- `5d695174` -> Fix #346
+- `a0176e8e` -> Fix #349
+
+Note: `8cbdb20e` + `7c712efc` were skipped in rotation during cycles 12-14 (out-of-order run);
+they resume at the top of this queue.
+
+## Optimizations (14 — separate user decision, NOT started)
+
+`846f94a9` Only-process-ticket-updates-when-chunk-tasks-run · `958848ff` Batch-connection-packet-writes ·
+`7b701ef3` Reduce-redundant-world-data-lookups · `6c907c03` Only-copy-tracked-entity-viewers ·
+`24034fe6` Reduce-getCurrentTick-calls · `0b3d2978` Minecraft2Bukkit-conversion-caching ·
+`1d772418` OAL-object-reuse · `0bfe3590` Flush-calls-consolidation · `b679d034` Cheaper-nearest-player-spawning ·
+`458a3a18` Non-blocking-village-distance · `0d51fb8c` Collision-thread-checks · `c43bd4ac` Field-lookup-entity-tick-checks ·
+`4f19441f` Root-locale-TPS-numbers · `070f3a9b` Join-player-list-packets.
+
+## Upstream/chore/structural (skip — policy-a)
+
+The 16+ "Update Upstream (Paper)" commits, `1a05366b` (26.3 Update), `8f1bc5c1` (packet-processing
+rewrite), `7b8da22c`, `8c30aaf2`, `2a3bf65c`, `ca9238f0`, `c14b095d`, `5af07a56`, `e5eef446`,
+`a636063e` (annotations-only), `abfb6b92` (shutdown-task API), `b54ce4d0` (redstone option),
+`2aee8627` (item-lore option), `34aeaa04` (AbstractCommandExecution typo — file absent in 26.1.2).
