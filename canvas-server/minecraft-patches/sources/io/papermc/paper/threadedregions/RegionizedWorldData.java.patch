@@ -122,3 +122,21 @@
      }
  
      public NearbyPlayers getNearbyPlayers() {
+@@ -512,6 +_,17 @@
+                 // removed by connection tick?
+                 continue;
+             }
++            // Canvas start - region threading
++
++            // see https://github.com/PaperMC/Paper/pull/13616, April 25th 2026
++
++            // Folia doesn't add this check, and keeps ticking the connection instead,
++            // add this back so we match ServerConnectionListener
++
++            if (conn.handleConnectionDisconnectOnNextTick) {
++                continue;
++            }
++            // Canvas end - region threading
+ 
+             try {
+                 conn.tick();
