@@ -53,8 +53,13 @@ public class WorldShutdownThread extends RegionShutdownThread {
 
         super(worldName + " shutdown thread");
         this.setUncaughtExceptionHandler((_, thrown) -> {
-            LOGGER.error("Error shutting down world {}", worldName, thrown);
-            MinecraftServer.getServer().stopServer();
+            // we have to schedule to the global tick for this, since this
+            // is a WORLD shutdown thread, not the server shutdown thread,
+            // and as such it will cause shutdown of the server to occur
+            // on this thread if not scheduled, so we schedule to the global
+            // tick to ensure shutdown is executed on the proper thread
+            LOGGER.error("Error shutting down world {}, alerting global tick to shutdown", worldName, thrown);
+            RegionizedServer.getInstance().addTask(MinecraftServer.getServer()::stopServer);
         });
 
         this.debugName = worldName;

@@ -1,5 +1,16 @@
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
+@@ -400,8 +_,8 @@
+         return this.dimensions.makeBoundingBox(x, y, z);
+     }
+     // Paper end
+-    public io.canvasmc.canvas.util.@Nullable ServerLocation canvas$lastTeleportOrigin = null; // Canvas - region threading
+-    public @Nullable ServerLevel canvas$teleportingToDimension = null; // Canvas - region threading
++    public volatile io.canvasmc.canvas.util.@Nullable ServerLocation canvas$lastTeleportOrigin = null; // Canvas - region threading
++    public volatile @Nullable ServerLevel canvas$teleportingToDimension = null; // Canvas - region threading
+     // Paper start - rewrite chunk system
+     private final boolean isHardColliding = this.moonrise$isHardCollidingUncached();
+     private net.minecraft.server.level.FullChunkStatus chunkStatus;
 @@ -903,7 +_,7 @@
          }
  
