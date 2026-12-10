@@ -153,24 +153,15 @@
          return (!(target instanceof Player) || this.level().getDifficulty() != Difficulty.PEACEFUL) && target.canBeSeenAsEnemy();
      }
  
-@@ -1593,7 +_,16 @@
+@@ -1592,7 +_,7 @@
+             }
          }
  
-         if (source.getEntity() instanceof ServerPlayer sourcePlayer) {
--            CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(sourcePlayer, this, source, originalDamage, damage, blocked);
-+            // Canvas start - region threading
-+            final float fDamage = damage;
-+
-+            // indirect damage sources for example can cause this to fail given you cannot
-+            // trigger criterion asynchronously, so we schedule
-+
-+            sourcePlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
-+                CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(entityPlayer, this, source, originalDamage, fDamage, blocked);
-+            });
-+            // Canvas end - region threading
+-        if (source.getEntity() instanceof ServerPlayer sourcePlayer) {
++        if (source.getEntity() instanceof ServerPlayer sourcePlayer && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(sourcePlayer)) { // Canvas - region threading
+             CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(sourcePlayer, this, source, originalDamage, damage, blocked);
          }
  
-         return success;
 @@ -1899,6 +_,7 @@
                      }
                  }
@@ -197,22 +188,14 @@
      }
  
      public boolean isLookingAtMe(
-@@ -2603,8 +_,16 @@
+@@ -2603,8 +_,8 @@
                          }
                      }
  
 -                    if (source.getEntity() instanceof ServerPlayer) {
 -                        CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)source.getEntity(), this, source, originalDamage, dmg, true); // Paper - fix taken/dealt param order
-+                    if (source.getEntity() instanceof ServerPlayer sourcePlayer) {
-+                        // Canvas start - region threading
-+
-+                        // indirect damage sources for example can cause this to fail given you cannot
-+                        // trigger criterion asynchronously, so we schedule
-+
-+                        sourcePlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
-+                            CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(entityPlayer, this, source, originalDamage, dmg, true); // Paper - fix taken/dealt param order
-+                        });
-+                        // Canvas end - region threading
++                    if (source.getEntity() instanceof ServerPlayer sourcePlayer && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(sourcePlayer)) { // Canvas - region threading
++                        CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(sourcePlayer, this, source, originalDamage, dmg, true); // Paper - fix taken/dealt param order
                      }
  
                      return !io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.skipVanillaDamageTickWhenShieldBlocked; // Paper - this should always return true, however expose an unsupported setting to flip this to false to enable "shield stunning".
@@ -296,11 +279,11 @@
 +
 +            // note: getGlobalPlayerByUUID is overridden in ServerLevel to get
 +            //       from full player list, not local players like in EntityGetter
-+            //       so player may be out of region, schedule this
++            //       so player may be out of region
 +
-+            serverPlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
-+                CriteriaTriggers.THROWN_ITEM_PICKED_UP_BY_ENTITY.trigger(entityPlayer, entity.getItem(), this);
-+            });
++            if (ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(serverPlayer)) {
++                CriteriaTriggers.THROWN_ITEM_PICKED_UP_BY_ENTITY.trigger(serverPlayer, entity.getItem(), this);
++            }
 +            // Canvas end - region threading
          }
      }

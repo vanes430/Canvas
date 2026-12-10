@@ -1,22 +1,19 @@
 --- a/net/minecraft/world/entity/monster/zombie/ZombieVillager.java
 +++ b/net/minecraft/world/entity/monster/zombie/ZombieVillager.java
-@@ -270,8 +_,17 @@
+@@ -270,8 +_,14 @@
                  villager.refreshBrain(level);
                  if (this.conversionStarter != null) {
                      Player player = level.getGlobalPlayerByUUID(this.conversionStarter); // Paper - check global player list where appropriate
 -                    if (player instanceof ServerPlayer) {
 -                        CriteriaTriggers.CURED_ZOMBIE_VILLAGER.trigger((ServerPlayer)player, this, villager);
-+                    if (player instanceof ServerPlayer serverPlayer) {
-+                        // Canvas start - region threading
++                    // Canvas start - region threading
 +
-+                        // note: getGlobalPlayerByUUID is overridden in ServerLevel to get
-+                        //       from full player list, not local players like in EntityGetter
-+                        //       so player may be out of region, schedule this
-+
-+                        serverPlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
-+                            CriteriaTriggers.CURED_ZOMBIE_VILLAGER.trigger(entityPlayer, this, villager);
-+                        });
++                    // note: getGlobalPlayerByUUID is overridden in ServerLevel to get
++                    //       from full player list, not local players like in EntityGetter
++                    //       so player may be out of region.
++                    if (player instanceof ServerPlayer serverPlayer && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(serverPlayer)) { // Canvas - region threading
 +                        // Canvas end - region threading
++                        CriteriaTriggers.CURED_ZOMBIE_VILLAGER.trigger(serverPlayer, this, villager);
                          level.onReputationEvent(ReputationEventType.ZOMBIE_VILLAGER_CURED, player, villager);
                      }
                  }

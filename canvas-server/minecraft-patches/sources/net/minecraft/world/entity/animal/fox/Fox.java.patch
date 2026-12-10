@@ -1,18 +1,11 @@
 --- a/net/minecraft/world/entity/animal/fox/Fox.java
 +++ b/net/minecraft/world/entity/animal/fox/Fox.java
-@@ -922,8 +_,13 @@
+@@ -921,7 +_,7 @@
+                 experience = entityBreedEvent.getExperience();
                  // CraftBukkit end - call EntityBreedEvent
  
-                 if (loveCause != null) {
--                    loveCause.awardStat(Stats.ANIMALS_BRED);
--                    CriteriaTriggers.BRED_ANIMALS.trigger(loveCause, this.animal, this.partner, offspring);
-+                    // Canvas start - region threading
-+                    final Animal partner = this.partner;
-+                    loveCause.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
-+                        entityPlayer.awardStat(Stats.ANIMALS_BRED);
-+                        CriteriaTriggers.BRED_ANIMALS.trigger(entityPlayer, this.animal, partner, offspring);
-+                    });
-+                    // Canvas end - region threading
+-                if (loveCause != null) {
++                if (loveCause != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(loveCause)) { // Canvas - region threading
+                     loveCause.awardStat(Stats.ANIMALS_BRED);
+                     CriteriaTriggers.BRED_ANIMALS.trigger(loveCause, this.animal, this.partner, offspring);
                  }
- 
-                 this.animal.setAge(6000);
