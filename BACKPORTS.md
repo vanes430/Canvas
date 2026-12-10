@@ -1,0 +1,80 @@
+# Backports log (`ver/26.1.2`)
+
+This branch is based on upstream `abd7a65b` (= Canvas 26.1.2 build 876, the exact
+source of the server jar this fork runs). It receives selected **bug-fix backports
+from `ver/26.2`** so the server can stay on 26.1.2 while picking up important fixes.
+
+Rules for this fork:
+
+- One backport per commit, message style: `Backport <what> from 26.2 (<upstream id>)`.
+- Every critical backport / patch-API change must be **built locally, live-tested on
+  the server, and deployed via a panel restart** before it counts as done.
+- Build: `BUILD_NUMBER=<n> JAVA_HOME=<jdk25> ./gradlew applyAllPatches && BUILD_NUMBER=<n> ./gradlew createPaperclipJar`
+  (Java 25 required; git identity must be configured — the patch tooling commits
+  internally). **Always set a numeric `BUILD_NUMBER`** (877+ for post-876 builds):
+  without it the version becomes `26.1.2.local-SNAPSHOT`, and the `local` token
+  breaks version parsers downstream (AuraSkills `VersionUtils` died with
+  `NumberFormatException: "local"` while loading skills).
+- Deploy: the root `server.jar` is the self-contained Paperclip (embedded
+  `server-26.1.2.jar.patch` + libraries). Replace the root `server.jar` with the
+  freshly built paperclip and move the old `versions/26.1.2/canvas-26.1.2.jar`
+  aside so it is re-extracted on boot.
+- Patches live in two layers: `canvas-server/minecraft-patches/base/*.patch`
+  (plain git patches on the Folia-settled tree) and
+  `canvas-server/minecraft-patches/sources/**/*.java.patch` (patch-roulette format,
+  `@@ -110,7 +_,7 @@` — the `+_` side is recalculated automatically; minus-side
+  line numbers reference the tree state produced by `applyUpstream` + base patches).
+
+## Backported
+
+| Upstream commit(s) | Subject | Fork commit | Why |
+|---|---|---|---|
+| `ebd5382f` / `b8080fea` / `3b777a77` (wrapper) + `3c1f3d15` (param fix) | Region-threading wrapper for `PlayerList.reloadAdvancementData()` / `reloadRecipes()` | `6c82a99e` | On 26.1.2 these loops run on the caller thread. Any runtime resource reload (e.g. a plugin re-registering Bukkit recipes → `RecipeManager.finalizeRecipeLoading()` → `PlayerList.reloadResources()`) then mutates/iterates every online player's non-thread-safe advancement HashSets from a foreign region thread while their own ticks iterate them → `ConcurrentModificationException` in `PlayerAdvancements.flushDirty` → Canvas kicks the player. Upstream 26.2 wraps both loops in `taskScheduler.scheduleOrExecute` (their comment: the unwrapped version "would kill any player that is outside the region in context"). |
+| `14553ed3` | Thread check for `PlayerAdvancements.award()` / `revoke()` | pending | Fail-fast guard: cross-thread award/revoke now throws instead of silently corrupting the dirty sets (defense in depth for the bug above). |
+
+## Already present on this branch (do not re-backport)
+
+`abd7a65b` precipitation opt fixes · `f0d763aa` typo fixup · `292d3f0f` scoreboards
+fix · `a21b3eb3` notifyTasks optimization · `c089fbc5` (454bf1) · `1a0c49d3` randoms
+fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incompat fix.
+
+## Skipped (with reason)
+
+- Base upgrades & mergers: `7acc9c38` (Update to 26.2), `b6502c3f`/`31fb4ac8`/`85fc1417`
+  (merger work), `0a392f3c`/`1fc99621` (patch application), `3e7736fa` (Folia 26.2 pull),
+  `4c842889`/`4944078a` (Folia#391), `6a4e150e` (Leaf pull) — these define the 26.2
+  baseline, not standalone fixes.
+- Patch reorganization: `4b2c7fb9`, `3b777a77` layout moves, `b8080fea`, `f9549a2d`,
+  `14d80c9e`, rebuild/`reorg` commits — 26.2-only structure; porting their fixes means
+  re-hunking onto the 26.1.2 layout (done case-by-case above).
+- Features/configs (not fixes): `a7d7a7b6`, `caecb9e0`, `45a770dd`, `454bf18f`
+  (already backported via `c089fbc5`), `de20a49a`, `0b9141e5`, `992acfc9`, `497a5408`,
+  `612d903b`, `2d8cd129`, `0530aafa`, autosave series (`c9f3420a`, `64a540a9`,
+  `04163ee7`, `b34c0499`, `039ccc02`, `1ba18455`, `0b867e60`), annotation/cleanup
+  series (`99e56c33`, `42ab9439`, `1862e7ff`, `893ae793`, `de00322c`, `2106ac2b`,
+  `d9900696`, `9f088ffe`, `6f8af538`, `b8080fea`...), `[ci-skip]`/docs (`63d2b8b8`,
+  `360a92fc`, `dfabb3a4`, `e637ef9a`, `1cd67b98`, `1449d011`, `f6567b27`, `5ece10e3`).
+
+## Backport queue (triaged from the 284 commits `ver/26.1.2..ver/26.2`)
+
+- **Tier 1 — advancement/criteria/threading (same area as the reload-kick bug):**
+  `9ad41deb` breed criterion scheduling · `8aba8c2b` criterion trigger races ·
+  `021409f8` + `66e84257` fox criterion fixes · `d5553b6f` scoreboard ops on global
+  tick · `e5b85ba6` async objectives iteration · `843d9d71` null score from
+  PlayerScores · `989ae18b` selector thread checks beyond region bounds.
+- **Tier 2 — crashes/region threading:** `ecfb582a` task self-link mid-tick crash ·
+  `d8b03895` mid-tick tasks during random tick · `68f14c11` CAS task notify ·
+  `98102b62` tamable cross-region teleports · `9d9403bc` leashables race ·
+  `0edfd9d1` velocity escaping regions · `2b498431` fail hard on player save crashes ·
+  `3d5c3d14` startup crash (no world overrides) · `72e34530` pearl data crash ·
+  `0d4958ba` nullable canvasWorldData in projectiles · `29615ea1` disconnect state.
+- **Tier 3 — concurrency/misc:** `4920e986` ActivityArrayMap hashCode · `97d6fd44`
+  LevelStorageSource concurrent map · `1771aead` MC-261810 · `ddc374bb` creaking
+  Folia fix · `649a3c36` dragons flap speed · `332533c7` waypoint NPE (check
+  dependency on the 26.2 waypoints rewrite first) · `4ad5c341` JsonRCP ·
+  `41de6d49` packet ordering (check upstream dependency) · `54115b94` category
+  parsing · `2624a2dc` updateResources API · `9584ea5c` enchant cap · `28c7ab99`,
+  `11f9083d`, `86aa9cb1`, `e197fc98`, `ed2a35d0`, `d64886d6`, `66e05fb3`, `a008767c`
+  + `f3209ecb` (bossbars pair), `2e7ac271`, `d3519838`, `4fee475d`, `5f5bb692`,
+  `0c7cdcea` (#311), `f569db16` (#297), `df0f2ebb` (#295) — each needs an
+  applicability check against the 26.1.2 layout before porting.
