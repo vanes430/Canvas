@@ -33,6 +33,8 @@ public final class BalancedChunkSystem extends BalancedPrioritisedThreadPool {
     private final COWArrayList<WorkerThread> threads = new COWArrayList<>(WorkerThread.class);
     private final COWArrayList<WorkerThread> aliveThreads = new COWArrayList<>(WorkerThread.class);
     private final BalancedChunkSystem.OrderedStreamGroup stream = new OrderedStreamGroup(new AtomicLong());
+    /// Never registerd or executes tasks, just for the sake of upstream compat
+    private final BalancedPrioritisedThreadPool.OrderedStreamGroup upstreamGroup = ((BalancedPrioritisedThreadPool) this).new OrderedStreamGroup(new AtomicLong(), false);
 
     private boolean shutdown;
 
@@ -317,13 +319,15 @@ public final class BalancedChunkSystem extends BalancedPrioritisedThreadPool {
             }
         }
 
-        public final class Queue implements ChunkSystemExecutor {
+        public final class Queue extends BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue {
 
             private final PrioritisedTaskQueue wrapped;
             private final AtomicLong executors = new AtomicLong();
             private volatile boolean halt;
 
             public Queue(final AtomicLong subOrderGenerator) {
+                // all functions are overridden, the upstream queue state is unused
+                BalancedChunkSystem.this.upstreamGroup.super(subOrderGenerator, false);
                 this.wrapped = new PrioritisedTaskQueue(subOrderGenerator);
             }
 

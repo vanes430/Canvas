@@ -1,0 +1,21 @@
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkTaskScheduler.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkTaskScheduler.java
+@@ -108,13 +_,11 @@
+ 
+     public final ServerLevel world;
+     public final AreaDependentQueue radiusAwareScheduler;
+-    // Canvas start - replace moonrise executor
+-    public final io.canvasmc.canvas.world.chunk.ChunkSystemExecutor parallelGenExecutor;
+-    public final io.canvasmc.canvas.world.chunk.ChunkSystemExecutor loadExecutor;
+-    public final io.canvasmc.canvas.world.chunk.ChunkSystemExecutor compressionExecutor;
+-    public final io.canvasmc.canvas.world.chunk.ChunkSystemExecutor saveExecutor;
+-    public final io.canvasmc.canvas.world.chunk.ChunkSystemExecutor ioExecutor;
+-    // Canvas end - replace moonrise executor
++    public final BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue parallelGenExecutor;
++    public final BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue loadExecutor;
++    public final BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue ioExecutor;
++    public final BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue compressionExecutor;
++    public final BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue saveExecutor;
+ 
+     // Folia - regionised ticking
+ 

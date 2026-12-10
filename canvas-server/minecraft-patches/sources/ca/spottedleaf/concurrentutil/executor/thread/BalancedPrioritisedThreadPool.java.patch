@@ -1,0 +1,11 @@
+--- a/ca/spottedleaf/concurrentutil/executor/thread/BalancedPrioritisedThreadPool.java
++++ b/ca/spottedleaf/concurrentutil/executor/thread/BalancedPrioritisedThreadPool.java
+@@ -387,7 +_,7 @@
+             }
+         }
+ 
+-        public final class Queue implements PrioritisedExecutor, io.canvasmc.canvas.world.chunk.ChunkSystemExecutor { // Canvas - replace moonrise executor
++        public class Queue implements PrioritisedExecutor, io.canvasmc.canvas.world.chunk.ChunkSystemExecutor { // Canvas - replace moonrise executor - non-final, extended by BalancedChunkSystem queues
+ 
+             private final PrioritisedTaskQueue wrapped;
+             private volatile boolean halt;
