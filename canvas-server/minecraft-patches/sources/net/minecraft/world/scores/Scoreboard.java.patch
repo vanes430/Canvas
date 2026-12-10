@@ -1,5 +1,22 @@
 --- a/net/minecraft/world/scores/Scoreboard.java
 +++ b/net/minecraft/world/scores/Scoreboard.java
+@@ -212,9 +_,15 @@
+     public @Nullable ReadOnlyScoreInfo getPlayerScoreInfo(final ScoreHolder name, final Objective objective) {
+         // Canvas start - region threading
+         PlayerScores playerScore = this.scoresByName.get(name.getScoreboardName());
++        if (playerScore == null) {
++            return null;
++        }
++
++        final Score score = playerScore.get(objective);
++
+         // we wrap with our own implementation because technically you can cast ReadOnlyScoreInfo to Score
+         // which then you can modify it with... no thanks!
+-        return playerScore != null ? new io.canvasmc.canvas.world.scores.ReadOnlyScore(playerScore.get(objective)) : null;
++        return score != null ? new io.canvasmc.canvas.world.scores.ReadOnlyScore(score) : null;
+         // Canvas end - region threading
+     }
+ 
 @@ -241,11 +_,16 @@
          return this.scoresByName.keySet().stream().map(ScoreHolder::forNameOnly).toList(); // Canvas - region threading
      }
