@@ -1,0 +1,11 @@
+--- a/io/papermc/paper/threadedregions/TickRegions.java
++++ b/io/papermc/paper/threadedregions/TickRegions.java
+@@ -34,7 +_,7 @@
+     }
+ 
+     private static boolean initialised;
+-    public static boolean started;
++    public static volatile boolean started; // Canvas - region threading - Backport from 26.3-era main (b9375295)
+     private static TickRegionScheduler scheduler;
+ 
+     public static TickRegionScheduler getScheduler() {
