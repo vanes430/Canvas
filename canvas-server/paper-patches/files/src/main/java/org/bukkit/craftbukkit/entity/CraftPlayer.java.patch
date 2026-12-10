@@ -17,3 +17,23 @@
  
      public boolean canSeePlayer(UUID uuid) {
          org.bukkit.entity.Entity entity = this.getServer().getPlayer(uuid);
+@@ -3395,7 +_,9 @@
+ 
+     @Override
+     public void setShoulderEntityLeft(org.bukkit.entity.Entity entity) {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.getHandle(), "Cannot set left shoulder entity async"); // Canvas - region threading - Backport from 26.3-era main (0f485c1d)
+         if (entity != null) {
++            ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(((CraftEntity) entity).getHandleRaw(), "Cannot set left shoulder as async entity"); // Canvas - region threading
+             Preconditions.checkArgument(((CraftEntity) entity).getHandle().getType().canSerialize(), "Cannot set entity of type %s as a shoulder entity", entity.getType().getKey());
+         }
+         this.getHandle().setShoulderEntityLeft(entity == null ? new CompoundTag() : ((CraftEntity) entity).save());
+@@ -3421,7 +_,9 @@
+ 
+     @Override
+     public void setShoulderEntityRight(org.bukkit.entity.Entity entity) {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.getHandle(), "Cannot set right shoulder entity async"); // Canvas - region threading - Backport from 26.3-era main (0f485c1d)
+         if (entity != null) {
++            ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(((CraftEntity) entity).getHandleRaw(), "Cannot set right shoulder as async entity"); // Canvas - region threading
+             Preconditions.checkArgument(((CraftEntity) entity).getHandle().getType().canSerialize(), "Cannot set entity of type %s as a shoulder entity", entity.getType().getKey());
+         }
+         this.getHandle().setShoulderEntityRight(entity == null ? new CompoundTag() : ((CraftEntity) entity).save());
