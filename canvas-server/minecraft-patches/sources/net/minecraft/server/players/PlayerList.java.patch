@@ -225,3 +225,42 @@
          }
      }
  
+@@ -1358,8 +_,17 @@
+         // for (PlayerAdvancements playerAdvancements : this.advancements.values()) {
+         //     playerAdvancements.reload(this.server.getAdvancements());
+         // }
+         for (ServerPlayer player : this.players) {
+-            player.getAdvancements().reload(this.server.getAdvancements());
+-            player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
++            // Canvas start - region threading
++
++            // while normally fine to just leave as-is, since disabled the Minecraft reload command,
++            // the method CraftServer#updateResources can call this, which would kill any player that is
++            // outside the region in context
++
++            player.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
++                entityPlayer.getAdvancements().reload(this.server.getAdvancements());
++                entityPlayer.getAdvancements().flushDirty(entityPlayer, false); // CraftBukkit - trigger immediate flush of advancements
++            });
++            // Canvas end - region threading
+         }
+         // CraftBukkit end
+@@ -1381,7 +_,16 @@
+         );
+ 
+         for (ServerPlayer player : this.players) {
+-            player.connection.send(recipes);
+-            player.getRecipeBook().sendInitialRecipeBook(player);
++            // Canvas start - region threading
++
++            // while normally fine to just leave as-is, since disabled the Minecraft reload command,
++            // the method CraftServer#updateResources can call this, which would kill any player that is
++            // outside the region in context
++
++            player.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
++                entityPlayer.connection.send(recipes);
++                entityPlayer.getRecipeBook().sendInitialRecipeBook(entityPlayer);
++            });
++            // Canvas end - region threading
+         }
+     }
