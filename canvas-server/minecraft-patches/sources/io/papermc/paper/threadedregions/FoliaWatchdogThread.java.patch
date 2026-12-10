@@ -1,0 +1,15 @@
+--- a/io/papermc/paper/threadedregions/FoliaWatchdogThread.java
++++ b/io/papermc/paper/threadedregions/FoliaWatchdogThread.java
+@@ -49,7 +_,11 @@
+                 Thread.sleep(1000L);
+             } catch (final InterruptedException ex) {}
+ 
+-            if (MinecraftServer.getServer() == null || MinecraftServer.getServer().hasStopped()) {
++            if (RegionShutdownThread.canvas$isShutdown()) { // Canvas - region threading - Backport from 26.2 (d3519838)
++                return;
++            }
++
++            if (MinecraftServer.getServer() == null || !TickRegions.started) { // Canvas - region threading - Backport from 26.2 (d3519838)
+                 continue;
+             }
+ 
