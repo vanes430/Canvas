@@ -34,6 +34,15 @@
              this.player.level().getChunkSource().move(this.player); // CraftBukkit
          }
      }
+@@ -1344,7 +_,7 @@
+     @Override
+     public void handleJigsawGenerate(final ServerboundJigsawGeneratePacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+-        if (this.player.canUseGameMasterBlocks()) {
++        if (this.player.canUseGameMasterBlocks() && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), packet.getPos())) { // Canvas - region threading
+             BlockPos blockPos = packet.getPos();
+             if (this.player.level().getBlockEntity(blockPos) instanceof JigsawBlockEntity jigsaw) {
+                 jigsaw.generate(this.player.level(), packet.levels(), packet.keepJigsaws());
 @@ -1415,11 +_,14 @@
          }
          // Paper end - Book size limits
@@ -75,6 +84,15 @@
              LOGGER.error(
                  "Received unsigned command packet from {}, but the command requires signable arguments: {}", this.player.getGameProfile().name(), command
              );
+@@ -3683,7 +_,7 @@
+                 return;
+             }
+             // Paper end - Add API for client-side signs
+-            if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
++            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, pos) || !(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) { // Canvas - region threading
+                 return;
+             }
+ 
 @@ -3817,7 +_,7 @@
      private void resetPlayerChatState(final RemoteChatSession chatSession) {
          this.chatSession = chatSession;
