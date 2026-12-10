@@ -1,5 +1,23 @@
 --- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -1938,7 +_,7 @@
+         // Paper end
+         ChunkMap tracker = ((ServerLevel) this.getHandle().level()).getChunkSource().chunkMap;
+         ChunkMap.TrackedEntity entry = other.moonrise$getTrackedEntity(); // Folia - region threading
+-        if (entry != null) {
++        if (entry != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(other)) { // Canvas - fix folia visibility api
+             entry.removePlayer(this.getHandle());
+         }
+ 
+@@ -2035,7 +_,7 @@
+         }
+ 
+         ChunkMap.TrackedEntity entry = other.moonrise$getTrackedEntity(); // Folia - region threading
+-        if (entry != null && !entry.seenBy.contains(this.getHandle().connection)) {
++        if (entry != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(other) && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.getHandle()) && !entry.seenBy.contains(this.getHandle().connection)) { // Canvas - fix folia visibility api
+             entry.updatePlayer(this.getHandle());
+         }
+ 
 @@ -2125,8 +_,14 @@
  
      @Override
