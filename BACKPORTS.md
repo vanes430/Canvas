@@ -76,11 +76,11 @@ against the 26.1.2 tree before porting (policy (a) skips documented like before)
 4. ~~`0f485c1d`~~ ✓ ADAPTED shoulder-entity thread-safety (`95c56e0f`, build 910 LIVE) — tree had NO checks at all; ported 26.3 final NPE-safe placement
 5. ~~`681ece82`~~ SKIP policy-(a) — `unloadWorldAsync` is a Canvas API added in 26.2's patches (`WorldUnloadResult` 26.2-only); absent from 26.1.2 (see Skipped)
 6. ~~`3969b5f7`~~ ✓ connection double-count vs player limit (`b1feb69b`, build 911) — tree pre-state == 26.2 pre-fix verbatim; `> limit` was permissive (maxPlayers+1)
-7. `6a5b48e9` schedule world-unload completion to global tick
-8. `9717e43a` relist regions each pass of world unload
-9. `f8c39af7` unload remaining entities on world unload
-10. `f9398814` teleport hold tickets wrong world
-11. `2f76331c` pearl owner while teleporting
+7. ~~`6a5b48e9`~~ ✓ schedule world-unload completion to global tick (`faa0dfa1`, build 912 LIVE)
+8. ~~`9717e43a`~~ ✓ relist regions each pass of world unload (`72691e56`, build 913 LIVE) — new files/CraftServer patch
+9. ~~`f8c39af7`~~ ✓ unload remaining entities on world unload (`889b831a`, build 914 LIVE, #378) — shuttingDown inherited from RegionShutdownThread:21
+10. ~~`f9398814`~~ ✓ teleport hold tickets wrong world (`e320d9df`, build 915 LIVE) — 2-line origin→destination swap; second hold pair (portal path ~5019) left as upstream
+11. ~~`2f76331c`~~ ✓ pearl owner while teleporting (build 916) — tree had getOwnerRaw() stale-ref bug; helper already at :71; lookup-line swap only
 12. `2563264d` ender dragon parts before positioned
 13. `abb02f1a` raids tick double-increment + periodic save
 14. `8cbdb20e` region file cache close on shutdown
@@ -121,7 +121,7 @@ against the 26.1.2 tree before porting (policy (a) skips documented like before)
 
 ## Backport stream
 
-**Progress**: **31/49 di-backport — SEMUA 49 kandidat sudah ditriage (antrean KOSONG)** · 26 deployed di build 877-883+917; wave-2a/2b (5 fix) menunggu build 907 (skema B: 876+31) · 3 already-present · 13 skip policy-(a)/not-applicable · 2 deferred (redesign bossbar — keputusan user).
+**Progress**: **26.2 campaign: 31/49 di-backport — semua 49 ditriage, antrean KOSONG** (deployed s/d build 915; 916 = siklus 26.3 #11) · 3 already-present · 13 skip · 2 deferred (bossbar). **26.3 campaign: 9/50 fix di-port** (b9375295→908, 99106478→909, 0f485c1d→910, 3969b5f7→911, 6a5b48e9→912, 9717e43a→913, f8c39af7→914, f9398814→915, 2f76331c→916) + 2 skip (92e2858d n-a, 681ece82 policy-a) · 39 fix + 14 opts menunggu.
 
 One entry per fork commit, in chronological order, until the queue is exhausted.
 Format: backported at `<fork commit>` <- `<upstream 26.2 commit(s)>` — subject — build, plus the reason.
@@ -304,8 +304,9 @@ fixup · `453a372d` collisions config restoration · `02195868` FancyNPCs incomp
   simplification = risk-without-benefit on a proven save path.
 - `681ece82` (unloadWorldAsync name lowercasing) — **policy (a)**: `unloadWorldAsync` is itself a
   Canvas API added by 26.2's `paper-patches/base/0002-Region-Threading.patch` (with 26.2's
-  `io.canvasmc.canvas.WorldUnloadResult`) — grep-verified absent from 26.1.2's trees. The
-  `worlds.get(name)` → `getWorld(name)` lowercasing fix has no target here.
+  `io.canvasmc.canvas.WorldUnloadResult`) — the METHOD is absent from 26.1.2 (grep-verified;
+  the enum itself exists in canvas-api). The `worlds.get(name)` → `getWorld(name)` lowercasing
+  fix has no target here.
 - `9584ea5c` (enchant command cap 255) — **policy (a)**: it modifies the `enchantCommand.uncapMaxLevel`-gated
   line; 26.1.2's `EnchantCommand.java` has NO Canvas enchant-command config lines (grep-verified) — the
   target line does not exist here.
