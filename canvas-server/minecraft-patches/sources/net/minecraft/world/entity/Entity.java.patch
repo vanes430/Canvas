@@ -150,6 +150,33 @@
          if (level instanceof ServerLevel serverLevel) {
              RandomSource random = level.getRandom();
  
+@@ -4409,6 +_,26 @@
+     private void canvas$ensureCanTeleportAsync(ServerLevel destination, Vec3 pos, long teleportFlags) throws TeleportValidationException {
+         ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot teleport entity async");
+ 
++        // these just need to hard throw an ISE, they cannot be silenced by the check
++        // because this needs to be logged/thrown, since this is most likely by some
++        // plugin of sorts doing this, so we need to just make sure this will kill it
++        if (this instanceof ServerPlayer entityPlayer) {
++            if (entityPlayer.suppressTrackerForLogin) {
++                // this should never be allowed, this actually breaks the player a lot, where it can't
++                // interact with the world much at all(hitting entities doesn't work, placing blocks
++                // doesn't work, etc). they also cant reconnect if they try to do that
++                throw new IllegalStateException("Cannot teleport async during login in region threading, please schedule this to the next tick");
++            }
++            if (entityPlayer.hasDisconnected()) {
++                // dangerous because if we teleport the player out of region, the player effectively
++                // no longer is owned by the current region processing the disconnect which fucks things
++                // over HEAVILLYYYY
++                throw new IllegalStateException("Cannot teleport async during logout events in region threading");
++            }
++            // TODO - we need to do a comprehensive overview of which events this call is unsafe to make
++            //        in and throw just like we are doing here
++        }
++
+         if (!ServerLevel.isInSpawnableBounds(new BlockPos(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getBlockX(pos), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getBlockY(pos), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getBlockZ(pos)))) {
+             throw new TeleportValidationException("Destination pos not in spawnable bounds");
+         }
 @@ -4629,7 +_,7 @@
      public boolean endPortalLogicAsync(BlockPos portalPos) {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot portal entity async");
