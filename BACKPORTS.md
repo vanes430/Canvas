@@ -15,13 +15,18 @@ Rules for this fork:
 - One backport per commit, message style: `Backport <what> from 26.2 (<upstream id>)`.
 - Every critical backport / patch-API change must be **built locally, live-tested on
   the server, and deployed via a panel restart** before it counts as done.
-- Build: `BUILD_NUMBER=<n> JAVA_HOME=<jdk25> ./gradlew applyAllPatches && BUILD_NUMBER=<n> ./gradlew createPaperclipJar`
-  (or just `../build.sh` — wrapper that auto-increments the build number).
-  Java 25 required; git identity must be configured — the patch tooling commits
-  internally. **Always set a numeric `BUILD_NUMBER`** (877+ for post-876 builds):
-  without it the version becomes `26.1.2.local-SNAPSHOT`, and the `local` token
-  breaks version parsers downstream (AuraSkills `VersionUtils` died with
-  `NumberFormatException: "local"` while loading skills).
+- Build: `JAVA_HOME=<jdk25> ./gradlew applyAllPatches && ./gradlew createPaperclipJar`
+  — **separate invocations** (a combined graph trips a validation problem; see the
+  tooling note under Deploy status) — or just run `build.sh`, which does this and
+  computes the build number for you. Java 25 required; git identity must be
+  configured — the patch tooling commits internally.
+- **Build number scheme** (user, 2026-12-10): `BUILD_NUMBER = 876 + jumlah commit
+  sejak fork base abd7a65b` — deterministik dari git history, jadi build lokal dan
+  CI menghitung nomor yang SAMA untuk HEAD yang sama (build.sh + workflow
+  mengimplementasikannya; perbarui kedua konstanta saat rebase ke upstream baru).
+  Jangan pernah build tanpa ini: versi jadi `26.1.2.local-SNAPSHOT` dan token
+  `local` merusak parser versi downstream (AuraSkills `VersionUtils` mati dengan
+  `NumberFormatException: "local"` saat loading skill).
 - **Patches are tool-generated, never hand-written**: edit the applied tree
   (`canvas-server/src/minecraft/java/`) → run `./gradlew rebuildMinecraftSourcePatches`
   (see `rbp.sh` / `prepare_for_patch_roulette.sh`). The tool regenerates all source

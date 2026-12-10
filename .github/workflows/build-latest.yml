@@ -57,12 +57,12 @@ jobs:
           git config --global user.email "ci@canvasmc.io"
 
       - name: Compute build number
-        # Shared source of truth: the repo's .build-number file holds the last
-        # used build number (local build.sh increments it too). CI builds the
-        # NEXT number in the same sequence, so GitHub releases continue from
-        # the local builds (877, 878, ... 883, 884, ...) instead of a separate
-        # 1000+ range.
-        run: echo "BUILD_NUMBER=$(( $(cat .build-number) + 1 ))" >> "$GITHUB_ENV"
+        # Scheme (user, 2026-12-10): BUILD_NUMBER = 876 (official upstream build
+        # of the fork base abd7a65b, per the 26.1.2-876 jar manifest) + the number
+        # of commits since that base. Deterministic from git history: local builds
+        # (build.sh) and CI compute the SAME number for the same HEAD. Update the
+        # constants when rebasing onto a newer upstream.
+        run: echo "BUILD_NUMBER=$(( 876 + $(git rev-list --count abd7a65b..HEAD) ))" >> "$GITHUB_ENV"
 
       # Separate invocations on purpose: combined in one graph they trip a
       # validation problem (:applyAllPatches uses :canvas-api:generateApiVersioningFile
