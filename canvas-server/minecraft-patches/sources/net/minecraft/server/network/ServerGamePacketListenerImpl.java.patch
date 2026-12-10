@@ -1,5 +1,18 @@
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -305,6 +_,12 @@
+     private int allowedPlayerTicks = 1;
+     private long lastDropTick = Util.getMillis() / 50L; // Folia - region threading
+     private long lastBookTick  = Util.getMillis() / 50L; // Folia - region threading
++    // Canvas start - region threading
++    private static final long BOOK_TRIGGER_THRESH = java.util.concurrent.TimeUnit.SECONDS.toNanos(1L);
++    private static final long DROP_TRIGGER_THRESH = io.papermc.paper.threadedregions.TickRegionScheduler.getDefaultTickTimeNanos();
++    private long lastDropTime = System.nanoTime();
++    private long lastBookTime = System.nanoTime() - BOOK_TRIGGER_THRESH;
++    // Canvas end - region threading
+     private int dropCount = 0;
+ 
+     private boolean hasMoved = false;
 @@ -343,7 +_,7 @@
          this.player = player;
          player.connection = this;
@@ -21,6 +34,38 @@
              this.player.level().getChunkSource().move(this.player); // CraftBukkit
          }
      }
+@@ -1415,11 +_,14 @@
+         }
+         // Paper end - Book size limits
+         // CraftBukkit start
+-        if (this.lastBookTick + 20 > this.lastTick) { // Folia - region threading
++        // Canvas start - region threading
++        final long bookTime = System.nanoTime();
++        if (bookTime - this.lastBookTime < BOOK_TRIGGER_THRESH) {
++        // Canvas end - region threading
+             this.disconnectAsync(Component.literal("Book edited too quickly!"), org.bukkit.event.player.PlayerKickEvent.Cause.ILLEGAL_ACTION); // Paper - kick event cause // Paper - add proper async disconnect
+             return;
+         }
+-        this.lastBookTick = this.lastTick; // Folia - region threading
++        this.lastBookTime = bookTime; // Canvas - region threading
+         // CraftBukkit end
+         int slot = packet.slot();
+         if (Inventory.isHotbarSlot(slot) || slot == 40) {
+@@ -2063,9 +_,12 @@
+                     if (!this.player.isSpectator()) {
+                         // limit how quickly items can be dropped
+                         // If the ticks aren't the same then the count starts from 0 and we update the lastDropTick.
+-                        if (this.lastDropTick != io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick()) { // Folia - region threading
++                        // Canvas start - region threading
++                        final long dropTime = System.nanoTime();
++                        if (dropTime - this.lastDropTime >= DROP_TRIGGER_THRESH) {
+                             this.dropCount = 0;
+-                            this.lastDropTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia - region threading
++                            this.lastDropTime = dropTime;
++                        // Canvas end - region threading
+                         } else {
+                             // Else we increment the drop count and check the amount.
+                             this.dropCount++;
 @@ -2475,7 +_,7 @@
          command = event.getMessage().substring(1);
          // CraftBukkit end
