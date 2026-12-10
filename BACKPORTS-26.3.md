@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **34 DONE + 7 SKIP = 40/50 fixes processed; 10 pending.** Builds 908-941 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 941.
+Progress: **36 DONE + 7 SKIP = 43/50 fixes processed; 8 pending.** Builds 908-943 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 943.
 
 ## Done (14)
 
@@ -36,6 +36,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `a106962b` -> `d7a4063c` -> **936** -> DONE (partial) — tick-rate bounds + pearl region lookup — MIN_TR/MAX_TR (0.01/10000) + setTickRate IllegalStateException guard; pearl shutdown save looked up the region via entityPlayer.level() instead of thrownEnderpearl.level() (stasis-chamber pearls in other dimensions). RegionTickSubCommand bounds hunk skipped (command absent; ServerRegionTickManager is the tree's caller).
 - `6c44b2db` -> `c75d38dc` -> **937** -> DONE — axolotl off-region fluid-read guard (isTickThreadFor before getFluidIfLoaded in AxolotlAi).
 - `b6c3a681` -> `ae63b9c7` -> **938** -> DONE — Allay AI safety check MOVED: coarse getItemDepositPosition guard removed (eraseMemory fallthrough preserved), precise isTickThreadFor guard joined shouldDepositItemsAtLikedNoteblock's return condition.
+- `cffe27f8` -> `091f5a12` -> **942** -> DONE — /spreadplayers owning-region chunk coords — (int) truncation -> Mth.floor for negative-coordinate piles.
+- `fed5e4b1` -> `2389a539` -> **943** -> DONE — region profiler pinned-thread dumper (#381) — vendored spark SamplerModule captures ProfilingState at start + ThreadDumper.Specific(runner thread); manual stops no longer pollute profiles with every region thread.
 - `b519be89` -> `b9e7893e` -> **941** -> DONE — jigsaw region guard + unchecked-sign-event fix — handleJigsawGenerate requires isTickThreadFor; sign block-entity access guarded inside while UncheckedSignChangeEvent still fires off-region.
 - `2e94f36d` -> `e6066355` -> **940** -> DONE — respawn-anchor stale-charge revalidation — the async charge-consume lambda mutated the captured blockState unconditionally; now re-reads getBlockState(pos) + instanceof RespawnAnchorBlock + charge>0 before setBlockAndUpdate.
 - `2621fedb` -> `7cda3d70` -> **939** -> DONE — end-gateway exit-search marking — async search wrote exitPortal directly (never marked changed -> position lost on restart); now routes through setExitPosition(tpLoc, exactTeleport).
@@ -97,10 +99,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (10 — next up first, one per cycle)
+## Pending queue (8 — next up first, one per cycle)
 
-- `cffe27f8` -> /spreadplayers positions checked on the owning region
-- `fed5e4b1` -> region profiler picking up other region threads on manual stop (#381)
 - `7bd764a3` -> remaining Folia visibility API races
 - `fd6328d3` -> map holder tracking rework (bigger)
 - `7f706c0a` -> clone command rewrite fixes (verify dependency on the 26.3 rewrite)
@@ -110,7 +110,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-36 processed (34 done, 7 skip commits / 6 slots). Queue resumes at `cffe27f8` (10 pending).
+Note: cycles 12-39 processed (36 done, 7 skip commits / 6 slots). Queue resumes at `7bd764a3` (8 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
