@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **28 DONE + 6 SKIP = 34/50 fixes processed; 17 pending.** Builds 908-935 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 935.
+Progress: **32 DONE + 6 SKIP = 38/50 fixes processed; 12 pending.** Builds 908-939 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 939.
 
 ## Done (14)
 
@@ -33,6 +33,10 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `85078754` -> `2e5eed1a` -> **919** -> DONE (partial) — WeakConcurrentCollection fixes — iterator(): dropped the redundant List.copyOf snapshot (backed = CopyOnWriteArrayList whose iterator is already snapshot-safe); compactIfNeeded(): counts dead WeakReferences in one pass instead of trusting the drifted liveCount atomic for the 25% threshold. LockedReference volatile: tree's copy ALREADY has it (nothing to port).
 - `5f3ba31b` -> `e408b5f6` -> **920** -> DONE (partial) — InvSee closeInventory thread-safety — entity-removal inventory closing (SPIGOT-6876 block) called closeInventory on merchant traders + viewers directly; InvSee-style plugins add viewers from foreign threads -> thread-check trips. Both UNLOADED sites wrapped via CraftHumanEntity.taskScheduler.scheduleOrExecute ("// invsee plugins?" comments kept). The commit's two CANT_USE sites have NO target in 26.1.2 (ServerLevel has no CANT_USE close paths — 26.2-era upstream additions).
 - `8cbdb20e` -> `f1917b99` -> **922** -> DONE — region file cache close on shutdown — worlds with NO regions never reached the saveRegionChunks call that closes the caches; new `finishChunkSystemShutdown(world)` + isEmpty guards in both shutdown paths (rotation-skipped during cycles 12-14, resumed first).
+- `a106962b` -> `d7a4063c` -> **936** -> DONE (partial) — tick-rate bounds + pearl region lookup — MIN_TR/MAX_TR (0.01/10000) + setTickRate IllegalStateException guard; pearl shutdown save looked up the region via entityPlayer.level() instead of thrownEnderpearl.level() (stasis-chamber pearls in other dimensions). RegionTickSubCommand bounds hunk skipped (command absent; ServerRegionTickManager is the tree's caller).
+- `6c44b2db` -> `c75d38dc` -> **937** -> DONE — axolotl off-region fluid-read guard (isTickThreadFor before getFluidIfLoaded in AxolotlAi).
+- `b6c3a681` -> `ae63b9c7` -> **938** -> DONE — Allay AI safety check MOVED: coarse getItemDepositPosition guard removed (eraseMemory fallthrough preserved), precise isTickThreadFor guard joined shouldDepositItemsAtLikedNoteblock's return condition.
+- `2621fedb` -> `7cda3d70` -> **939** -> DONE — end-gateway exit-search marking — async search wrote exitPortal directly (never marked changed -> position lost on restart); now routes through setExitPosition(tpLoc, exactTeleport).
 - `4a717828` -> `29bbfc33` -> **934** -> DONE — preRemove gets the correct `reason` param (was the stale `removalReason` field, assigned two lines below).
 - `a5f8c4c7` -> `7d8432c1` -> **935** -> DONE — book/drop rate-limit nanoTime trackers — lastTick-only updates kicked players editing a book twice without moving; nanotime windows replace them (old fields kept as upstream).
 - `14b91c8a` -> `cb224912` -> **932** -> DONE — respect ALLOW_ENTERING_NETHER_USING_PORTALS — canvas$ensureCanPortalAsync now throws TeleportValidationException when the origin level's gamerule forbids nether portal entry (isAllowedToEnterPortal verified at ServerLevel:2976).
@@ -104,7 +108,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-31 processed (28 done, 6 skip commits). Queue resumes at `a106962b`.
+Note: cycles 12-34 processed (32 done, 6 skip commits). Queue resumes at `2e94f36d` (17 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
