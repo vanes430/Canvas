@@ -12,7 +12,7 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **28 DONE + 4 SKIP = 32/50 fixes processed; 18 pending.** Builds 908-935 all deployed +
+Progress: **28 DONE + 6 SKIP = 34/50 fixes processed; 17 pending.** Builds 908-935 all deployed +
 boot-verified (one fix per cycle). Current LIVE = 935.
 
 ## Done (14)
@@ -48,10 +48,12 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `7c712efc` -> `2d3d3617` -> **923** -> DONE — release retired entity-scheduler tasks — retire() fired the retired callbacks but never cleared the oneTimeDelayed map (retired schedulers kept task lists + captured callbacks alive).
 - `df823b4c` -> `6c88b788` -> **921** -> DONE — volatile scheduler-state reads + center-section sort fix — getStateVolatile(): STATE_HANDLE.get() -> getVolatile() in FoliaRegionScheduler (minecraft tree) + FoliaGlobalRegionScheduler/FoliaEntityScheduler (paper-server tree); RegionizedTaskQueue.getReferenceCounterVolatile(): same swap. ThreadedRegionizer.getCenterSection(): the Z comparator fed getChunkZ(x1/x2) — chunk X values into the Z getter (wrong-axis sort); now getChunkZ(k1/k2).
 
-## Skipped (2 — evidence below)
+## Skipped (4 — evidence below)
 
 - `92e2858d` -> SKIP (not applicable) — tree's LAST_SAVE_ABSENT placeholder mechanism is already nanoTime-consistent.
 - `681ece82` -> SKIP (policy-a) — `unloadWorldAsync` is a 26.2-added Canvas API; absent from 26.1.2.
+- `15e77434` -> SKIP (policy-a) — targets 26.2's `AbstractCommandExecution` command system; absent from 26.1.2.
+- `080f4bf9` -> SKIP (policy-a) — tree's ExplorationMapFunction has no structure-claim logic; StructureStart already has the modern tryReference API.
 
 ### Skip evidence
 
@@ -73,12 +75,17 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   by 26.2's `paper-patches/base/0002-Region-Threading.patch` (the `WorldUnloadResult` ENUM exists
   in canvas-api, but the METHOD is absent — grep-verified across CraftServer/MinecraftServer/
   DedicatedServer). The `worlds.get(name)` -> `getWorld(name)` lowercasing fix has no target here.
+- `15e77434` (pass the scheduled entity to entity command actions) — **policy (a)**: targets
+  `io/canvasmc/canvas/threadedregions/command/AbstractCommandExecution.java` — the 26.2 command
+  system restructure (`f9549a2d`); no trace in 26.1.2 (grep-verified: executeOnEntity/CSEFunction
+  absent). Same situation as the `3697b18a`/`d64886d6`/`66e05fb3` skips.
+- `080f4bf9` (exploration map structure tryReference) — **policy (a)**: tree's
+  ExplorationMapFunction (166 lines) has NO structure-claim logic (`claimStructureAt` is a
+  26.2-era Canvas addition); the tree's StructureStart already carries the modern API
+  (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (34 — next up first, one per cycle)
+## Pending queue (17 — next up first, one per cycle)
 
-- `2d289a0f` -> off-region unsafe-operation fix
-- `15e77434` -> scheduled entity passed to entity command actions
-- `080f4bf9` -> exploration map structure claimed through tryReference
 - `a106962b` -> tick rate bound to Vanilla values + pearl saving fix
 - `6c44b2db` -> axolotls don't read off-region fluid states
 - `b6c3a681` -> Allay AI safety check
@@ -97,7 +104,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: rotation-skips/reorders through cycles 12-28 all DONE. Queue resumes at `15e77434`.
+Note: cycles 12-31 processed (28 done, 6 skip commits). Queue resumes at `a106962b`.
 
 ## Optimizations (14 — separate user decision, NOT started)
 
