@@ -150,6 +150,24 @@
          if (level instanceof ServerLevel serverLevel) {
              RandomSource random = level.getRandom();
  
+@@ -4248,7 +_,7 @@
+         // ensure the region is always ticking in case of a shutdown
+         // otherwise, the shutdown will not be able to complete the shutdown as it requires a ticking region
+         Long teleportHoldId = Long.valueOf(TELEPORT_HOLD_TICKET_GEN.getAndIncrement());
+-        originWorld.moonrise$getChunkTaskScheduler().chunkHolderManager.addTicketAtLevel(
++        destination.moonrise$getChunkTaskScheduler().chunkHolderManager.addTicketAtLevel(
+             TicketType.TELEPORT_HOLD_TICKET, posChunk,
+             ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.MAX_TICKET_LEVEL,
+             teleportHoldId
+@@ -4266,7 +_,7 @@
+                         // we do not produce any errors here
+                         return;
+                     }
+-                    originWorld.moonrise$getChunkTaskScheduler().chunkHolderManager.removeTicketAtLevel(
++                    destination.moonrise$getChunkTaskScheduler().chunkHolderManager.removeTicketAtLevel(
+                         TicketType.TELEPORT_HOLD_TICKET, posChunk,
+                         ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.MAX_TICKET_LEVEL,
+                         teleportHoldId
 @@ -4409,6 +_,26 @@
      private void canvas$ensureCanTeleportAsync(ServerLevel destination, Vec3 pos, long teleportFlags) throws TeleportValidationException {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot teleport entity async");
