@@ -1,5 +1,13 @@
 --- a/net/minecraft/world/level/dimension/end/EnderDragonFight.java
 +++ b/net/minecraft/world/level/dimension/end/EnderDragonFight.java
+@@ -290,6 +_,7 @@
+             this.dragonKilled = false;
+             EnderDragon dragon = this.createNewDragon();
+             if (dragon != null) {
++                updatePlayers(); this.ticksSinceLastPlayerScan = 0; // Canvas - region threading - update players
+                 for (ServerPlayer player : this.dragonEvent.getPlayers()) {
+                     CriteriaTriggers.SUMMONED_ENTITY.trigger(player, dragon);
+                 }
 @@ -306,7 +_,7 @@
              for (int z = -8; z <= 8; z++) {
                  LevelChunk chunk = this.level.getChunk(x, z);
