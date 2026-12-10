@@ -140,6 +140,24 @@
      }
  
      private void updateGlowingStatus() {
+@@ -1593,7 +_,16 @@
+         }
+ 
+         if (source.getEntity() instanceof ServerPlayer sourcePlayer) {
+-            CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(sourcePlayer, this, source, originalDamage, damage, blocked);
++            // Canvas start - region threading
++            final float fDamage = damage;
++
++            // indirect damage sources for example can cause this to fail given you cannot
++            // trigger criterion asynchronously, so we schedule
++
++            sourcePlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
++                CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(entityPlayer, this, source, originalDamage, fDamage, blocked);
++            });
++            // Canvas end - region threading
+         }
+ 
+         return success;
 @@ -1899,6 +_,7 @@
                      }
                  }
@@ -166,6 +184,25 @@
      }
  
      public boolean isLookingAtMe(
+@@ -2603,8 +_,16 @@
+                         }
+                     }
+ 
+-                    if (source.getEntity() instanceof ServerPlayer) {
+-                        CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)source.getEntity(), this, source, originalDamage, dmg, true); // Paper - fix taken/dealt param order
++                    if (source.getEntity() instanceof ServerPlayer sourcePlayer) {
++                        // Canvas start - region threading
++
++                        // indirect damage sources for example can cause this to fail given you cannot
++                        // trigger criterion asynchronously, so we schedule
++
++                        sourcePlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
++                            CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(entityPlayer, this, source, originalDamage, dmg, true); // Paper - fix taken/dealt param order
++                        });
++                        // Canvas end - region threading
+                     }
+ 
+                     return !io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.skipVanillaDamageTickWhenShieldBlocked; // Paper - this should always return true, however expose an unsupported setting to flip this to false to enable "shield stunning".
 @@ -2770,7 +_,7 @@
                  this.swapHandItems();
                  break;
@@ -235,6 +272,26 @@
          if (!pushableEntities.isEmpty()) {
              if (this.level() instanceof ServerLevel serverLevel) {
                  // Paper - don't run getEntities if we're not going to use its result; moved up
+@@ -4010,8 +_,17 @@
+ 
+     public void onItemPickup(final ItemEntity entity) {
+         Entity thrower = EntityReference.getEntity(entity.thrower, this.level()::getGlobalPlayerByUUID, Entity.class); // Paper - check global player list where appropriate
+-        if (thrower instanceof ServerPlayer) {
+-            CriteriaTriggers.THROWN_ITEM_PICKED_UP_BY_ENTITY.trigger((ServerPlayer)thrower, entity.getItem(), this);
++        if (thrower instanceof ServerPlayer serverPlayer) {
++            // Canvas start - region threading
++
++            // note: getGlobalPlayerByUUID is overridden in ServerLevel to get
++            //       from full player list, not local players like in EntityGetter
++            //       so player may be out of region, schedule this
++
++            serverPlayer.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
++                CriteriaTriggers.THROWN_ITEM_PICKED_UP_BY_ENTITY.trigger(entityPlayer, entity.getItem(), this);
++            });
++            // Canvas end - region threading
+         }
+     }
+ 
 @@ -4070,6 +_,7 @@
  
      @Override
