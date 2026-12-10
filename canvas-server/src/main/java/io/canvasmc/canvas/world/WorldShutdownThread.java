@@ -187,6 +187,21 @@ public class WorldShutdownThread extends RegionShutdownThread {
             LOGGER.info("Saved chunks in {}", getWorldName());
         }
 
+        for (final ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData> region : regions) {
+            try {
+                this.shuttingDown = region;
+                for (final net.minecraft.world.entity.Entity entity : this.level.getCurrentWorldData().getLocalEntitiesCopy()) {
+                    if (!(entity instanceof ServerPlayer) && !entity.isRemoved()) {
+                        ca.spottedleaf.moonrise.common.PlatformHooks.get().unloadEntity(entity);
+                    }
+                }
+            } catch (final Throwable thrown) {
+                LOGGER.error("Failed to unload entities in {}", getWorldName(), thrown);
+            } finally {
+                this.shuttingDown = null;
+            }
+        }
+
         // now we save level data and force pearl data save
 
         MinecraftServer.getServer().pearls.save(null);
