@@ -22,15 +22,18 @@
      public @Nullable String collideRuleTeamName; // Paper - Configurable player collision
  
      // Folia start - region threading
-@@ -191,7 +_,7 @@
+@@ -190,7 +_,10 @@
+ 
      private boolean countConnection(Connection conn, int limit) {
          synchronized (this.connectionsStateLock) {
-             int count = this.usersCountedAgainstLimit.size();
--            if (count >= limit) {
-+            if (count > limit) { // Canvas - fix Folia max player count breaking Vanilla
+-            int count = this.usersCountedAgainstLimit.size();
++            // Canvas start - fix Folia max player count breaking Vanilla
++            final boolean counted = this.usersCountedAgainstLimit.contains(conn);
++            final int count = this.usersCountedAgainstLimit.size() - (counted ? 1 : 0);
++            // Canvas end - fix Folia max player count breaking Vanilla
+             if (count >= limit) {
                  return false;
              }
-             this.usersCountedAgainstLimit.add(conn);
 @@ -257,7 +_,7 @@
                  !immediateRespawn,
                  doLimitedCrafting,
