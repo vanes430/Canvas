@@ -12,8 +12,8 @@ porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
 **Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
 decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
 
-Progress: **32 DONE + 6 SKIP = 38/50 fixes processed; 12 pending.** Builds 908-939 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 939.
+Progress: **33 DONE + 6 SKIP = 39/50 fixes processed; 12 pending.** Builds 908-940 all deployed +
+boot-verified (one fix per cycle). Current LIVE = 940.
 
 ## Done (14)
 
@@ -36,6 +36,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `a106962b` -> `d7a4063c` -> **936** -> DONE (partial) — tick-rate bounds + pearl region lookup — MIN_TR/MAX_TR (0.01/10000) + setTickRate IllegalStateException guard; pearl shutdown save looked up the region via entityPlayer.level() instead of thrownEnderpearl.level() (stasis-chamber pearls in other dimensions). RegionTickSubCommand bounds hunk skipped (command absent; ServerRegionTickManager is the tree's caller).
 - `6c44b2db` -> `c75d38dc` -> **937** -> DONE — axolotl off-region fluid-read guard (isTickThreadFor before getFluidIfLoaded in AxolotlAi).
 - `b6c3a681` -> `ae63b9c7` -> **938** -> DONE — Allay AI safety check MOVED: coarse getItemDepositPosition guard removed (eraseMemory fallthrough preserved), precise isTickThreadFor guard joined shouldDepositItemsAtLikedNoteblock's return condition.
+- `2e94f36d` -> `e6066355` -> **940** -> DONE — respawn-anchor stale-charge revalidation — the async charge-consume lambda mutated the captured blockState unconditionally; now re-reads getBlockState(pos) + instanceof RespawnAnchorBlock + charge>0 before setBlockAndUpdate.
 - `2621fedb` -> `7cda3d70` -> **939** -> DONE — end-gateway exit-search marking — async search wrote exitPortal directly (never marked changed -> position lost on restart); now routes through setExitPosition(tpLoc, exactTeleport).
 - `4a717828` -> `29bbfc33` -> **934** -> DONE — preRemove gets the correct `reason` param (was the stale `removalReason` field, assigned two lines below).
 - `a5f8c4c7` -> `7d8432c1` -> **935** -> DONE — book/drop rate-limit nanoTime trackers — lastTick-only updates kicked players editing a book twice without moving; nanotime windows replace them (old fields kept as upstream).
@@ -88,9 +89,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (13 — next up first, one per cycle)
+## Pending queue (12 — next up first, one per cycle)
 
-- `2e94f36d` -> respawn block may be stale when reducing the charge
 - `b519be89` -> jigsaw packet + unchecked sign event off-region
 - `82c2c551` -> a few issues with commands
 - `cffe27f8` -> /spreadplayers positions checked on the owning region
@@ -104,7 +104,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-34 processed (32 done, 6 skip commits). Queue resumes at `2e94f36d` (13 pending).
+Note: cycles 12-34 processed (32 done, 6 skip commits). Queue resumes at `b519be89` (12 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
