@@ -191,7 +191,13 @@ public record EnderPearls(Map<UUID, List<Pearl>> pearls) {
 
         public void spawn() {
             final CompoundTag data = serialized.getCompound("data").orElseThrow();
-            final ServerLevel level = MinecraftServer.getServer().getLevel(serialized.read("level", Level.RESOURCE_KEY_CODEC).orElseThrow());
+            final ServerLevel level = serialized.read("level", Level.RESOURCE_KEY_CODEC)
+                .map(MinecraftServer.getServer()::getLevel)
+                .orElse(null);
+
+            // the level can be null if the target world gets removed or something
+            // between runtimes or even during runtime, so we check to be sure it's nonnull
+
             if (level == null) {
                 GlobalConfiguration.LOGGER.error("Level ({}) did not exist, skipping pearl spawn", serialized.getString("level"));
                 return;
