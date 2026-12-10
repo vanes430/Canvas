@@ -46,6 +46,47 @@
  
      public boolean canSeePlayer(UUID uuid) {
          org.bukkit.entity.Entity entity = this.getServer().getPlayer(uuid);
+@@ -3356,6 +_,7 @@
+ 
+     @Override
+     public org.bukkit.entity.Entity releaseLeftShoulderEntity() {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.getHandle(), "Cannot release left shoulder entity async"); // Canvas - region threading
+         if (!getHandle().getShoulderEntityLeft().isEmpty()) {
+             Entity entity = getHandle().releaseLeftShoulderEntity();
+             if (entity != null) {
+@@ -3368,6 +_,7 @@
+ 
+     @Override
+     public org.bukkit.entity.Entity releaseRightShoulderEntity() {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.getHandle(), "Cannot release right shoulder entity async"); // Canvas - region threading
+         if (!getHandle().getShoulderEntityRight().isEmpty()) {
+             Entity entity = getHandle().releaseRightShoulderEntity();
+             if (entity != null) {
+@@ -3380,13 +_,23 @@
+ 
+     @Override
+     public org.bukkit.entity.Entity getShoulderEntityLeft() {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.getHandle(), "Cannot get left shoulder entity async"); // Canvas - region threading
+         if (!this.getHandle().getShoulderEntityLeft().isEmpty()) {
+             try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(this.getHandle().problemPath(), LOGGER)) {
+                 return net.minecraft.world.entity.EntityType.create(
+                     TagValueInput.create(scopedCollector.forChild(() -> ".shoulder"), this.getHandle().registryAccess(), this.getHandle().getShoulderEntityLeft()),
+                     this.getHandle().level(),
+                     EntitySpawnReason.LOAD
+-                ).map(Entity::getBukkitEntity).orElse(null);
++                // Canvas start - region threading
++                ).map((shoulderEntity) -> {
++                    // snap the location to the release location to prevent thread violations
++                    final ServerPlayer handle = CraftPlayer.this.getHandle();
++                    shoulderEntity.snapTo(handle.getX(), handle.getY() + 0.7F, handle.getZ());
++
++                    // now we can return the bukkit entity
++                    return shoulderEntity.getBukkitEntity();
++                }).orElse(null);
++                // Canvas end - region threading
+             }
+         }
+ 
 @@ -3395,7 +_,9 @@
  
      @Override
@@ -56,6 +97,31 @@
              Preconditions.checkArgument(((CraftEntity) entity).getHandle().getType().canSerialize(), "Cannot set entity of type %s as a shoulder entity", entity.getType().getKey());
          }
          this.getHandle().setShoulderEntityLeft(entity == null ? new CompoundTag() : ((CraftEntity) entity).save());
+@@ -3406,13 +_,23 @@
+ 
+     @Override
+     public org.bukkit.entity.Entity getShoulderEntityRight() {
++        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this.getHandle(), "Cannot get right shoulder entity async"); // Canvas - region threading
+         if (!this.getHandle().getShoulderEntityRight().isEmpty()) {
+             try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(this.getHandle().problemPath(), LOGGER)) {
+                 return net.minecraft.world.entity.EntityType.create(
+                     TagValueInput.create(scopedCollector.forChild(() -> ".shoulder"), this.getHandle().registryAccess(), this.getHandle().getShoulderEntityRight()),
+                     this.getHandle().level(),
+                     EntitySpawnReason.LOAD
+-                ).map(Entity::getBukkitEntity).orElse(null);
++                // Canvas start - region threading
++                ).map((shoulderEntity) -> {
++                    // snap the location to the release location to prevent thread violations
++                    final ServerPlayer handle = CraftPlayer.this.getHandle();
++                    shoulderEntity.snapTo(handle.getX(), handle.getY() + 0.7F, handle.getZ());
++
++                    // now we can return the bukkit entity
++                    return shoulderEntity.getBukkitEntity();
++                }).orElse(null);
++                // Canvas end - region threading
+             }
+         }
+ 
 @@ -3421,7 +_,9 @@
  
      @Override
