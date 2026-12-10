@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/entity/animal/axolotl/AxolotlAi.java
++++ b/net/minecraft/world/entity/animal/axolotl/AxolotlAi.java
+@@ -135,6 +_,9 @@
+         if (lookTarget.isPresent()) {
+             BlockPos pos = lookTarget.get().currentBlockPosition();
+             // Canvas start - region threading
++            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, pos)) {
++                return false;
++            }
+             net.minecraft.world.level.material.FluidState fluidIfLoaded = level.getFluidIfLoaded(pos);
+             if (fluidIfLoaded == null) {
+                 return false;
