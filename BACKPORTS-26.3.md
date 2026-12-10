@@ -88,12 +88,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (17 — next up first, one per cycle)
+## Pending queue (13 — next up first, one per cycle)
 
-- `a106962b` -> tick rate bound to Vanilla values + pearl saving fix
-- `6c44b2db` -> axolotls don't read off-region fluid states
-- `b6c3a681` -> Allay AI safety check
-- `2621fedb` -> end gateway marked changed once its exit search links it
 - `2e94f36d` -> respawn block may be stale when reducing the charge
 - `b519be89` -> jigsaw packet + unchecked sign event off-region
 - `82c2c551` -> a few issues with commands
@@ -108,7 +104,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `5d695174` -> Fix #346
 - `a0176e8e` -> Fix #349
 
-Note: cycles 12-34 processed (32 done, 6 skip commits). Queue resumes at `2e94f36d` (17 pending).
+Note: cycles 12-34 processed (32 done, 6 skip commits). Queue resumes at `2e94f36d` (13 pending).
 
 ## Optimizations (14 — separate user decision, NOT started)
 
