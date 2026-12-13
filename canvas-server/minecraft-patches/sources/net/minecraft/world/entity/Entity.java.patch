@@ -475,6 +475,14 @@
                              switch (type) {
                                  case END -> org.bukkit.PortalType.ENDER;
                                  case NETHER -> org.bukkit.PortalType.NETHER;
+@@ -5217,6 +_,7 @@
+ 
+     public void placePortalTicket(final BlockPos ticketPosition) {
+         if (this.level() instanceof ServerLevel serverLevel) {
++            if (!(this instanceof Player) && !this.moonrise$hasAnyPlayerPassengers() && serverLevel.moonrise$getNearbyPlayers().getPlayers(ticketPosition, ca.spottedleaf.moonrise.common.misc.NearbyPlayers.NearbyMapType.VIEW_DISTANCE) == null) return; // Canvas - optimize portal destinations
+             serverLevel.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(ticketPosition), 3);
+         }
+     }
 @@ -5256,7 +_,7 @@
  
      public boolean canTeleport(final Level from, final Level to) {
