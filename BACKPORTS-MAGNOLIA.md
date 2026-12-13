@@ -1,16 +1,16 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-04 complete (35 triaged: 31 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996], 3 skipped, 1 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-05 complete (47 triaged: 41 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006], 3 skipped, 3 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, and **Batch 04 — Connection Packet Batching, Ordering & Timeouts**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, and **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 35 |
-| Backported fixes & optimizations | 31 (builds 958–976, 978–979, 981–983, 987–991, 993, 996) |
+| Triaged | 47 |
+| Backported fixes & optimizations | 41 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006) |
 | Skipped (not applicable) | 3 (`f2f6965c`, `438c056c`, `7e1a1e69`) |
-| Deferred | 1 (`d8df6dc7`) |
+| Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
 
 ---
 
@@ -123,6 +123,34 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed
 | **996** | `9e870a08` | `251b720f` | `DONE` | Deduplicate logging and disconnectAsync once per burst of out-of-order/unmatched keepalive responses |
 
 > Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
+
+---
+
+## Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling
+
+### Backported (41 cumulative — 10 in Batch 05)
+
+| Build | Magnolia | Fork | Status | Summary |
+|---:|---|---|---|---|
+| **997** | `d65be929` | `d327cc8b` | `DONE` | Preserve velocity on relative async teleports in CraftEntity.teleportAsync (Folia#441) |
+| **998** | `e6941585` | `76ecc181` | `DONE` | Preserve entity rotation on /tp without explicit rotation in TeleportCommand |
+| **999** | `69960bb5` | `b1b8e3b6` | `DONE` | Read destination rotation on its region in TeleportUtils.teleport (Folia#547) |
+| **1000** | `d036ae2d` | `e49fd940` | `DONE` | Reset stored positions before placeSingleSync() in Entity.placeInAsync |
+| **1001** | `e6412098` | `0a0e3c73` | `DONE` | Clear finalMovementsThisTick in Entity.resetStoredPositions() (Folia#324) |
+| **1002** | `7b35a4bd` | `b607ffb0` | `DONE` (adapted) | Refuse Entity/CraftEntity.teleportAsync while entity is being placed (canvas$placing) |
+| **1003** | `f751737e` | `3784575d` | `DONE` (adapted) | Defer Entity.teleportAsync 1 tick when listener redirects same-region teleport out of region |
+| **1004** | `7caf3a48` | `fa283596` | `DONE` (adapted) | Defer CraftEntity.teleportAsync 1 tick when destination leaves current region |
+| **1005** | `fd58534a` | `174a14f5` | `DONE` (adapted) | Fire post-teleport/portal events on placed copy, guard removed/off-thread, carry origin state |
+| **1006** | `9b796f20` | `40ab894b` | `DONE` | Only place radius-3 PORTAL destination ticket for players, player passengers, or nearby viewers |
+
+> Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
+
+### Deferred (3 cumulative — 2 in Batch 05)
+
+| Magnolia | Status | Reason |
+|---|---|---|
+| `12ae80b6` | `DEFERRED` | Fix world unloads hanging on plugin teleports and losing players in transit — requires 26.2+ EntityRegionTransferState / PluginTeleportAsyncState subsystem absent in 26.1.2. |
+| `f4dee687` | `DEFERRED` | Keep entities moving into or out of a world safe through its unload — requires 26.2+ EntityRegionTransferState / PortalTransferState subsystem absent in 26.1.2. |
 
 ---
 
