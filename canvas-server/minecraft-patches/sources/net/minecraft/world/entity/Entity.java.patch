@@ -33,7 +33,16 @@
          }
      }
  
-@@ -903,7 +_,7 @@
+@@ -898,12 +_,16 @@
+             this.stopRiding();
+         }
+ 
++        if (!this.level().isClientSide() && this.isVehicle()) {
++            this.dropPassengersNotRiding(); // Canvas - region threading
++        }
++
+         if (this.boardingCooldown > 0) {
+             this.boardingCooldown--;
          }
  
          //if (this instanceof ServerPlayer) this.handlePortal(); // CraftBukkit - Moved up to postTick // Folia - region threading - ONLY allow in postTick()
@@ -178,6 +187,14 @@
                  if (this.level.paperConfig().collisions.onlyPlayersCollide && !(entity instanceof ServerPlayer || this instanceof ServerPlayer)) return; // Paper - Collision option for requiring a player participant
                  double xa = entity.getX() - this.getX();
                  double za = entity.getZ() - this.getZ();
+@@ -3315,6 +_,7 @@
+             } // Folia - region threading - suppress entire event logic during worldgen
+             if (this.isPassenger()) {
+                 this.stopRiding();
++                if (this.isPassenger()) return false; // Canvas - region threading
+             }
+ 
+             this.setPose(Pose.STANDING);
 @@ -3338,8 +_,14 @@
      }
  
@@ -475,6 +492,24 @@
                              switch (type) {
                                  case END -> org.bukkit.PortalType.ENDER;
                                  case NETHER -> org.bukkit.PortalType.NETHER;
+@@ -5021,6 +_,17 @@
+     }
+     // Folia end - region threading
+ 
++    private void dropPassengersNotRiding() {
++        for (final Entity passenger : this.passengers) {
++            if (passenger.getVehicle() != this) {
++                LOGGER.warn("Vehicle {} still listed passenger {} which rides {}, removing it", this, passenger, passenger.getVehicle());
++                this.passengers = this.passengers.stream().filter(p -> p != passenger).collect(ImmutableList.toImmutableList());
++            } else {
++                passenger.dropPassengersNotRiding();
++            }
++        }
++    }
++
+     public @Nullable Entity teleport(TeleportTransition transition) { // Paper - remove param final
+         // Folia start - region threading
+         if (true) {
 @@ -5217,6 +_,7 @@
  
      public void placePortalTicket(final BlockPos ticketPosition) {
