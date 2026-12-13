@@ -1,0 +1,24 @@
+--- a/net/minecraft/util/BlockUtil.java
++++ b/net/minecraft/util/BlockUtil.java
+@@ -138,12 +_,20 @@
+         public final BlockPos minCorner;
+         public final int axis1Size;
+         public final int axis2Size;
++        public BlockPos foundOrigin; // Anonymous - Fix folia nether portal ticket placement
+ 
+         public FoundRectangle(final BlockPos minCorner, final int axis1Size, final int axis2Size) {
+             this.minCorner = minCorner;
+             this.axis1Size = axis1Size;
+             this.axis2Size = axis2Size;
+-        }
++            this.foundOrigin = minCorner; // Anonymous - Fix folia nether portal ticket placement - prevent edge conditions(idk if someone would do this so just prevent it)
++        }
++        // Anonymous start - Fix folia nether portal ticket placement
++        public FoundRectangle withFoundOrigin(BlockPos origin) {
++            this.foundOrigin = origin;
++            return this;
++        }
++        // Anonymous end
+     }
+ 
+     public static class IntBounds {
