@@ -18,8 +18,8 @@
      }
  
      public static void setTickRate(final float newRate) {
-+        if (newRate > MAX_TR || newRate < MIN_TR) {
-+            throw new IllegalStateException("Tick rate must be between bounds (" + MIN_TR + "," + MAX_TR + ") non-inclusive, but found " + newRate);
++        if (!(newRate >= MIN_TR && newRate <= MAX_TR)) {
++            throw new IllegalStateException("Tick rate must be between bounds [" + MIN_TR + "," + MAX_TR + "] inclusive, but found " + newRate);
 +        }
          CURRENT_TICK_RATE = newRate;
          CURRENT_TIME_BETWEEN_TICKS = tickTimeNanosFromRate(newRate);

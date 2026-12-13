@@ -84,9 +84,9 @@
                  consumeAnchorCharge = () -> level.canvas$loadOrRunAtChunksAsync(pos, 1, ca.spottedleaf.concurrentutil.util.Priority.NORMAL, () -> {
 -                    level.setBlock(pos, blockState.setValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE, blockState.getValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE) - 1), net.minecraft.world.level.block.Block.UPDATE_ALL); // Paper - Fix SPIGOT-5989 (don't use charge until after respawn event)
 +                    final net.minecraft.world.level.block.state.BlockState respawnBlock = level.getBlockState(pos);
-+                    if (respawnBlock.getBlock() instanceof net.minecraft.world.level.block.RespawnAnchorBlock && blockState.getValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE) > 0) {
++                    if (respawnBlock.getBlock() instanceof net.minecraft.world.level.block.RespawnAnchorBlock && respawnBlock.getValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE) > 0) {
 +                        // respawn block still valid, update
-+                        level.setBlockAndUpdate(pos, blockState.setValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE, blockState.getValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE) - 1)); // Paper - Fix SPIGOT-5989 (don't use charge until after respawn event)
++                        level.setBlockAndUpdate(pos, respawnBlock.setValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE, respawnBlock.getValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE) - 1)); // Paper - Fix SPIGOT-5989 (don't use charge until after respawn event)
 +                    }
                  });
                  // Canvas end - region threading
