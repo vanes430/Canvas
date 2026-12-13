@@ -1,15 +1,15 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-02 complete (21 triaged)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-03 complete (28 triaged: 24 backported [builds 958-976, 978-979, 981-983], 3 skipped, 1 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes** and **Batch 03 — POI Access, Village Distance & Region World Data Reuse**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 21 |
-| Backported fixes & optimizations | 19 (builds 958–976) |
-| Skipped (not applicable) | 1 (`f2f6965c`) |
+| Triaged | 28 |
+| Backported fixes & optimizations | 24 (builds 958–976, 978–979, 981–983) |
+| Skipped (not applicable) | 3 (`f2f6965c`, `438c056c`, `7e1a1e69`) |
 | Deferred | 1 (`d8df6dc7`) |
 
 ---
@@ -71,6 +71,38 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed
 | Magnolia | Status | Reason |
 |---|---|---|
 | `d8df6dc7` | `DEFERRED` | Remember failed hopper transfers until either side changes — depends on `StackHolder`/`StackHolders` + `ItemStack` in-place mutation tracking from `14633a23` (Batch 11); without it, in-place `ItemStack.shrink`/`grow` mutations would leave `TrackedStackList.version` stale. |
+
+---
+
+## Batch 03 — POI Access, Village Distance & Region World Data Reuse
+
+> Note: The 4 upstream 26.3 items in Batch 03 (builds 977, 980, 984, 985) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations).
+
+### Backported (24 cumulative — 5 in Batch 03)
+
+| Build | Magnolia | Fork | Status | Summary |
+|---:|---|---|---|---|
+| **978** | `46547e9c` | `1aee7054` | `DONE` | Read PoiManager village distances under StampedLock read lock without world-wide monitor (stacks on 458a3a18) |
+| **979** | `3975b2f5` | `714e40c3` | `DONE` | Optimize PoiAccess.findNearestPoiRecords with BitSet + per-column PoiChunk cache (PoiManager.canvas$getPoiChunk) |
+| **981** | `ca01d374` | `7f3245c6` | `DONE` (adapted) | Reuse RegionizedWorldData in ActivationRange, ClientboundUpdateAttributesPacket, NaturalSpawner, and FlowingFluid |
+| **982** | `f6c8c120` | `e768388e` | `DONE` | Skip PoiCompetitorScan job-site competition while its POI chunk is unloaded |
+| **983** | `e20ed341` | `30d84379` | `DONE` | Skip PoiCompetitorScan POI type lookup when no nearby villager claims the job site |
+
+> Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
+
+### Skipped — not applicable to 26.1.2 (3 cumulative — 2 in Batch 03)
+
+| Magnolia | Policy | Reason |
+|---|---|---|
+| `438c056c` | Policy-a | `CanvasRegionizedWorldData` class does not exist in 26.1.2. |
+| `7e1a1e69` | Policy-a | `CanvasRegionizedWorldData` class does not exist in 26.1.2. |
+
+<details>
+<summary>Verification evidence for skipped items</summary>
+
+- `438c056c` / `7e1a1e69`: `CanvasRegionizedWorldData` does not exist in 26.1.2 — grep-verified across `canvas-server/src`, `paper-server/src`, and patches.
+
+</details>
 
 ---
 

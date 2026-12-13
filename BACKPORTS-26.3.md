@@ -8,7 +8,7 @@
 | Backported fixes | 42 (builds 908–948, 951) |
 | Skipped (not applicable) | 7 items (8 commits) |
 | Deferred | 1 (`fd6328d3`) |
-| Optimizations (separate queue) | 1 backported (build 949), 13 queued |
+| Optimizations (separate queue) | 5 backported (builds 949, 977, 980, 984, 985), 9 queued |
 
 ---
 
@@ -97,15 +97,19 @@
 
 ## Optimizations
 
-### Backported (1)
+### Backported (5)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
 | **949** | `846f94a9` | `c31e6e8c` | `DONE` | Only call `processTicketUpdates()` in `RegionizedTaskQueue.drainTasks()` when chunk or global-region chunk tasks actually ran |
+| **977** | `458a3a18` | `fab8b61b` | `DONE` | Skip PoiManager village distance monitor when hasVillageUpdates is false (#372) |
+| **980** | `7b701ef3` | `b46073d5` | `DONE` (adapted) | Reduce redundant RegionizedWorldData lookups and move getRandomLocalPlayer() onto RegionizedWorldData (CanvasRegionizedWorldData skipped) |
+| **984** | `24034fe6` | `9c1fb25d` | `DONE` | Hoist RegionizedServer.getCurrentTick() / worldData.regionData.getCurrentTick() in ActivationRange, Entity, and PistonMovingBlockEntity |
+| **985** | `c43bd4ac` | `e7c812a6` | `DONE` | Use TickThreadRunner.currentTickingWorldRegionizedData field lookup in TickThread.isTickThreadFor(Entity) |
 
-### Remaining queue (13)
+### Remaining queue (9)
 
-`958848ff` Batch connection packet writes · `7b701ef3` Reduce redundant world data lookups · `458a3a18` Non-blocking village distance · `6c907c03` Only copy tracked entity viewers · `24034fe6` Reduce `getCurrentTick` calls · `0b3d2978` Minecraft2Bukkit conversion caching · `1d772418` OAL object reuse · `0bfe3590` Flush calls consolidation · `b679d034` Cheaper nearest-player spawning · `0d51fb8c` Collision thread checks · `c43bd4ac` Field-lookup entity tick checks · `4f19441f` Root-locale TPS numbers · `070f3a9b` Join player-list packets.
+`958848ff` Batch connection packet writes · `6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `1d772418` OAL object reuse · `0bfe3590` Flush calls consolidation · `b679d034` Cheaper nearest-player spawning · `0d51fb8c` Collision thread checks · `4f19441f` Root-locale TPS numbers · `070f3a9b` Join player-list packets.
 
 <details>
 <summary>Upstream, chore, and structural commits in range (not fixes)</summary>
