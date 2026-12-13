@@ -1,13 +1,5 @@
 --- a/io/papermc/paper/threadedregions/TickRegions.java
 +++ b/io/papermc/paper/threadedregions/TickRegions.java
-@@ -9,6 +_,7 @@
- import io.papermc.paper.configuration.GlobalConfiguration;
- import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
- import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
-+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
- import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
- import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
- import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 @@ -34,7 +_,7 @@
      }
  
@@ -17,11 +9,10 @@
      private static TickRegionScheduler scheduler;
  
      public static TickRegionScheduler getScheduler() {
-@@ -277,16 +_,31 @@
-             final RegionizedWorldData worldData = this.world.getCurrentWorldData();
+@@ -278,15 +_,25 @@
              boolean hasPacketsNew = false;
  
--            for (final ServerPlayer player : worldData.getLocalPlayers()) {
+             for (final ServerPlayer player : worldData.getLocalPlayers()) {
 -                final PacketProcessor packetProcessor = player.getBukkitEntity().packetProcessor;
 -                if (!packetProcessor.hasPackets()) {
 -                    continue;
@@ -31,8 +22,6 @@
 -                }
 -                if (packetProcessor.executeSinglePacket()) {
 -                    hasPacketsNew |= packetProcessor.hasPackets();
-+            final ObjectArrayList<ServerPlayer> suspended = new ObjectArrayList<>(worldData.getLocalPlayers());
-+            for (final ServerPlayer player : suspended) {
 +                player.connection.suspendFlushing();
 +            }
 +
@@ -50,11 +39,7 @@
 +                    }
 +                }
 +            } finally {
-+                for (final ServerPlayer player : suspended) {
-+                    if (!TickThread.isTickThreadFor(player)) {
-+                        // moved out of region
-+                        continue;
-+                    }
++                for (final ServerPlayer player : worldData.getLocalPlayers()) {
 +                    player.connection.resumeFlushing();
                  }
              }
