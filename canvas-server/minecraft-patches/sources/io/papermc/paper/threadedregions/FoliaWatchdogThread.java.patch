@@ -1,5 +1,17 @@
 --- a/io/papermc/paper/threadedregions/FoliaWatchdogThread.java
 +++ b/io/papermc/paper/threadedregions/FoliaWatchdogThread.java
+@@ -3,10 +_,8 @@
+ import com.mojang.logging.LogUtils;
+ import io.papermc.paper.threadedregions.TickRegionScheduler.RegionScheduleHandle;
+ import net.minecraft.server.MinecraftServer;
+-import org.bukkit.Bukkit;
+ import org.slf4j.Logger;
+-import org.spigotmc.WatchdogThread;
+-import java.lang.management.ManagementFactory;
++import java.lang.management.ThreadInfo;
+ import java.util.ArrayList;
+ import java.util.LinkedHashSet;
+ import java.util.List;
 @@ -49,7 +_,11 @@
                  Thread.sleep(1000L);
              } catch (final InterruptedException ex) {}
@@ -13,3 +25,18 @@
                  continue;
              }
  
+@@ -82,10 +_,10 @@
+                     LOGGER.error("Global region has not responded in " + totalElapsedS + "s:");
+                 }
+ 
+-                WatchdogThread.dumpThread(
+-                    ManagementFactory.getThreadMXBean().getThreadInfo(tick.thread.threadId(), Integer.MAX_VALUE),
+-                    Bukkit.getServer().getLogger()
+-                );
++                final ThreadInfo threadInfo = io.canvasmc.canvas.util.ThreadDumps.info(tick.thread.threadId()); // Canvas - name the locks and plugins a stuck region waits on
++                if (threadInfo != null) {
++                    io.canvasmc.canvas.util.ThreadDumps.dumpWithOwners(threadInfo, LOGGER::error);
++                }
+             }
+         }
+     }
