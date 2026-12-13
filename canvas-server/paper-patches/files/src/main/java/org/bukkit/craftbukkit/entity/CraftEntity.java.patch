@@ -22,10 +22,20 @@
                  cause == null ? TeleportCause.UNKNOWN : cause,
                  Entity.TELEPORT_FLAG_LOAD_CHUNK | Entity.TELEPORT_FLAG_TELEPORT_PASSENGERS, // preserve behavior with old API: dismount the entity so it can teleport
                  (Entity entityTp) -> {
-@@ -1148,6 +_,13 @@
+@@ -1147,7 +_,22 @@
+                 ret.complete(Boolean.FALSE);
              }
          };
-         if (org.bukkit.Bukkit.isOwnedByCurrentRegion(this)) {
+-        if (org.bukkit.Bukkit.isOwnedByCurrentRegion(this)) {
++        // Canvas start - region threading
++        // leaving the region swaps the world or removes the entity at once, while the caller may still be using it
++        final boolean synchronous = org.bukkit.Bukkit.isOwnedByCurrentRegion(this)
++            && ((CraftWorld) locationClone.getWorld()).getHandle() == this.getHandle().level()
++            && org.bukkit.Bukkit.isOwnedByCurrentRegion(locationClone, 8)
++            && ((CraftWorld) locationClone.getWorld()).getHandle().areChunksLoadedForMove(
++                this.getHandle().getBoundingBoxAt(locationClone.getX(), locationClone.getY(), locationClone.getZ()));
++        // Canvas end - region threading
++        if (synchronous) { // Canvas - region threading
 +            // Canvas start - region threading
 +            // refused before the state is touched, as it belongs to the teleport still placing the entity
 +            if (this.getHandle().canvas$placing) {
