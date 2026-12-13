@@ -1,5 +1,14 @@
 --- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
+@@ -1371,7 +_,7 @@
+ 
+     @Override
+     public void unloadWorldAsync(@NotNull final String name, final boolean save, final @NotNull Consumer<io.canvasmc.canvas.WorldUnloadResult> callback) {
+-        unloadWorldAsync(Preconditions.checkNotNull(this.worlds.get(name), "Unknown world with name " + name), save, callback);
++        unloadWorldAsync(Preconditions.checkNotNull(this.getWorld(name), "Unknown world with name " + name), save, callback);
+     }
+ 
+     @Override
 @@ -1440,6 +_,8 @@
                      waiter:
                      for (;;) {
