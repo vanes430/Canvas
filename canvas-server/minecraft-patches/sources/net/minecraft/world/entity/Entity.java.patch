@@ -297,6 +297,64 @@
          try {
              // we silence the catch to replicate what it is in Folia
              canvas$ensureCanTeleportAsync(destination, pos, teleportFlags);
+@@ -4485,7 +_,7 @@
+         // fire teleport events
+         Vec3 currPos = this.position();
+         ServerLevel originWorld = (ServerLevel) this.level();
+-        final boolean isSameRegion = destination == this.level()
++        boolean isSameRegion = destination == this.level()
+             && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(destination, ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(pos), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(pos), 8)
+             && (((teleportFlags & TELEPORT_FLAG_LOAD_CHUNK) == 0L) || destination.areChunksLoadedForMove(this.getBoundingBoxAt(pos.x, pos.y, pos.z)));
+         final io.canvasmc.canvas.event.EntityTeleportAsyncEvent.TeleportType teleportType =
+@@ -4516,8 +_,48 @@
+             yaw = resultLocation.getYaw();
+             pitch = resultLocation.getPitch();
+ 
++            final boolean wasSameRegion = isSameRegion;
++            // recheck same region after events are called, position might be changed
++            isSameRegion = destination == this.level()
++                && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(destination, ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkX(pos), ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkZ(pos), 8)
++                && (((teleportFlags & TELEPORT_FLAG_LOAD_CHUNK) == 0L) || destination.areChunksLoadedForMove(this.getBoundingBoxAt(pos.x, pos.y, pos.z)));
++
+             // if plugin did something funky, kill
+             canvas$ensureCanTeleportAsync(destination, pos, teleportFlags);
++
++            if (wasSameRegion && !isSameRegion) {
++                // sent out of the region, it would swap the world or remove the entity under the caller
++                final ServerLevel finalDestination = destination;
++                final Vec3 finalPos = pos;
++                final Float finalYaw = yaw;
++                final Float finalPitch = pitch;
++                final boolean scheduled = this.getBukkitEntity().taskScheduler.schedule(
++                    (final Entity newEntity) -> {
++                        try {
++                            final boolean success = newEntity.teleportAsync(
++                                finalDestination, finalPos, finalYaw, finalPitch, velocity,
++                                cause, teleportFlags, teleportComplete
++                            );
++                            if (!success && teleportComplete != null) {
++                                teleportComplete.accept(null);
++                            }
++                        } catch (final IllegalStateException thrown) {
++                            // thrown here it would fail the region tick
++                            LOGGER.error("Failed to teleport an entity sent out of its region", thrown);
++                            if (teleportComplete != null) {
++                                teleportComplete.accept(null);
++                            }
++                        }
++                    },
++                    (final Entity retired) -> {
++                        if (teleportComplete != null) {
++                            teleportComplete.accept(null);
++                        }
++                    },
++                    1L
++                );
++                return scheduled;
++            }
+         }
+     // Canvas end - region threading
+ 
 @@ -4629,7 +_,7 @@
      public boolean endPortalLogicAsync(BlockPos portalPos) {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot portal entity async");
