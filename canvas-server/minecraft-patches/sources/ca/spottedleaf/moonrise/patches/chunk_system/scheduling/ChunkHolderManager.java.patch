@@ -1,5 +1,19 @@
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
+@@ -358,9 +_,11 @@
+         // will multiply. to avoid this, we can simply iterate through all owned sections
+         final int regionShift = this.world.moonrise$getRegionChunkShift();
+         final int width = 1 << regionShift;
+-        if (io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegion() != null) {
++        final io.papermc.paper.threadedregions.ThreadedRegionizer.ThreadedRegion<io.papermc.paper.threadedregions.TickRegions.TickRegionData, io.papermc.paper.threadedregions.TickRegions.TickRegionSectionData>
++            currentRegion = io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegion();
++        if (currentRegion != null) {
+             // the region will be null here on server startup, which issues a save
+-            for (final LongIterator iterator = io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegion().getOwnedSectionsUnsynchronised(); iterator.hasNext(); ) {
++            for (final LongIterator iterator = currentRegion.getOwnedSectionsUnsynchronised(); iterator.hasNext(); ) {
+                 final long sectionKey = iterator.nextLong();
+                 final int offsetX = CoordinateUtils.getChunkX(sectionKey) << regionShift;
+                 final int offsetZ = CoordinateUtils.getChunkZ(sectionKey) << regionShift;
 @@ -946,14 +_,18 @@
  
              final int lowerChunkX = CoordinateUtils.getChunkX(sectionKey) << sectionShift;

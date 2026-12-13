@@ -132,6 +132,25 @@
              // CraftBukkit start - SPIGOT-5561: Also remove from pending map
              if (!this.pendingBlockEntities.isEmpty()) {
                  this.pendingBlockEntities.remove(pos);
+@@ -654,13 +_,16 @@
+ 
+                 org.bukkit.World world = this.level.getWorld();
+                 if (world != null) {
+-                    this.level.getCurrentWorldData().populating = true; // Folia - region threading
++                    // Folia & Canvas start - region threading
++                    final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.level.getCurrentWorldData();
++                    worldData.populating = true;
++                    // Folia & Canvas end - region threading
+                     try {
+                         for (org.bukkit.generator.BlockPopulator populator : world.getPopulators()) {
+                             populator.populate(world, random, bukkitChunk);
+                         }
+                     } finally {
+-                        this.level.getCurrentWorldData().populating = false; // Folia - region threading
++                        worldData.populating = false; // Folia & Canvas - region threading
+                     }
+                 }
+                 server.getPluginManager().callEvent(new org.bukkit.event.world.ChunkPopulateEvent(bukkitChunk));
 @@ -755,18 +_,45 @@
      }
  

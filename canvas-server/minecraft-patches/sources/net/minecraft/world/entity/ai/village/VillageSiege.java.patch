@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/ai/village/VillageSiege.java
++++ b/net/minecraft/world/entity/ai/village/VillageSiege.java
+@@ -73,7 +_,7 @@
+         final io.papermc.paper.threadedregions.RegionizedWorldData worldData = level.getCurrentWorldData(); // Folia - region threading
+         RandomSource random = level.getRandom();
+ 
+-        for (Player player : level.getLocalPlayers()) { // Folia - region threading
++        for (Player player : worldData.getLocalPlayers()) { // Folia & Canvas - region threading
+             if (!player.isSpectator()) {
+                 BlockPos center = player.blockPosition();
+                 if (level.isVillage(center) && !level.getBiome(center).is(BiomeTags.WITHOUT_ZOMBIE_SIEGES)) {

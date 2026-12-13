@@ -18,6 +18,20 @@
  
          ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel)this).moonrise$getEntityLookup().getHardCollidingEntities(entity, box, ret, predicate);
  
+@@ -1011,8 +_,11 @@
+     @Nullable
+     public final BlockState getBlockStateIfLoaded(BlockPos pos) {
+         // CraftBukkit start - tree generation
+-        if (this.getCurrentWorldData().captureTreeGeneration) { // Folia - region threading
+-            CraftBlockState previous = this.getCurrentWorldData().capturedBlockStates.get(pos); // Folia - region threading
++        // Folia & Canvas start - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++        if (worldData.captureTreeGeneration) {
++            CraftBlockState previous = worldData.capturedBlockStates.get(pos);
++        // Folia & Canvas end - region threading
+             if (previous != null) {
+                 return previous.getHandle();
+             }
 @@ -1397,7 +_,7 @@
          } else {
              // chunks are not loaded, schedule load and callback
@@ -27,6 +41,20 @@
              );
          }
      }
+@@ -1407,8 +_,11 @@
+     @Override
+     public BlockState getBlockState(final BlockPos pos) {
+         // CraftBukkit start - tree generation
+-        if (this.getCurrentWorldData().captureTreeGeneration) { // Folia - region threading
+-            CraftBlockState previous = this.getCurrentWorldData().capturedBlockStates.get(pos); // Paper // Folia - region threading
++        // Folia & Canvas start - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++        if (worldData.captureTreeGeneration) {
++            CraftBlockState previous = worldData.capturedBlockStates.get(pos); // Paper
++        // Folia & Canvas end - region threading
+             if (previous != null) {
+                 return previous.getHandle();
+             }
 @@ -1591,32 +_,58 @@
          // Paper - Fix MC-117075 use removeAll - remove iterator in favour of indexed for loop, ensuring compile error if something uses iter incorrectly
          boolean tickBlockEntities = regionizedWorldData.regionData.tickHandle.getTickManager().doesRunGameElements(); // Canvas - region threading
@@ -102,6 +130,32 @@
          } catch (Throwable t) {
              // Paper start - Prevent block entity and entity crashes
              final String msg = String.format("Entity threw exception at %s:%s,%s,%s", io.papermc.paper.util.MCUtil.getLevelName(entity.level()), entity.getX(), entity.getY(), entity.getZ());
+@@ -1784,7 +_,10 @@
+         // Folia end - region threading
+         // Paper start - Perf: Optimize capturedTileEntities lookup
+         net.minecraft.world.level.block.entity.BlockEntity blockEntity;
+-        if (!this.getCurrentWorldData().capturedTileEntities.isEmpty() && (blockEntity = this.getCurrentWorldData().capturedTileEntities.get(pos)) != null) { // Folia - region threading
++        // Folia & Canvas start - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++        if (!worldData.capturedTileEntities.isEmpty() && (blockEntity = worldData.capturedTileEntities.get(pos)) != null) {
++        // Folia & Canvas end - region threading
+             return blockEntity;
+         }
+         // Paper end - Perf: Optimize capturedTileEntities lookup
+@@ -1801,8 +_,11 @@
+         BlockPos pos = blockEntity.getBlockPos();
+         if (this.isInValidBounds(pos)) {
+             // CraftBukkit start
+-            if (this.getCurrentWorldData().captureBlockStates) { // Folia - region threading
+-                this.getCurrentWorldData().capturedTileEntities.put(pos.immutable(), blockEntity); // Folia - region threading
++            // Folia & Canvas start - region threading
++            final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++            if (worldData.captureBlockStates) {
++                worldData.capturedTileEntities.put(pos.immutable(), blockEntity);
++            // Folia & Canvas end - region threading
+                 return;
+             }
+             // CraftBukkit end
 @@ -2010,6 +_,35 @@
      public List<Entity> getPushableEntities(final Entity pusher, final AABB boundingBox) {
          return this.getEntities(pusher, boundingBox, EntitySelector.pushableBy(pusher));

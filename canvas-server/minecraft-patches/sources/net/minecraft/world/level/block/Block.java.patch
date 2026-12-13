@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/level/block/Block.java
++++ b/net/minecraft/world/level/block/Block.java
+@@ -489,8 +_,11 @@
+             ItemEntity entity = entityFactory.get();
+             entity.setDefaultPickUpDelay();
+             // CraftBukkit start
+-            if (level.getCurrentWorldData().captureDrops != null) { // Folia - region threading
+-                level.getCurrentWorldData().captureDrops.add(entity); // Folia - region threading
++            // Folia & Canvas start - region threading
++            final io.papermc.paper.threadedregions.RegionizedWorldData worldData = level.getCurrentWorldData();
++            if (worldData.captureDrops != null) {
++                worldData.captureDrops.add(entity);
++            // Folia & Canvas end - region threading
+             } else {
+                 level.addFreshEntity(entity);
+             }

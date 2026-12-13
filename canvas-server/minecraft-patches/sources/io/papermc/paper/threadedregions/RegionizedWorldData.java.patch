@@ -1,5 +1,13 @@
 --- a/io/papermc/paper/threadedregions/RegionizedWorldData.java
 +++ b/io/papermc/paper/threadedregions/RegionizedWorldData.java
+@@ -9,6 +_,7 @@
+ import com.mojang.logging.LogUtils;
+ import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
+ import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
++import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+ import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+ import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+ import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 @@ -120,7 +_,13 @@
              }
              for (final TickingBlockEntity tileEntityWrapped : from.blockEntityTickers) {
@@ -140,3 +148,19 @@
  
              try {
                  conn.tick();
+@@ -551,6 +_,15 @@
+ 
+     public List<ServerPlayer> getLocalPlayers() {
+         return this.localPlayers;
++    }
++
++    public ServerPlayer getRandomLocalPlayer() {
++        final List<ServerPlayer> list = new ObjectArrayList<>(this.getLocalPlayers());
++        list.removeIf((ServerPlayer player) -> {
++            return !player.isAlive();
++        });
++
++        return list.isEmpty() ? null : list.get(this.simpleUnsafeLocalRandom.nextInt(list.size()));
+     }
+ 
+     public void addLoadedEntity(final Entity entity) {

@@ -1,0 +1,36 @@
+--- a/net/minecraft/world/level/block/RedstoneTorchBlock.java
++++ b/net/minecraft/world/level/block/RedstoneTorchBlock.java
+@@ -74,10 +_,13 @@
+     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+         boolean neighborSignal = this.hasNeighborSignal(level, pos, state);
+         // Paper start - Faster redstone torch rapid clock removal
+-        java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = level.getCurrentWorldData().redstoneUpdateInfos; // Folia - region threading
++        // Folia & Canvas start - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = level.getCurrentWorldData();
++        java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = worldData.redstoneUpdateInfos;
++        // Folia & Canvas end - region threading
+         if (toggles != null) {
+             RedstoneTorchBlock.Toggle curr;
+-            while ((curr = toggles.peek()) != null && level.getRedstoneGameTime() - curr.when > 60L) { // Folia - region threading
++            while ((curr = toggles.peek()) != null && worldData.getRedstoneGameTime() - curr.when > 60L) { // Folia & Canvas - region threading
+                 toggles.poll();
+             }
+         }
+@@ -142,13 +_,14 @@
+ 
+     private static boolean isToggledTooFrequently(final Level level, final BlockPos pos, final boolean add) {
+         // Paper start - Faster redstone torch rapid clock removal
+-        java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = level.getCurrentWorldData().redstoneUpdateInfos; // Folia - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = level.getCurrentWorldData(); // Folia & Canvas - region threading
++        java.util.ArrayDeque<RedstoneTorchBlock.Toggle> toggles = worldData.redstoneUpdateInfos; // Folia & Canvas - region threading
+         if (toggles == null) {
+-            toggles = level.getCurrentWorldData().redstoneUpdateInfos = new java.util.ArrayDeque<>(); // Folia - region threading
++            toggles = worldData.redstoneUpdateInfos = new java.util.ArrayDeque<>(); // Folia & Canvas - region threading
+         }
+         // Paper end - Faster redstone torch rapid clock removal
+         if (add) {
+-            toggles.add(new RedstoneTorchBlock.Toggle(pos.immutable(), level.getRedstoneGameTime())); // Folia - region threading
++            toggles.add(new RedstoneTorchBlock.Toggle(pos.immutable(), worldData.getRedstoneGameTime())); // Folia & Canvas - region threading
+         }
+ 
+         int count = 0;

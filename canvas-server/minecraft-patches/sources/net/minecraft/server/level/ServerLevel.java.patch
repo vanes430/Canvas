@@ -199,11 +199,12 @@
          // CraftBukkit start
          // If we stop due to everyone sleeping we should reset the weather duration to some other random value.
          // Not that everyone ever manages to get the whole server to sleep at the same time....
-@@ -1645,6 +_,27 @@
+@@ -1644,18 +_,31 @@
+         return result;
      }
  
-     // Folia start - region threading
-+    // Canvas start - region threading
+-    // Folia start - region threading
++    // Folia & Canvas start - region threading
 +    public List<ServerPlayer> getLocalPlayers(final Predicate<? super ServerPlayer> selector) {
 +        return this.getLocalPlayers(selector, Integer.MAX_VALUE);
 +    }
@@ -223,10 +224,36 @@
 +
 +        return result;
 +    }
-+    // Canvas end - region threading
      @Nullable
      public ServerPlayer getRandomLocalPlayer() {
-         List<ServerPlayer> list = this.getLocalPlayers();
+-        List<ServerPlayer> list = this.getLocalPlayers();
+-        list = new java.util.ArrayList<>(list);
+-        list.removeIf((ServerPlayer player) -> {
+-            return !player.isAlive();
+-        });
+-
+-        return list.isEmpty() ? null : (ServerPlayer) list.get(this.random.nextInt(list.size()));
++        return this.getCurrentWorldData().getRandomLocalPlayer();
+     }
+-    // Folia end - region threading
++    // Folia & Canvas end - region threading
+ 
+     public @Nullable ServerPlayer getRandomPlayer() {
+         List<ServerPlayer> players = this.getPlayers(LivingEntity::isAlive);
+@@ -1737,8 +_,11 @@
+         } else {
+             if (entity instanceof net.minecraft.world.entity.item.ItemEntity item && item.getItem().isEmpty()) return false; // Paper - Prevent empty items from being added
+             // Paper start - capture all item additions to the world
+-            if (this.getCurrentWorldData().captureDrops != null && entity instanceof net.minecraft.world.entity.item.ItemEntity item) { // Folia - region threading
+-                this.getCurrentWorldData().captureDrops.add(item); // Folia - region threading
++            // Folia & Canvas start - region threading
++            final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++            if (worldData.captureDrops != null && entity instanceof net.minecraft.world.entity.item.ItemEntity item) {
++                worldData.captureDrops.add(item);
++            // Folia & Canvas end - region threading
+                 return true;
+             }
+             // Paper end - capture all item additions to the world
 @@ -1769,7 +_,7 @@
  
      public void unload(final LevelChunk levelChunk) {
@@ -245,6 +272,42 @@
              if (player.level() == this && player.getId() != id) {
                  double xd = blockPos.getX() - player.getX();
                  double yd = blockPos.getY() - player.getY();
+@@ -1992,18 +_,30 @@
+     @Override
+     public void updateNeighborsAt(final BlockPos pos, final Block sourceBlock) {
+         // CraftBukkit start
+-        if (this.getCurrentWorldData().populating) { // Folia - region threading
++        // Folia & Canvas start - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++        if (worldData.populating) {
++        // Folia & Canvas end - region threading
+             return;
+         }
+         // CraftBukkit end
+-        if (this.getCurrentWorldData().captureBlockStates) { return; } // Paper - Cancel all physics during placement // Folia - region threading
+-        this.updateNeighborsAt(pos, sourceBlock, ExperimentalRedstoneUtils.initialOrientation(this, null, null));
++        // Folia & Canvas start - region threading
++        if (worldData.captureBlockStates) { return; } // Paper - Cancel all physics during placement
++        this.updateNeighborsAt(pos, sourceBlock, ExperimentalRedstoneUtils.initialOrientation(this, null, null), worldData);
++        // Folia & Canvas end - region threading
+     }
+ 
+     @Override
+     public void updateNeighborsAt(final BlockPos pos, final Block sourceBlock, final @Nullable Orientation orientation) {
+-        if (this.getCurrentWorldData().captureBlockStates) { return; } // Paper - Cancel all physics during placement // Folia - region threading
+-        this.getCurrentWorldData().neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, null, orientation); // Folia - region threading
++        // Folia & Canvas start - region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = this.getCurrentWorldData();
++        if (worldData.captureBlockStates) { return; } // Paper - Cancel all physics during placement
++        updateNeighborsAt(pos, sourceBlock, orientation, worldData);
++    }
++
++    public void updateNeighborsAt(final BlockPos pos, final Block sourceBlock, final @Nullable Orientation orientation, final io.papermc.paper.threadedregions.RegionizedWorldData worldData) {
++        worldData.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, null, orientation);
++        // Folia & Canvas end - region threading
+     }
+ 
+     @Override
 @@ -2647,6 +_,7 @@
  
          for (TickingBlockEntity ticker : (Iterable<? extends net.minecraft.world.level.block.entity.TickingBlockEntity>)null) { // Folia - region threading
@@ -253,6 +316,27 @@
              csvOutput.writeRow(blockPos.getX(), blockPos.getY(), blockPos.getZ(), ticker.getType());
          }
      }
+@@ -2973,7 +_,10 @@
+         @Override
+         public void onTrackingStart(final Entity entity) {
+             org.spigotmc.AsyncCatcher.catchOp("entity register"); // Spigot
+-            ServerLevel.this.getCurrentWorldData().addLoadedEntity(entity); // Folia - region threading
++            // Folia & Canvas start - region threading
++            final io.papermc.paper.threadedregions.RegionizedWorldData worldData = ServerLevel.this.getCurrentWorldData();
++            worldData.addLoadedEntity(entity);
++            // Folia & Canvas end - region threading
+             // ServerLevel.this.getChunkSource().addEntity(entity); // Paper - ignore and warn about illegal addEntity calls instead of crashing server; moved down below valid=true
+             if (entity instanceof ServerPlayer player) {
+                 ServerLevel.this.players.add(player);
+@@ -2996,7 +_,7 @@
+                     );
+                 }
+ 
+-                ServerLevel.this.getCurrentWorldData().addNavigatingMob(mob); // Folia - region threading
++                worldData.addNavigatingMob(mob); // Folia & Canvas - region threading
+             }
+ 
+             if (entity instanceof EnderDragon dragon) {
 @@ -3047,11 +_,23 @@
              if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
                  // Paper start - Fix merchant inventory not closing on entity removal
