@@ -269,7 +269,7 @@
                              );
                              return;
                          }
-@@ -4763,7 +_,7 @@
+@@ -4763,17 +_,17 @@
                          portalInfoCompletable.complete(
                              net.minecraft.world.level.block.NetherPortalBlock.createDimensionTransition(
                                  destination, portal, originalPortalDirection, relativePos,
@@ -278,6 +278,18 @@
                              )
                          );
                      }
+                 );
+ 
+                 // kick off search for existing portal or creation
+-                destination.moonrise$loadChunksAsync(
++                destination.portalSearchChunkLoadCoordinator.loadChunksAsync( // Canvas - coalesce portal search area loads (backport Lophine 0027)
+                     // add 32 so that the final search for a portal frame doesn't load any chunks
+                     targetPos, portalSearchRadius + 32,
+-                    net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY,
++                    // ChunkStatus.EMPTY is supplied by the coordinator
+                     ca.spottedleaf.concurrentutil.util.Priority.HIGH,
+                     (chunks) -> {
+                         BlockUtil.FoundRectangle portal =
 @@ -4875,6 +_,10 @@
          if (to != null && to.canvas$unloadTicket.isPresent()) {
              throw new TeleportValidationException("Destination world is marked for unload");
