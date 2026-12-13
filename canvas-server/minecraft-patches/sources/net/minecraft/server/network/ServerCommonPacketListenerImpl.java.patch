@@ -50,3 +50,12 @@
          // CraftBukkit start
          if (packet == null) {
              return;
+@@ -354,7 +_,7 @@
+             !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(connection.getPlayer());
+         if (!flush) sentNonFlushPacketCount++;
+         try {
+-            this.connection.send(packet, listener, flush);
++            this.connection.send(packet, listener, flush, !flush); // Canvas - defer queue processing while flushing is suspended, resumeFlushing flushes the queue
+         // Canvas end - optimize flush calls with region threading
+         } catch (Throwable t) {
+             CrashReport report = CrashReport.forThrowable(t, "Sending packet");
