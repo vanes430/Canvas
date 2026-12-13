@@ -13,3 +13,50 @@
      public List<Entity> getAllEntities() {
          final int len = this.entities.size();
          if (len == 0) {
+@@ -398,6 +_,16 @@
+         }
+     }
+ 
++    // Canvas start - optimize hoppers
++    public boolean canvas$noneOfClass(final Class<? extends Entity> clazz, final AABB box) {
++        EntityCollectionBySection collection = this.entitiesByClass.get(clazz);
++        if (collection == null) {
++            this.entitiesByClass.put(clazz, collection = this.initClass(clazz));
++        }
++        return collection.canvas$noneIn(box);
++    }
++    // Canvas end - optimize hoppers
++
+     private static final class BasicEntityList<E extends Entity> {
+ 
+         private static final Entity[] EMPTY = new Entity[0];
+@@ -516,6 +_,29 @@
+                 this.entitiesBySection[sectionIndex] = null;
+             }
+         }
++
++        // Canvas start - optimize hoppers
++        public boolean canvas$noneIn(final AABB box) {
++            if (this.count == 0) {
++                return true;
++            }
++
++            final int minSection = this.slices.minSection;
++            final int maxSection = this.slices.maxSection;
++            final int min = Mth.clamp(Mth.floor(box.minY - 4.0) >> 4, minSection, maxSection);
++            final int max = Mth.clamp(Mth.floor(box.maxY + 0.0) >> 4, minSection, maxSection);
++
++            for (int section = min; section <= max; ++section) {
++                final BasicEntityList<Entity> list = this.entitiesBySection[section - minSection];
++
++                if (list != null && !list.isEmpty()) {
++                    return false;
++                }
++            }
++
++            return true;
++        }
++        // Canvas end - optimize hoppers
+ 
+         public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate) {
+             if (this.count == 0) {
