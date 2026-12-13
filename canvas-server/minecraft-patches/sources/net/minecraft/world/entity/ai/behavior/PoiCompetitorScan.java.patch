@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/entity/ai/behavior/PoiCompetitorScan.java
++++ b/net/minecraft/world/entity/ai/behavior/PoiCompetitorScan.java
+@@ -24,6 +_,7 @@
+                             return true;
+                         }
+                         // Folia end - region threading
++                        if (level.moonrise$getChunkTaskScheduler().chunkHolderManager.getPoiChunkIfLoaded(pos.pos().getX() >> 4, pos.pos().getZ() >> 4, true) == null) return true; // Canvas - region threading
+                         level.getPoiManager()
+                             .getType(pos.pos())
+                             .ifPresent(
