@@ -126,12 +126,19 @@ detail in each fork commit message).
 
 - `fd6328d3` -> **DEFER** (structural rework, 2337 lines) — map-holder-tracking rework (Folia#540 + Paper #14499/#14500 ports) whose own description states the prerequisite: "Canvas unloads them before its global map autosave, **which replaced Folia's**" — 26.1.2 has NO Canvas global map autosave (grep-verified) and the rework spans ActivationRange/RegionizedServer/MinecraftServer/ServerLevel/ServerEntityGetter/NbtPredicate on a diverged baseline. Faithful port = reimplementation of a 2.3k-line rework — disproportionate risk per the one-fix-per-cycle rule. **Revisit after a 26.2 rebase.**
 
-## Optimizations not backported (14)
+## Optimizations
 
-These optimization commits from the same range were not part of the fix
-campaign and have not been backported:
+One optimization from this range has been backported so far, in build 949:
 
-- `846f94a9` Only-process-ticket-updates-when-chunk-tasks-run
+- `846f94a9` -> `c31e6e8c` -> **949** -> DONE — only process ticket updates when
+  chunk tasks run — `RegionizedTaskQueue.drainTasks()` now processes
+  chunk-holder ticket updates only when tick, chunk, or global-region chunk
+  tasks actually ran during the drain, instead of whenever the leftover
+  chunk-task allowance happened to be positive.
+
+The remaining 13 optimization commits from this range have not been
+backported:
+
 - `958848ff` Batch-connection-packet-writes
 - `7b701ef3` Reduce-redundant-world-data-lookups
 - `6c907c03` Only-copy-tracked-entity-viewers

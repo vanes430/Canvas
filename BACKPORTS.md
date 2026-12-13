@@ -18,7 +18,7 @@ Full logs: [BACKPORTS-26.2.md](BACKPORTS-26.2.md) ·
 
 Optimization and upstream/chore commits in the same ranges were triaged
 separately from the fix campaigns; see the end of the
-[26.3 log](BACKPORTS-26.3.md#optimizations-not-backported-14).
+[26.3 log](BACKPORTS-26.3.md#optimizations).
 
 ## Reading a log entry
 
