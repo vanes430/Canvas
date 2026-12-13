@@ -210,7 +210,7 @@
              TicketType.TELEPORT_HOLD_TICKET, posChunk,
              ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.MAX_TICKET_LEVEL,
              teleportHoldId
-@@ -4266,7 +_,7 @@
+@@ -4266,13 +_,14 @@
                          // we do not produce any errors here
                          return;
                      }
@@ -219,6 +219,13 @@
                          TicketType.TELEPORT_HOLD_TICKET, posChunk,
                          ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.MAX_TICKET_LEVEL,
                          teleportHoldId
+                     );
+                     List<EntityTreeNode> fullTree = passengerTree.getFullTree();
+                     for (EntityTreeNode node : fullTree) {
++                        node.root.resetStoredPositions(); // Canvas - region threading
+                         node.root.placeSingleSync(originWorld, destination, node, teleportFlags, respawning); // Canvas - region threading
+                     }
+ 
 @@ -4409,6 +_,26 @@
      private void canvas$ensureCanTeleportAsync(ServerLevel destination, Vec3 pos, long teleportFlags) throws TeleportValidationException {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot teleport entity async");
