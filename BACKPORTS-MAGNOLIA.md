@@ -1,14 +1,14 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-03 complete (28 triaged: 24 backported [builds 958-976, 978-979, 981-983], 3 skipped, 1 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-04 complete (35 triaged: 31 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996], 3 skipped, 1 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes** and **Batch 03 — POI Access, Village Distance & Region World Data Reuse**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, and **Batch 04 — Connection Packet Batching, Ordering & Timeouts**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 28 |
-| Backported fixes & optimizations | 24 (builds 958–976, 978–979, 981–983) |
+| Triaged | 35 |
+| Backported fixes & optimizations | 31 (builds 958–976, 978–979, 981–983, 987–991, 993, 996) |
 | Skipped (not applicable) | 3 (`f2f6965c`, `438c056c`, `7e1a1e69`) |
 | Deferred | 1 (`d8df6dc7`) |
 
@@ -103,6 +103,26 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed
 - `438c056c` / `7e1a1e69`: `CanvasRegionizedWorldData` does not exist in 26.1.2 — grep-verified across `canvas-server/src`, `paper-server/src`, and patches.
 
 </details>
+
+---
+
+## Batch 04 — Connection Packet Batching, Ordering & Timeouts
+
+> Note: The 4 upstream 26.3 items in Batch 04 (builds 986, 992, 994, 995) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations).
+
+### Backported (31 cumulative — 7 in Batch 04)
+
+| Build | Magnolia | Fork | Status | Summary |
+|---:|---|---|---|---|
+| **987** | `e9ee099c` | `940033a9` | `DONE` (adapted) | Coalesce consecutive PacketSendActions into single-task sendPackets() drain with at most one flush |
+| **988** | `019b106b` | `80889597` | `DONE` | Queue non-flushed packets lazily on Netty SingleThreadEventExecutor via lazyExecute() |
+| **989** | `86647915` | `a84a87e3` | `DONE` (adapted) | Keep Connection packets in order across event-loop drains via PostedWrites / canvas$post |
+| **990** | `d989d7fc` | `be830566` | `DONE` (adapted) | Switch outbound protocols via queued holder and close Netty connections without blocking |
+| **991** | `828de33e` | `807b1b3f` | `DONE` | Time out configuration waiting on client (SynchronizeRegistriesTask/JoinWorldTask) after 600 ticks |
+| **993** | `f72d4249` | `47843e87` | `DONE` | Enable Netty FlushConsolidationHandler consolidateOutsideReads=true in ServerConnectionListener |
+| **996** | `9e870a08` | `251b720f` | `DONE` | Deduplicate logging and disconnectAsync once per burst of out-of-order/unmatched keepalive responses |
+
+> Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
 
 ---
 

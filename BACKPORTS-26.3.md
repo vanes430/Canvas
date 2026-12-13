@@ -8,7 +8,7 @@
 | Backported fixes | 42 (builds 908–948, 951) |
 | Skipped (not applicable) | 7 items (8 commits) |
 | Deferred | 1 (`fd6328d3`) |
-| Optimizations (separate queue) | 5 backported (builds 949, 977, 980, 984, 985), 9 queued |
+| Optimizations (separate queue) | 9 backported (builds 949, 977, 980, 984-986, 992, 994-995), 5 queued |
 
 ---
 
@@ -97,7 +97,7 @@
 
 ## Optimizations
 
-### Backported (5)
+### Backported (9)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
@@ -106,10 +106,14 @@
 | **980** | `7b701ef3` | `b46073d5` | `DONE` (adapted) | Reduce redundant RegionizedWorldData lookups and move getRandomLocalPlayer() onto RegionizedWorldData (CanvasRegionizedWorldData skipped) |
 | **984** | `24034fe6` | `9c1fb25d` | `DONE` | Hoist RegionizedServer.getCurrentTick() / worldData.regionData.getCurrentTick() in ActivationRange, Entity, and PistonMovingBlockEntity |
 | **985** | `c43bd4ac` | `e7c812a6` | `DONE` | Use TickThreadRunner.currentTickingWorldRegionizedData field lookup in TickThread.isTickThreadFor(Entity) |
+| **986** | `958848ff` | `f5ae188b` | `DONE` | Batch consecutive Connection packet writes/flushes and defer queue processing while flushing is suspended |
+| **992** | `0bfe3590` | `90f259a1` | `DONE` (adapted) | Suspend/resume flushing around TickRegions.drainOnePacket() and replace per-packet isTickThreadFor with canvas$flushSuspender |
+| **994** | `1d772418` | `980f6527` | `DONE` | Iterate worldData.getLocalPlayers() directly without allocating ObjectArrayList in TickRegions.drainOnePacket() |
+| **995** | `070f3a9b` | `354b41ec` | `DONE` | Send join ClientboundPlayerInfoUpdatePacket in batches of 200 entries (#364) |
 
-### Remaining queue (9)
+### Remaining queue (5)
 
-`958848ff` Batch connection packet writes · `6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `1d772418` OAL object reuse · `0bfe3590` Flush calls consolidation · `b679d034` Cheaper nearest-player spawning · `0d51fb8c` Collision thread checks · `4f19441f` Root-locale TPS numbers · `070f3a9b` Join player-list packets.
+`6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `b679d034` Cheaper nearest-player spawning · `0d51fb8c` Collision thread checks · `4f19441f` Root-locale TPS numbers.
 
 <details>
 <summary>Upstream, chore, and structural commits in range (not fixes)</summary>
