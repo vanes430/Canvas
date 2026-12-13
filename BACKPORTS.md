@@ -10,7 +10,7 @@ This branch (`ver/26.1.2`) forks [Canvas](https://github.com/CraftCanvasMC/Canva
 | **26.3 fixes** | `ver/26.2..main` (103 commits) | 50 | 42 | 7 (8 commits) | — | 1 | [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
 | **26.3 optimizations** | `ver/26.2..main` (separate queue) | 14 | 1 (`846f94a9`) | — | — | 13 queued | [26.3 optimizations](BACKPORTS-26.3.md#optimizations) |
 | **Lophine selective fixes** | `LophineLabs/Lophine` `ver/26.3` (`3c738f5a`) | 7 | 5 (builds 953–957) | — | — | 2 | [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md) |
-| **Magnolia selective backports** | `MagnoliaLLC/Canvas` `main` (`8ae7b5e4`, in progress — Batch 01) | 10 | 9 (builds 958–966) | 1 | — | — | [BACKPORTS-MAGNOLIA.md](BACKPORTS-MAGNOLIA.md) |
+| **Magnolia selective backports** | `MagnoliaLLC/Canvas` `main` (`8ae7b5e4`, in progress — Batches 01-02) | 21 | 19 (builds 958–976) | 1 | — | 1 | [BACKPORTS-MAGNOLIA.md](BACKPORTS-MAGNOLIA.md) |
 
 ## Deferred items (2)
 
