@@ -1,10 +1,10 @@
 name: Build & Release Latest
 
-# Builds the Canvas paperclip jar from ver/26.1.2 on every push and atomically
-# updates the `latest` release in place (upload --clobber, edit metadata, prune
-# older paperclip assets) so there is no 404 window. The artifact is the
-# self-contained Paperclip — drop-in replacement for the root server.jar (it
-# extracts versions/<mc>/canvas-*.jar on boot).
+# Builds the Canvas paperclip jar from ver/26.1.2 on every push and recreates
+# the `latest` release (delete + create) so its tag commit and publish date
+# always reflect the newest build. The artifact is the self-contained Paperclip
+# — drop-in replacement for the root server.jar (it extracts
+# versions/<mc>/canvas-*.jar on boot).
 
 on:
   push:
@@ -78,7 +78,12 @@ jobs:
       - name: Build paperclip jar
         run: ./gradlew createPaperclipJar --console=plain
 
-      - name: Publish latest release
+      - name: Delete previous latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete latest --cleanup-tag -y || true
+
+      - name: Create fresh latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -86,24 +91,17 @@ jobs:
           JAR_NAME=$(basename "$JAR")
           SHA=$(git rev-parse --short HEAD)
           BRANCH=$(git branch --show-current)
-          TITLE="Canvas 26.1.2 — latest build (${{ env.BUILD_NUMBER }})"
-          NOTES=$(printf '%s\n' \
-            "Auto-built from \`${BRANCH}\` @ \`${SHA}\` on $(date -u '+%Y-%m-%d %H:%M UTC')." \
-            "" \
-            "The \`latest\` release is updated atomically in place on every push so there is no 404 window." \
-            "" \
-            "Artifact: \`${JAR_NAME}\` — self-contained Paperclip; replace the root \`server.jar\` with it and boot (it re-extracts \`versions/26.1.2/canvas-26.1.2.jar\`). Remember a numeric \`BUILD_NUMBER\` in local builds — the \`local-SNAPSHOT\` token breaks downstream version parsers." \
-            "" \
-            "Backport stream & status: see \`BACKPORTS.md\`.")
+          gh release create latest "$JAR" \
+            --title "Canvas 26.1.2 — latest build (${{ env.BUILD_NUMBER }})" \
+            --notes "Auto-built from \`${BRANCH}\` @ \`${SHA}\` on $(date -u '+%Y-%m-%d %H:%M UTC').
 
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest "$JAR" --clobber
-            gh release edit latest --title "$TITLE" --notes "$NOTES" --latest
-            while IFS= read -r asset; do
-              if [[ "$asset" == canvas-paperclip-*.jar && "$asset" != "$JAR_NAME" ]]; then
-                gh release delete-asset latest "$asset" -y
-              fi
-            done < <(gh release view latest --json assets --jq '.assets[].name')
-          else
-            gh release create latest "$JAR" --title "$TITLE" --notes "$NOTES" --latest
-          fi
+          The \`latest\` release is deleted and recreated on every push so its
+          tag commit and date always reflect the newest build.
+
+          Artifact: \`${JAR_NAME}\` — self-contained Paperclip; replace the
+          root \`server.jar\` with it and boot (it re-extracts \`versions/26.1.2/canvas-26.1.2.jar\`).
+          Remember a numeric \`BUILD_NUMBER\` in local builds — the \`local-SNAPSHOT\`
+          token breaks downstream version parsers.
+
+          Backport stream & status: see \`BACKPORTS.md\`." \
+            --latest
