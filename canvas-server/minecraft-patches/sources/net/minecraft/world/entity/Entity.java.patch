@@ -248,6 +248,15 @@
      }
  
      protected void teleportSyncSameRegion(Vec3 pos, Float yaw, Float pitch, Vec3 velocity) {
+@@ -4386,6 +_,8 @@
+         this.removeAfterChangingDimensions(); // remove before so that any CBEntity#getHandle call affects this entity before copying
+ 
+         Entity copy = this.getType().create(destination, EntitySpawnReason.DIMENSION_TRAVEL);
++        copy.canvas$lastTeleportOrigin = this.canvas$lastTeleportOrigin; // Canvas - region threading - carry in-flight teleport state to the copy
++        copy.canvas$teleportingToDimension = this.canvas$teleportingToDimension; // Canvas - region threading
+         copy.restoreFrom(this);
+         copy.transform(pos, yaw, pitch, velocity);
+         // vanilla code used to call remove _after_ copying, and some stuff is required to be after copy - so add hook here
 @@ -4409,6 +_,26 @@
      private void canvas$ensureCanTeleportAsync(ServerLevel destination, Vec3 pos, long teleportFlags) throws TeleportValidationException {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot teleport entity async");
@@ -297,9 +306,12 @@
          try {
              // we silence the catch to replicate what it is in Folia
              canvas$ensureCanTeleportAsync(destination, pos, teleportFlags);
-@@ -4485,7 +_,7 @@
+@@ -4484,8 +_,10 @@
+         //     the code needs to throw an exception." - SpottedLeaf
          // fire teleport events
          Vec3 currPos = this.position();
++        final float currYRot = this.getYRot();
++        final float currXRot = this.getXRot();
          ServerLevel originWorld = (ServerLevel) this.level();
 -        final boolean isSameRegion = destination == this.level()
 +        boolean isSameRegion = destination == this.level()
@@ -355,6 +367,36 @@
          }
      // Canvas end - region threading
  
+@@ -4556,8 +_,8 @@
+                 teleportComplete.accept(this);
+             }
+             // Canvas start - region threading
+-            if (io.canvasmc.canvas.event.EntityPostTeleportAsyncEvent.getHandlerList().getRegisteredListeners().length > 0) {
+-                org.bukkit.Location bukkitFrom = new org.bukkit.Location(originWorld.getWorld(), currPos.x, currPos.y, currPos.z, this.getYRot(), this.getXRot());
++            if (callEvents && !this.isRemoved() && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this) && io.canvasmc.canvas.event.EntityPostTeleportAsyncEvent.getHandlerList().getRegisteredListeners().length > 0) {
++                org.bukkit.Location bukkitFrom = new org.bukkit.Location(originWorld.getWorld(), currPos.x, currPos.y, currPos.z, currYRot, currXRot);
+                 org.bukkit.Location bukkitTo = new org.bukkit.Location(destination.getWorld(), pos.x, pos.y, pos.z, yaw == null ? this.getYRot() : yaw, pitch == null ? this.getXRot() : pitch);
+                 new io.canvasmc.canvas.event.EntityPostTeleportAsyncEvent(
+                     this.getBukkitEntity(), bukkitFrom, bukkitTo, cause, teleportType
+@@ -4597,13 +_,15 @@
+         passengerTree.root.placeInAsync(originWorld, destination, teleportFlags, passengerTree, (entity) -> {
+             this.canvas$teleportingToDimension = null;
+             this.canvas$lastTeleportOrigin = null;
++            entity.canvas$teleportingToDimension = null; // Canvas - region threading - clear carried state on the copy
++            entity.canvas$lastTeleportOrigin = null; // Canvas - region threading
+             if (entity instanceof ServerPlayer serverPlayer && displayedScreen.isTrue()) serverPlayer.refresh(false);
+             if (teleportComplete != null) teleportComplete.accept(entity);
+-            if (callEvents && io.canvasmc.canvas.event.EntityPostTeleportAsyncEvent.getHandlerList().getRegisteredListeners().length > 0) {
+-                org.bukkit.Location bukkitFrom = new org.bukkit.Location(originWorld.getWorld(), currPos.x, currPos.y, currPos.z, this.getYRot(), this.getXRot());
++            if (callEvents && !entity.isRemoved() && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(entity) && io.canvasmc.canvas.event.EntityPostTeleportAsyncEvent.getHandlerList().getRegisteredListeners().length > 0) {
++                org.bukkit.Location bukkitFrom = new org.bukkit.Location(originWorld.getWorld(), currPos.x, currPos.y, currPos.z, currYRot, currXRot);
+                 org.bukkit.Location bukkitTo = new org.bukkit.Location(finalLevelDest.getWorld(), finalPos.x, finalPos.y, finalPos.z, finalYaw == null ? 0 : finalYaw, finalPitch == null ? 0 : finalPitch);
+                 new io.canvasmc.canvas.event.EntityPostTeleportAsyncEvent(
+-                    this.getBukkitEntity(), bukkitFrom, bukkitTo, cause, teleportType
++                    entity.getBukkitEntity(), bukkitFrom, bukkitTo, cause, teleportType
+                 ).callEvent();
+             }
+         });
 @@ -4629,7 +_,7 @@
      public boolean endPortalLogicAsync(BlockPos portalPos) {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot portal entity async");
@@ -414,6 +456,25 @@
      }
      // Canvas end - region threading
  
+@@ -4995,14 +_,16 @@
+                     // Canvas start - region threading
+                     this.canvas$teleportingToDimension = null;
+                     this.canvas$lastTeleportOrigin = null;
++                    teleported.canvas$teleportingToDimension = null; // Canvas - region threading - clear carried state on the copy
++                    teleported.canvas$lastTeleportOrigin = null; // Canvas - region threading
+                     // Canvas end - region threading
+                     if (teleportComplete != null) {
+                         teleportComplete.accept(teleported);
+                     }
+                     // Canvas start - region threading
+-                    if (io.canvasmc.canvas.event.EntityPostPortalAsyncEvent.getHandlerList().getRegisteredListeners().length > 0) {
++                    if (!teleported.isRemoved() && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(teleported) && io.canvasmc.canvas.event.EntityPostPortalAsyncEvent.getHandlerList().getRegisteredListeners().length > 0) {
+                         new io.canvasmc.canvas.event.EntityPostPortalAsyncEvent(
+-                            this.getBukkitEntity(), originWorld.getWorld(), finalDestination.getWorld(),
++                            teleported.getBukkitEntity(), originWorld.getWorld(), teleported.level().getWorld(),
+                             switch (type) {
+                                 case END -> org.bukkit.PortalType.ENDER;
+                                 case NETHER -> org.bukkit.PortalType.NETHER;
 @@ -5256,7 +_,7 @@
  
      public boolean canTeleport(final Level from, final Level to) {
