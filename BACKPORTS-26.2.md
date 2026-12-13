@@ -1,11 +1,17 @@
-# 26.2 campaign — CLOSED (49/49 triaged)
+# Backports from Canvas 26.2
 
-Source: `ver/26.2` branch (284 commits `ver/26.1.2..ver/26.2`). Triaged 2026-12-10 under the
-coverage policy: **31 DONE -> 13 SKIP/NA -> 3 ALREADY-PRESENT (+1 hunk) -> 2 DEFERRED = 49**.
-Queue is EMPTY. Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail in
-each fork commit message). Fork base = `abd7a65b` (Canvas 26.1.2 build 876).
+Fixes backported from upstream `ver/26.2` to this fork's `ver/26.1.2` branch
+(base: `abd7a65b`, Canvas 26.1.2 build 876). For the campaign overview, the
+status definitions, and how the build numbers work, see the
+[backports hub](BACKPORTS.md).
 
-## Done (31)
+**Source range:** 284 commits (`ver/26.1.2..ver/26.2`). Of the 49 bug fixes
+triaged in this range, 31 were backported, 13 do not apply to 26.1.2, 3 were
+already present in this branch (plus one hunk of a fourth), and 2 commits
+(one paired change) were deferred. The queue is closed; the deferred item
+is documented at the end of this file.
+
+## Backported fixes (31)
 
 - `ebd5382f`+`b8080fea`+`3b777a77`+`3c1f3d15` -> `6c82a99e` -> **877** -> PlayerList.reloadAdvancementData/reloadRecipes region-threading wrapper — unwrapped loops mutated/iterated all online players' non-thread-safe advancement HashSets from a foreign region thread on runtime resource reloads (plugin re-registering Bukkit recipes -> RecipeManager.finalizeRecipeLoading -> PlayerList.reloadResources) -> ConcurrentModificationException in PlayerAdvancements.flushDirty -> Canvas kicked players (the `/mi reload all` bug — deterministic 3/3 with players online). Upstream wraps both loops in taskScheduler.scheduleOrExecute ("would kill any player that is outside the region in context").
 - `14553ed3` -> `8ea7aa08` -> **878** -> PlayerAdvancements award/revoke thread checks — fail-fast guard: cross-thread award/revoke throws instead of silently corrupting the dirty sets (defense in depth for the above).
@@ -39,7 +45,7 @@ each fork commit message). Fork base = `abd7a65b` (Canvas 26.1.2 build 876).
 - `d3519838` -> `b3273862` -> **907** -> watchdog full-exit on shutdown + volatile tick rate (PARTIAL) — FoliaWatchdogThread spun `continue` on server stop (never exited cleanly); now `RegionShutdownThread.canvas$isShutdown() -> return` + `!TickRegions.started -> continue` (tree field; 26.2 has a hasStarted() method) + null-getServer guard KEPT (26.1.2 safety). CURRENT_TICK_RATE/CURRENT_TIME_BETWEEN_TICKS -> volatile (tree constant DEFAULT_TICK_TIME_NANOS). Skipped: affinityConfig parameter rewiring (26.2-only scheduler file structure).
 - `4ad5c341` -> `392bfa9b` -> **907** -> JsonRCP region-threading (ADAPTED) — management-thread calls ran on wrong threads: executor submit -> CompletableFuture.supplyAsync/runAsync on RegionizedServer.scheduleToOrExecute; saveEverything -> SaveAllCommand.triggerSaveEverything + assume-success. Adapted: 26.1.2's RegionizedServer lacks the autosaveSafe* API -> helper wraps the branch's proven region-ticket saveAll path. AT part skipped (unreferenced by these hunks).
 
-## Skipped / not applicable (13 — evidence below)
+## Skipped — not applicable to 26.1.2 (13)
 
 - `3d5c3d14` -> SKIP (cannot occur) — NPE lives in 26.2's LockedReference redesign; tree's AtomicInteger sentinel is null-proof.
 - `0d4958ba` -> SKIP (already present + policy-a) — tree's Projectile.setPos already null-guards; CanvasRegionizedWorldData absent.
@@ -55,24 +61,7 @@ each fork commit message). Fork base = `abd7a65b` (Canvas 26.1.2 build 876).
 - `4fee475d` -> SKIP (policy-a) — canvas brand watchdog message absent (Folia-base file).
 - `ecfb582a` -> SKIP (policy-a) — mid-tick cursor loop absent from tree scheduler; reentrancy covered by the `d8b03895` port.
 
-## Already present (3 + 1 hunk — evidence below)
-
-- `68f14c11` -> ALREADY-PRESENT — tree's notifyTasks already CAS + changed-gated unpark.
-- `e5b85ba6` -> ALREADY-PRESENT — async-allow intent covered via a different shape.
-- `2624a2dc` -> ALREADY-PRESENT — substantive hunk = the `6c82a99e` wrapper; other file = noise.
-- `98102b62` hunk A -> ALREADY-PRESENT — maybeTeleportTo guard in the Folia base (hunk B ported).
-
-## Deferred (2 — user decision 2026-12-10)
-
-- `a008767c` + `f3209ecb` -> DEFERRED — bossbars thread-safe pair: NOT a hunk-port. 26.2 restructured
-  BossEvent into an immutable VanillaBossData record inside a LockedReference + 7 compareAndSet*
-  methods (+165 lines); CraftBossBar switched to the new accessors. 26.1.2's baseline diverged
-  (Paper-adventure-style accessors; CustomBossEvent already carries its own
-  `Sets.newConcurrentHashSet() // TODO do better` mitigation). Porting = full bossbar-stack
-  reimplementation on a different baseline + runtime risk on a player-visible feature.
-  **Revisit if**: a concrete bossbar race shows up, or after a 26.2 rebase.
-
-## Skipped evidence (details)
+### Evidence
 
 - `3d5c3d14` (startup crash, worlds with no overrides) — the NPE lives in 26.2's redesigned
   PerWorldDistanceConfig (record over LockedReference<Integer>; `getValue() == -1` unboxes null).
@@ -110,7 +99,14 @@ each fork commit message). Fork base = `abd7a65b` (Canvas 26.1.2 build 876).
   gating); 26.1.2's `io.canvasmc.canvas.tick.AffinitySchedulerThreadPool` has no cursor loop and no
   `insert(` calls (grep-verified). Mid-tick task reentrancy in 26.1.2 is addressed by `d8b03895`.
 
-## Already-present evidence (details)
+## Already present in 26.1.2 (3 fixes + 1 hunk)
+
+- `68f14c11` -> ALREADY-PRESENT — tree's notifyTasks already CAS + changed-gated unpark.
+- `e5b85ba6` -> ALREADY-PRESENT — async-allow intent covered via a different shape.
+- `2624a2dc` -> ALREADY-PRESENT — substantive hunk = the `6c82a99e` wrapper; other file = noise.
+- `98102b62` hunk A -> ALREADY-PRESENT — maybeTeleportTo guard in the Folia base (hunk B ported).
+
+### Evidence
 
 - `68f14c11` (CAS task notify) — 26.1.2's `AffinitySchedulerThreadPool.notifyTasks` ALREADY uses
   `markedWithTasks.compareAndSet(false, true)` + `changed`-gated unpark (identical to upstream's
@@ -126,8 +122,19 @@ each fork commit message). Fork base = `abd7a65b` (Canvas 26.1.2 build 876).
 - `98102b62` hunk A (maybeTeleportTo chunk-loaded guard) — already in the Folia base
   (byte-identical comment + `getChunkIfLoaded(x >> 4, z >> 4)` check, tree ~line 283).
 
+## Deferred (1 paired change, 2 commits)
+
+- `a008767c` + `f3209ecb` -> DEFERRED — bossbars thread-safe pair: NOT a hunk-port. 26.2 restructured
+  BossEvent into an immutable VanillaBossData record inside a LockedReference + 7 compareAndSet*
+  methods (+165 lines); CraftBossBar switched to the new accessors. 26.1.2's baseline diverged
+  (Paper-adventure-style accessors; CustomBossEvent already carries its own
+  `Sets.newConcurrentHashSet() // TODO do better` mitigation). Porting = full bossbar-stack
+  reimplementation on a different baseline + runtime risk on a player-visible feature.
+  **Revisit if**: a concrete bossbar race shows up, or after a 26.2 rebase.
+
 ## Pre-existing Canvas-team backports on this branch (not ours — do not re-backport)
 
 `abd7a65b` precipitation opt fixes · `f0d763aa` typo fixup · `292d3f0f` scoreboards fix ·
 `a21b3eb3` notifyTasks optimization · `c089fbc5` (454bf1) · `1a0c49d3` randoms fixup ·
 `453a372d` collisions config restoration · `02195868` FancyNPCs incompat fix.
+

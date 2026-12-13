@@ -1,23 +1,28 @@
-# 26.3 campaign — ONGOING (source: `main` branch)
+# Backports from Canvas 26.3 (`main`)
 
-`main` = mcVersion **26.3**, STABLE channel — 103 commits `ver/26.2..main` (merge-base
-`4a0ed14a`, 2026-06-16). Same rules as the 26.2 campaign ([BACKPORTS-26.2.md](BACKPORTS-26.2.md)
-= closed log; [BACKPORTS.md](BACKPORTS.md) = hub/rules), PLUS the one-fix-per-cycle rule.
+Fixes backported from upstream `main` (Canvas 26.3, stable channel) to this
+fork's `ver/26.1.2` branch (base: `abd7a65b`, Canvas 26.1.2 build 876). For
+the campaign overview, the status definitions, and how the build numbers
+work, see the [backports hub](BACKPORTS.md); the preceding campaign is
+logged in [BACKPORTS-26.2.md](BACKPORTS-26.2.md).
 
-**Caveat**: `main` contains the 26.3 upstream rebase early in the range (`1a05366b` "26.3 Update" +
-16x "Update Upstream (Paper)" + `8f1bc5c1` "Rewrite packet processing") — most fixes target the
-26.3 codebase, so every candidate gets an applicability check against the 26.1.2 tree before
-porting (policy-(a) skips documented with evidence, like the 26.2 campaign).
+**Source range:** 103 commits (`ver/26.2..main`, merge-base `4a0ed14a`).
+Note that this range contains the 26.3 upstream rebase early on (`1a05366b`
+"26.3 Update", the "Update Upstream (Paper)" commits, and `8f1bc5c1`
+"Rewrite packet processing"), so most fixes target the 26.3 codebase.
+Every candidate was checked for applicability against the 26.1.2 tree
+before porting; fixes whose targets do not exist in 26.1.2 are listed as
+skipped with evidence, following the coverage policy in the hub.
 
-**Triage (103 commits)**: ~50 bug-fix candidates (queue below) · ~14 optimizations (separate user
-decision — NOT started) · ~20 upstream/chore/structural (skip policy-a).
+**Outcome:** of the 50 fix slots triaged, 41 were backported, 8 were
+skipped (9 commits), and 1 was deferred — see "Deferred" below. A further
+14 optimization commits and ~20 upstream/chore/structural commits in the
+range were triaged separately and are listed at the end of this file.
 
-Progress: ****CAMPAIGN COMPLETE — 41 DONE + 9 SKIP (8 slots) + 1 DEFER = 50/50 fix slots processed.** Builds 908-948 all deployed +
-boot-verified (one fix per cycle). Current LIVE = 948.
+## Backported fixes (41)
 
-## Done (41)
-
-Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail in each fork commit message).
+Format: `upstream -> fork-commit -> build-N -> STATUS — reason` (full
+detail in each fork commit message).
 
 - `b9375295` -> `e947cf8b` -> **908** -> DONE — TickRegions#started volatile — completes the d3519838 watchdog adaptation (tree keeps the field public; 26.2 has private + hasStarted()).
 - `99106478` -> `9c0601de` -> **909** -> DONE — loadOrRunAtChunksAsync coordinate order — tree passed (minX,minZ,maxX,maxZ) to a (minX,maxX,minZ,maxZ) callee -> scrambled async chunk loads (areChunksLoaded takes a DIFFERENT order, which is how it slipped through).
@@ -61,7 +66,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
 - `7c712efc` -> `2d3d3617` -> **923** -> DONE — release retired entity-scheduler tasks — retire() fired the retired callbacks but never cleared the oneTimeDelayed map (retired schedulers kept task lists + captured callbacks alive).
 - `df823b4c` -> `6c88b788` -> **921** -> DONE — volatile scheduler-state reads + center-section sort fix — getStateVolatile(): STATE_HANDLE.get() -> getVolatile() in FoliaRegionScheduler (minecraft tree) + FoliaGlobalRegionScheduler/FoliaEntityScheduler (paper-server tree); RegionizedTaskQueue.getReferenceCounterVolatile(): same swap. ThreadedRegionizer.getCenterSection(): the Z comparator fed getChunkZ(x1/x2) — chunk X values into the Z getter (wrong-axis sort); now getChunkZ(k1/k2).
 
-## Skipped (9 commits / 8 slots) + Deferred (1 — evidence below)
+## Skipped — not applicable to 26.1.2 (8 items, 9 commits)
 
 - `92e2858d` -> SKIP (not applicable) — tree's LAST_SAVE_ABSENT placeholder mechanism is already nanoTime-consistent.
 - `681ece82` -> SKIP (policy-a) — `unloadWorldAsync` is a 26.2-added Canvas API; absent from 26.1.2.
@@ -71,7 +76,7 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   LIVE canvas fix for Folia#388 (`canvas$isDyingFromWitherRose` flag in LivingEntity/ServerPlayer,
   tree LivingEntity:1954) with NO replacement and NO commit rationale (empty body). Porting it would
   RESURRECT the wither-rose region-thread bug on 26.1.2 (whose Folia base predates any native #388
-  fix). Not a "fix" under the coverage policy — flagged for user override (it's a small 4-deletion
+  fix). Not a "fix" under the coverage policy — flagged for a maintainer decision (it's a small 4-deletion
   revert if ever wanted).
 - `9a313338` (Port LeafPile#13) — **policy (a)**: `ca.spottedleaf.concurrentutil` is an EXTERNAL
   Maven dependency in 26.1.2 (gradle cache: `ca.spottedleaf:concurrentutil` +
@@ -80,9 +85,8 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   does NOT contain the Node/notifier/waitUntilReady code LeafPile#13 modifies (grep-verified empty —
   different upstream version); and 26.1.2's patch structure has no `features/` layer for the new
   0005-LeafPile-PR-13.patch. Cohesive library-level fix — no partial port possible.
-- `fd6328d3` -> **DEFER** (structural rework, 2337 lines) — map-holder-tracking rework (Folia#540 + Paper #14499/#14500 ports) whose own description states the prerequisite: "Canvas unloads them before its global map autosave, **which replaced Folia's**" — 26.1.2 has NO Canvas global map autosave (grep-verified) and the rework spans ActivationRange/RegionizedServer/MinecraftServer/ServerLevel/ServerEntityGetter/NbtPredicate on a diverged baseline. Faithful port = reimplementation of a 2.3k-line rework — disproportionate risk per the one-fix-per-cycle rule. **Revisit after a 26.2 rebase.**
 
-### Skip evidence
+### Evidence
 
 - `2949565d` + `91e21cec` (inventory-close-on-cross-region-teleport pair) — **policy (a)**: both
   target 26.2-era Canvas teleport code that does not exist in 26.1.2 — grep-verified: tree
@@ -118,22 +122,34 @@ Format: ``upstream -> fork-commit -> build-N -> STATUS — reason`` (full detail
   26.2-era Canvas addition); the tree's StructureStart already carries the modern API
   (`canBeReferenced()` throws UOE "Use tryReference()" — Folia base). No port target.
 
-## Pending queue (0 — EMPTY — campaign complete)
+## Deferred (1)
 
-Note: cycles 12-46 processed — CAMPAIGN COMPLETE (41 done, 9 skip commits / 8 slots, 1 deferred; 50/50 fix slots). Remaining: 14 optimizations = separate user decision.
+- `fd6328d3` -> **DEFER** (structural rework, 2337 lines) — map-holder-tracking rework (Folia#540 + Paper #14499/#14500 ports) whose own description states the prerequisite: "Canvas unloads them before its global map autosave, **which replaced Folia's**" — 26.1.2 has NO Canvas global map autosave (grep-verified) and the rework spans ActivationRange/RegionizedServer/MinecraftServer/ServerLevel/ServerEntityGetter/NbtPredicate on a diverged baseline. Faithful port = reimplementation of a 2.3k-line rework — disproportionate risk per the one-fix-per-cycle rule. **Revisit after a 26.2 rebase.**
 
-## Optimizations (14 — separate user decision, NOT started)
+## Optimizations not backported (14)
 
-`846f94a9` Only-process-ticket-updates-when-chunk-tasks-run · `958848ff` Batch-connection-packet-writes ·
-`7b701ef3` Reduce-redundant-world-data-lookups · `6c907c03` Only-copy-tracked-entity-viewers ·
-`24034fe6` Reduce-getCurrentTick-calls · `0b3d2978` Minecraft2Bukkit-conversion-caching ·
-`1d772418` OAL-object-reuse · `0bfe3590` Flush-calls-consolidation · `b679d034` Cheaper-nearest-player-spawning ·
-`458a3a18` Non-blocking-village-distance · `0d51fb8c` Collision-thread-checks · `c43bd4ac` Field-lookup-entity-tick-checks ·
-`4f19441f` Root-locale-TPS-numbers · `070f3a9b` Join-player-list-packets.
+These optimization commits from the same range were not part of the fix
+campaign and have not been backported:
 
-## Upstream/chore/structural (skip — policy-a)
+- `846f94a9` Only-process-ticket-updates-when-chunk-tasks-run
+- `958848ff` Batch-connection-packet-writes
+- `7b701ef3` Reduce-redundant-world-data-lookups
+- `6c907c03` Only-copy-tracked-entity-viewers
+- `24034fe6` Reduce-getCurrentTick-calls
+- `0b3d2978` Minecraft2Bukkit-conversion-caching
+- `1d772418` OAL-object-reuse
+- `0bfe3590` Flush-calls-consolidation
+- `b679d034` Cheaper-nearest-player-spawning
+- `458a3a18` Non-blocking-village-distance
+- `0d51fb8c` Collision-thread-checks
+- `c43bd4ac` Field-lookup-entity-tick-checks
+- `4f19441f` Root-locale-TPS-numbers
+- `070f3a9b` Join-player-list-packets.
+
+## Upstream, chore and structural commits (not fixes)
 
 The 16+ "Update Upstream (Paper)" commits, `1a05366b` (26.3 Update), `8f1bc5c1` (packet-processing
 rewrite), `7b8da22c`, `8c30aaf2`, `2a3bf65c`, `ca9238f0`, `c14b095d`, `5af07a56`, `e5eef446`,
 `a636063e` (annotations-only), `abfb6b92` (shutdown-task API), `b54ce4d0` (redstone option),
 `2aee8627` (item-lore option), `34aeaa04` (AbstractCommandExecution typo — file absent in 26.1.2).
+

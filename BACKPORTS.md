@@ -1,74 +1,115 @@
-# Backports hub (`ver/26.1.2` fork)
+# Backports to Canvas 26.1.2
 
-Branch based on upstream `abd7a65b` (= Canvas 26.1.2 **build 876** — the exact source of the
-server jar this fork runs). This fork receives **bug-fix backports** from newer upstream lines
-so the server stays on 26.1.2 while picking up important fixes.
+This branch (`ver/26.1.2`) is a fork of [Canvas](https://github.com/CraftCanvasMC/Canvas)
+based on upstream commit `abd7a65b` (Canvas 26.1.2, **build 876**). It selectively
+backports bug fixes from newer Canvas lines — first `ver/26.2`, then `main` (26.3) —
+so a server can stay on 26.1.2 while still receiving important fixes that were made
+for later versions.
 
-## Campaign status
+Every triaged fix is recorded in a per-campaign log:
 
-| Campaign | Source | Triaged | DONE | Skipped/NA | Already present | Deferred | Pending | Status |
-|---|---|---|---|---|---|---|---|---|
-| **26.2** | `ver/26.2` (284 commits `ver/26.1.2..ver/26.2`) | 49 fixes | 31 | 13 | 3 (+1 hunk) | 2 | 0 | **CLOSED** → full log: [BACKPORTS-26.2.md](BACKPORTS-26.2.md) |
-| **26.3** | `main` (103 commits `ver/26.2..main`) | 50 fixes + 14 opts + ~20 upstream/chore | 41 | 9 | — | 1 | 0 fixes (+14 opts = separate user decision) | **COMPLETE** → full log: [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
+| Campaign | Upstream source | Fixes triaged | Backported | Skipped | Already in 26.1.2 | Deferred |
+|---|---|---|---|---|---|---|
+| 26.2 | `ver/26.2` — 284 commits (`ver/26.1.2..ver/26.2`) | 49 | 31 | 13 | 3 (+1 hunk) | 2 commits (1 paired change) |
+| 26.3 | `main` — 103 commits (`ver/26.2..main`) | 50 slots | 41 | 8 items (9 commits) | — | 1 |
 
-Current LIVE build: **948** (`26.1.2.build.948-stable`, commit `e260bbef`).
+Full logs: [BACKPORTS-26.2.md](BACKPORTS-26.2.md) ·
+[BACKPORTS-26.3.md](BACKPORTS-26.3.md)
 
-## Rules
+Optimization and upstream/chore commits in the same ranges were triaged
+separately from the fix campaigns; see the end of the
+[26.3 log](BACKPORTS-26.3.md#optimizations-not-backported-14).
 
-- **One fix per cycle** (user, 2026-12-10): port -> commit -> build -> deploy -> boot-verify ->
-  next. No long batches (breakage attribution + untested surface per restart).
-- **Coverage policy** (user, 2026-12-10): backport EVERY fix that is portable — no skips on
-  difficulty/divergence grounds. Valid skips only: **(a)** depends on APIs/classes/mechanisms
-  that only exist above 26.1.2 (document the missing piece), **(b)** result already present in
-  the base or an existing backport (document evidence). Divergent shapes are ADAPTED, not skipped.
-- **Docs in English.** Mapping style (in the per-campaign logs):
-  ``upstream -> fork-commit -> build-N -> STATUS — reason`` — one line per fix, processing order;
-  full detail lives in each fork commit message.
-- One backport per commit: `Backport <what> from <source> (<upstream id>)`.
-- Build: `build.sh` (JDK 25; runs `applyAllPatches` + `createPaperclipJar` as SEPARATE gradle
-  invocations — combined graphs trip a validation problem). **Build number scheme B**:
-  `BUILD_NUMBER = 876 + count of "Backport" commits since abd7a65b` — deterministic from git
-  history (local == CI for the same HEAD); docs/CI pushes do NOT bump it (keeps the gradle
-  build-cache effective — version churn regenerates versioned sources and invalidates compile
-  caches; measured: CI run #8 all-caches-hit 7.4 min vs run #7 lean 4.2 min). Never build without
-  a numeric BUILD_NUMBER: the version becomes `26.1.2.local-SNAPSHOT` and the `local` token breaks
-  downstream version parsers (AuraSkills `VersionUtils` died with `NumberFormatException: "local"`
-  while loading skills).
-- **Patches are tool-generated, never hand-written**: edit the applied tree
-  (`canvas-server/src/minecraft/java/` and/or `paper-server/src/main/java/`) -> run
-  `fixupMinecraftSourcePatches` + `rebuildMinecraftSourcePatches` (and/or the `PaperServer`
-  equivalents; see `rbp.sh` / `prepare_for_patch_roulette.sh`). Hand-written hunks only apply via
-  fuzzy context matching and drift from the tool's line numbering.
-- Deploy: root `server.jar` = self-contained Paperclip -> replace with the fresh build, move the
-  old `versions/26.1.2/canvas-26.1.2.jar` aside (re-extracts on boot), restart via
-  `scripts/panel_restart.py` (PANEL_KEY = per-session env only, never stored).
-- Boot verification = `Done (` + **zero new ERROR/WARN** (benign pre-existing WARNs excluded:
-  DamageIndicator scoreboards, FAWE snapshot, MineSkin key, SkinsRestorer API, Essentials
-  self-built, packetevents update-check, CurrenciesAPI, ViaVersion, and the CanvasMC
-  "unknown build channel" probe WARN (transient HTTP status probe against the Canvas API for
-  local build numbers - seen once on build 922 across 30+ clean boots; benign).
-- Patch layers: `canvas-server/minecraft-patches/base/*.patch` (plain git patches on the
-  Folia-settled tree) + `minecraft-patches/sources/**/*.java.patch` (patch-roulette `+_` format;
-  minus-side line numbers reference the applyUpstream+base tree state). Paper side:
+## Reading a log entry
+
+Entries use one consistent format:
+
+```
+upstream -> fork-commit -> build-N -> STATUS — what was wrong and what the fix does
+```
+
+- **upstream** — short hash(es) of the fix on the newer branch.
+- **fork-commit** — the commit on this branch that applies the backport. Its
+  commit message carries the full detail: what diverged, what was adapted, and
+  what was verified.
+- **build-N** — the first release build of this fork that contains the fix.
+- **STATUS** — one of:
+  - `DONE` — backported. `(adapted)` or `(partial)` notes where the 26.1.2 shape
+    of the code differs from the source branch and the port had to be adjusted.
+  - `SKIP` — deliberately not backported, with the reason given on the line and
+    evidence collected under the entry or in the "Evidence" section:
+    the fix targets code that only exists in newer versions, the bug cannot
+    occur on this branch, or the commit is not actually a fix (for example an
+    undocumented revert).
+  - `ALREADY-PRESENT` — 26.1.2 already contained an equivalent fix, arrived at
+    independently or through the Folia base.
+  - `DEFERRED` — the fix is applicable in principle but requires restructuring
+    or reimplementing a subsystem rather than porting hunks. Each deferred item
+    documents what is missing here and what would have to happen first.
+
+## Deferred work
+
+Two items were deferred rather than backported, because a faithful port means
+reimplementing a subsystem on a diverged baseline:
+
+- **Map-holder tracking rework** (`fd6328d3`, 2,337 lines — see the
+  [26.3 log](BACKPORTS-26.3.md#deferred-1)). Its prerequisite — Canvas's global
+  map autosave, which replaced Folia's — does not exist in 26.1.2. Revisit
+  after a rebase onto 26.2 or newer.
+- **Bossbar thread-safety pair** (`a008767c` + `f3209ecb` — see the
+  [26.2 log](BACKPORTS-26.2.md#deferred-1-paired-change-2-commits)). 26.2
+  restructured `BossEvent` around an immutable record; 26.1.2's baseline
+  diverged from that shape. Revisit if a concrete bossbar race appears, or
+  after a rebase onto 26.2 or newer.
+
+Everything else in both ranges was resolved as backported, skipped with
+evidence, or already present.
+
+## Making a backport
+
+For contributors extending these campaigns to newer upstream ranges:
+
+- **One fix per commit**, subject format:
+  `Backport <what> from <source> (<upstream id>)`. No long batches — each fix
+  should be attributable and buildable on its own.
+- **Coverage policy:** every portable fix is backported. Difficulty or
+  divergence alone is not a reason to skip; divergent shapes are adapted. A
+  fix is only recorded as not backported when (a) it depends on APIs, classes,
+  or mechanisms that only exist above 26.1.2 (the missing piece is documented),
+  (b) the result is already present in this branch (evidence documented), or
+  (c) it is not a fix at all (upstream/chore commits, undocumented reverts).
+- **Patches are tool-generated, never hand-written.** Edit the applied tree
+  (`canvas-server/src/minecraft/java/` and/or `paper-server/src/main/java/`),
+  then run `fixupMinecraftSourcePatches` + `rebuildMinecraftSourcePatches`
+  (and/or the `PaperServer` equivalents; see `rbp.sh` /
+  `prepare_for_patch_roulette.sh`). Hand-written hunks only apply through fuzzy
+  context matching and drift from the tool's line numbering.
+- **Patch layers:** `canvas-server/minecraft-patches/base/*.patch` (plain git
+  patches on the Folia-settled tree) and
+  `canvas-server/minecraft-patches/sources/**/*.java.patch` (patch-roulette
+  `+_` format; minus-side line numbers reference the
+  applyUpstream+base tree state). Paper side:
   `canvas-server/paper-patches/base/` + `paper-patches/files/`.
+- Campaign logs are kept in English, one line per fix in processing order,
+  following the format above.
 
-## Deploy status
+## Build numbers
 
-- Builds **877-883** (scheme-A/manual numbering era): 877 = the reload-kick wrapper (`6c82a99e`);
-  878 = 26.2 entries 2-6; 879 = `8aba8c2b`; 880 = the 7-fix Tier-2 batch; 881 = scoreboard
-  deltas; 882 = batch A; 883 = batch B. All booted clean, 0 errors.
-- Build **917** (commit e688d41c, scheme A = 876+total-commits): wave-1 fixes (ActivityArrayMap,
-  LevelStorageSource, destroy-progress, teleport ISE). Incident note: a stale `local-SNAPSHOT`
-  jar was briefly deployed by an alphabetical-glob mistake and removed; build.sh now prints the
-  exact jar path.
-- Scheme switch (2026-12-10): build 917 = LAST scheme-A build. Scheme B (876 + Backport-only
-  count) restarted numbering at **905** (CI run #10) — the number "goes down", semantically honest
-  (number = backported fixes on top of upstream 876). CI cache slimmed to build-cache ONLY
-  (deps+paperweight entries measured net-negative).
-- Builds **907-921** (scheme B, one fix per cycle, each deployed + boot-verified): 907 = wave-2a/2b
-  (playersByName CHM, bstats lenient, biome formula, watchdog partial, JsonRCP adapted);
-  908-921 = the 26.3 campaign Done entries (see BACKPORTS-26.3.md). Current LIVE = **921**.
-- CI/CD: `.github/workflows/build-latest.yml` — every push to `ver/26.1.2` builds and
-  DELETE+RECREATES the `latest` release (date always fresh) with the paperclip jar.
-- Player-side live test of the reload-kick scenario: **pending** (needs a logged-in player; idle
-  players don't dirty the advancement sets, so the old bug can't fire).
+Build with `build.sh` on JDK 25. It runs `applyAllPatches` and
+`createPaperclipJar` as **separate** Gradle invocations — combined task graphs
+trip a validation problem.
+
+Release builds use scheme B:
+
+```
+BUILD_NUMBER = 876 + count of "Backport" commits since abd7a65b
+```
+
+The number is deterministic from git history (a local build and CI produce the
+same number for the same HEAD), and documentation-only commits do not bump it.
+This keeps the build cache effective: version churn regenerates versioned
+sources and invalidates compile caches.
+
+Never build without a numeric `BUILD_NUMBER`. Without one the version becomes
+`26.1.2.local-SNAPSHOT`, and the `local` token breaks downstream version
+parsers that expect a numeric build.
