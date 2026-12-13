@@ -1,11 +1,42 @@
 --- a/net/minecraft/server/commands/TeleportCommand.java
 +++ b/net/minecraft/server/commands/TeleportCommand.java
-@@ -251,7 +_,7 @@
-             Float yawFinal = Float.valueOf(newYRot);
-             Float pitchFinal = Float.valueOf(newXRot);
+@@ -181,9 +_,9 @@
+         for (Entity entity : entities) {
+             Set<Relative> relatives = getRelatives(destination, rotation, entity.level().dimension() == level.dimension());
+             if (rot == null) {
+-                performTeleport(source, entity, level, pos.x, pos.y, pos.z, relatives, entity.getYRot(), entity.getXRot(), lookAt);
++                performTeleport(source, entity, level, pos.x, pos.y, pos.z, relatives, entity.getYRot(), entity.getXRot(), lookAt, true); // Canvas - region threading
+             } else {
+-                performTeleport(source, entity, level, pos.x, pos.y, pos.z, relatives, rot.y, rot.x, lookAt);
++                performTeleport(source, entity, level, pos.x, pos.y, pos.z, relatives, rot.y, rot.x, lookAt, false); // Canvas - region threading
+             }
+         }
+ 
+@@ -231,7 +_,8 @@
+         final Set<Relative> relatives,
+         final float yRot,
+         final float xRot,
+-        final @Nullable LookAt lookAt
++        final @Nullable LookAt lookAt,
++        final boolean keepRotation // Canvas - region threading
+     ) throws CommandSyntaxException {
+         BlockPos blockPos = BlockPos.containing(x, y, z);
+         if (!Level.isInSpawnableBounds(blockPos)) {
+@@ -248,10 +_,14 @@
+         // Folia start - region threading
+         if (true) {
+             Vec3 posFinal = new Vec3(x, y, z);
+-            Float yawFinal = Float.valueOf(newYRot);
+-            Float pitchFinal = Float.valueOf(newXRot);
              victim.getBukkitEntity().taskScheduler.scheduleOrExecute((Entity nmsEntity) -> { // Canvas - region threading
 -                nmsEntity.stopRiding();
 +                nmsEntity.stopRiding(true);
++                // Canvas start - region threading
++                final float offsetYRot = relatives.contains(Relative.Y_ROT) ? nmsEntity.getYRot() : 0.0F;
++                final float offsetXRot = relatives.contains(Relative.X_ROT) ? nmsEntity.getXRot() : 0.0F;
++                final Float yawFinal = keepRotation ? null : Float.valueOf(offsetYRot + Mth.wrapDegrees(yRot - offsetYRot));
++                final Float pitchFinal = keepRotation ? null : Float.valueOf(Mth.clamp(offsetXRot + Mth.wrapDegrees(xRot - offsetXRot), -90.0F, 90.0F));
++                // Canvas end - region threading
                  nmsEntity.teleportAsync(
                          level, posFinal, yawFinal, pitchFinal, Vec3.ZERO,
                          org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.COMMAND,
