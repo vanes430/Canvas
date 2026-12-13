@@ -1,5 +1,13 @@
 --- a/io/papermc/paper/threadedregions/TickRegions.java
 +++ b/io/papermc/paper/threadedregions/TickRegions.java
+@@ -9,6 +_,7 @@
+ import io.papermc.paper.configuration.GlobalConfiguration;
+ import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
+ import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
++import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+ import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
+ import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+ import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 @@ -34,7 +_,7 @@
      }
  
@@ -9,6 +17,48 @@
      private static TickRegionScheduler scheduler;
  
      public static TickRegionScheduler getScheduler() {
+@@ -277,16 +_,31 @@
+             final RegionizedWorldData worldData = this.world.getCurrentWorldData();
+             boolean hasPacketsNew = false;
+ 
+-            for (final ServerPlayer player : worldData.getLocalPlayers()) {
+-                final PacketProcessor packetProcessor = player.getBukkitEntity().packetProcessor;
+-                if (!packetProcessor.hasPackets()) {
+-                    continue;
+-                }
+-                if (!TickThread.isTickThreadFor(player)) {
+-                    continue;
+-                }
+-                if (packetProcessor.executeSinglePacket()) {
+-                    hasPacketsNew |= packetProcessor.hasPackets();
++            final ObjectArrayList<ServerPlayer> suspended = new ObjectArrayList<>(worldData.getLocalPlayers());
++            for (final ServerPlayer player : suspended) {
++                player.connection.suspendFlushing();
++            }
++
++            try {
++                for (final ServerPlayer player : worldData.getLocalPlayers()) {
++                    final PacketProcessor packetProcessor = player.getBukkitEntity().packetProcessor;
++                    if (!packetProcessor.hasPackets()) {
++                        continue;
++                    }
++                    if (!TickThread.isTickThreadFor(player)) {
++                        continue;
++                    }
++                    if (packetProcessor.executeSinglePacket()) {
++                        hasPacketsNew |= packetProcessor.hasPackets();
++                    }
++                }
++            } finally {
++                for (final ServerPlayer player : suspended) {
++                    if (!TickThread.isTickThreadFor(player)) {
++                        // moved out of region
++                        continue;
++                    }
++                    player.connection.resumeFlushing();
+                 }
+             }
+ 
 @@ -539,7 +_,7 @@
  
              if (processedChunkTask) {

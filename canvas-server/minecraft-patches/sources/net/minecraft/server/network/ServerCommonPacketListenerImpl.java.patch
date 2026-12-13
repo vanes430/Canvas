@@ -1,5 +1,24 @@
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -318,14 +_,18 @@
+     }
+ 
+     public void suspendFlushing() {
++        this.canvas$flushSuspender = Thread.currentThread(); // Canvas - optimize flush calls in region threading
+         this.suspendFlushingOnServerThread = true;
+     }
+ 
+     // Canvas start - optimize flush calls with region threading
++    @Nullable
++    private volatile Thread canvas$flushSuspender;
+     private int lastSentNonFlushPacketCount = 0;
+     private int sentNonFlushPacketCount = 0;
+     public void resumeFlushing() {
+         this.suspendFlushingOnServerThread = false;
++        this.canvas$flushSuspender = null; // Canvas - optimize flush calls with region threading
+         if (lastSentNonFlushPacketCount != sentNonFlushPacketCount) {
+             connection.flushChannel();
+             lastSentNonFlushPacketCount = sentNonFlushPacketCount;
 @@ -333,11 +_,48 @@
      }
      // Canvas end - optimize flush calls with region threading
@@ -50,8 +69,13 @@
          // CraftBukkit start
          if (packet == null) {
              return;
-@@ -354,7 +_,7 @@
-             !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(connection.getPlayer());
+@@ -350,11 +_,10 @@
+         }
+ 
+         // Canvas start - optimize flush calls with region threading
+-        boolean flush = !this.suspendFlushingOnServerThread ||
+-            !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(connection.getPlayer());
++        boolean flush = !this.suspendFlushingOnServerThread || this.canvas$flushSuspender != Thread.currentThread();
          if (!flush) sentNonFlushPacketCount++;
          try {
 -            this.connection.send(packet, listener, flush);
