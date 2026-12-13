@@ -1,0 +1,24 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
+@@ -1132,11 +_,20 @@
+ 
+         // Folia start - region threading
+         java.util.concurrent.CompletableFuture<Boolean> ret = new java.util.concurrent.CompletableFuture<>();
++        // Canvas start - region threading
++        final Set<net.minecraft.world.entity.Relative> relativeFlags = EnumSet.noneOf(net.minecraft.world.entity.Relative.class);
++        for (final TeleportFlag flag : teleportFlags) {
++            if (flag instanceof TeleportFlag.Relative relativeFlag) {
++                relativeFlags.add(deltaRelativeToNMS(relativeFlag));
++            }
++        }
++        // Canvas end - region threading
+         java.util.function.Consumer<Entity> run = (Entity nmsEntity) -> {
++            final net.minecraft.world.phys.Vec3 velocity = net.minecraft.world.entity.PositionMoveRotation.calculateAbsolute(net.minecraft.world.entity.PositionMoveRotation.of(nmsEntity), new net.minecraft.world.entity.PositionMoveRotation(net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec3.ZERO, locationClone.getYaw(), locationClone.getPitch()), relativeFlags).deltaMovement(); // Canvas - region threading
+             boolean success = nmsEntity.teleportAsync(
+                 ((CraftWorld)locationClone.getWorld()).getHandle(),
+                 new net.minecraft.world.phys.Vec3(locationClone.getX(), locationClone.getY(), locationClone.getZ()),
+-                locationClone.getYaw(), locationClone.getPitch(), net.minecraft.world.phys.Vec3.ZERO,
++                locationClone.getYaw(), locationClone.getPitch(), velocity, // Canvas - region threading
+                 cause == null ? TeleportCause.UNKNOWN : cause,
+                 Entity.TELEPORT_FLAG_LOAD_CHUNK | Entity.TELEPORT_FLAG_TELEPORT_PASSENGERS, // preserve behavior with old API: dismount the entity so it can teleport
+                 (Entity entityTp) -> {
