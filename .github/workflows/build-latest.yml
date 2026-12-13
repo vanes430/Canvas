@@ -1,9 +1,9 @@
 name: Build & Release Latest
 
-# Builds the Canvas paperclip jar from ver/26.1.2 on every push and recreates
-# the `latest` release (delete + create) so its tag commit and publish date
-# always reflect the newest build. The artifact is the self-contained Paperclip
-# — drop-in replacement for the root server.jar (it extracts
+# Builds the Canvas paperclip jar from ver/26.1.2 on every push and publishes
+# a numbered `build-<N>` release marked `--latest` with fastfetch-style
+# changelog notes. The artifact is the self-contained Paperclip — drop-in
+# replacement for the root server.jar (it extracts
 # versions/<mc>/canvas-*.jar on boot).
 
 on:
@@ -78,30 +78,130 @@ jobs:
       - name: Build paperclip jar
         run: ./gradlew createPaperclipJar --console=plain
 
-      - name: Delete previous latest release
+      - name: Publish numbered release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete latest --cleanup-tag -y || true
-
-      - name: Create fresh latest release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           JAR=$(ls canvas-server/build/libs/canvas-paperclip-*.jar | head -1)
           JAR_NAME=$(basename "$JAR")
+          TAG="build-${{ env.BUILD_NUMBER }}"
+          TITLE="Canvas 26.1.2 — Build ${{ env.BUILD_NUMBER }}"
           SHA=$(git rev-parse --short HEAD)
           BRANCH=$(git branch --show-current)
-          gh release create latest "$JAR" \
-            --title "Canvas 26.1.2 — latest build (${{ env.BUILD_NUMBER }})" \
-            --notes "Auto-built from \`${BRANCH}\` @ \`${SHA}\` on $(date -u '+%Y-%m-%d %H:%M UTC').
 
-          The \`latest\` release is deleted and recreated on every push so its
-          tag commit and date always reflect the newest build.
+          PREV_TAG=$(gh release list --exclude-drafts --exclude-pre-releases --limit 20 --json tagName --jq '[.[] | select(.tagName | startswith("build-")) | select(.tagName != "'"$TAG"'")][0].tagName // empty' 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ] && git rev-parse --verify "refs/tags/$PREV_TAG" >/dev/null 2>&1; then
+            RANGE="${PREV_TAG}..HEAD"
+          elif git rev-parse --verify 3bd0b873 >/dev/null 2>&1; then
+            PREV_TAG=""
+            RANGE="3bd0b873..HEAD"
+          else
+            PREV_TAG=""
+            RANGE="HEAD~15..HEAD"
+          fi
 
-          Artifact: \`${JAR_NAME}\` — self-contained Paperclip; replace the
-          root \`server.jar\` with it and boot (it re-extracts \`versions/26.1.2/canvas-26.1.2.jar\`).
-          Remember a numeric \`BUILD_NUMBER\` in local builds — the \`local-SNAPSHOT\`
-          token breaks downstream version parsers.
+          NOTES_FILE=$(mktemp)
+          PREV_TAG="$PREV_TAG" TAG="$TAG" REPO="$REPO" JAR_NAME="$JAR_NAME" BRANCH="$BRANCH" SHA="$SHA" RANGE="$RANGE" python3 - <<'PY' > "$NOTES_FILE"
+          import os
+          import re
+          import subprocess
 
-          Backport stream & status: see \`BACKPORTS.md\`." \
-            --latest
+          range_spec = os.environ["RANGE"]
+          prev_tag = os.environ.get("PREV_TAG", "").strip()
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          jar_name = os.environ["JAR_NAME"]
+          branch = os.environ["BRANCH"]
+          sha = os.environ["SHA"]
+
+          raw = subprocess.check_output(
+              ["git", "log", "--no-merges", "--format=%h%x1f%s%x1f%b%x1e", range_spec],
+              text=True,
+          )
+
+          perf = []
+          fixes = []
+          docs_ci = []
+
+          skip_prefixes = (
+              "gpl-3.0 attribution",
+              "backported from",
+              "backport of",
+              "adapted from",
+              "signed-off-by:",
+              "co-authored-by:",
+          )
+
+          def first_detail(body: str) -> str:
+              kept = []
+              for line in body.splitlines():
+                  s = line.strip()
+                  if not s:
+                      if kept:
+                          break
+                      continue
+                  low = s.lower()
+                  if any(low.startswith(p) for p in skip_prefixes):
+                      # If attribution line also contains a trailing sentence after a period+space, keep it only if it's not pure attribution.
+                      continue
+                  kept.append(s)
+              if not kept:
+                  return ""
+              para = " ".join(kept)
+              m = re.match(r"(.+?[.!?])(?:\s|$)", para)
+              sent = m.group(1) if m else para
+              if len(sent) > 220:
+                  sent = sent[:217].rstrip() + "..."
+              return sent
+
+          for rec in raw.split("\x1e"):
+              rec = rec.strip()
+              if not rec:
+                  continue
+              parts = rec.split("\x1f", 2)
+              if len(parts) < 2:
+                  continue
+              h = parts[0].strip()
+              subj = parts[1].strip()
+              body = parts[2].strip() if len(parts) > 2 else ""
+              detail = first_detail(body)
+              entry = (subj, h, detail)
+
+              low_subj = subj.lower()
+              if low_subj.startswith("docs:") or low_subj.startswith("ci:"):
+                  docs_ci.append(entry)
+              elif any(k in low_subj for k in ("guard", "fix", "handoff", "rejection", "diagnostics", "placement", "preservation", "sleep")):
+                  fixes.append(entry)
+              else:
+                  perf.append(entry)
+
+          def emit_section(title: str, items: list) -> None:
+              if not items:
+                  return
+              print(f"### {title}")
+              for subj, h, detail in items:
+                  print(f"* {subj} (`{h}`)")
+                  if detail:
+                      print(f"    * {detail}")
+              print()
+
+          emit_section("Performance & Optimizations", perf)
+          emit_section("Bugfixes & Threading Guards", fixes)
+          emit_section("Docs & CI", docs_ci)
+
+          if prev_tag:
+              print(f"**Full Changelog**: https://github.com/{repo}/compare/{prev_tag}...{tag}")
+              print()
+
+          print(f"Artifact: `{jar_name}` (from `{branch}` @ `{sha}`) — self-contained Paperclip; replace the root `server.jar` with it and boot.")
+          PY
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE" --latest
+          else
+            gh release create "$TAG" "$JAR" --title "$TITLE" --notes-file "$NOTES_FILE" --latest
+          fi
+          rm -f "$NOTES_FILE"
