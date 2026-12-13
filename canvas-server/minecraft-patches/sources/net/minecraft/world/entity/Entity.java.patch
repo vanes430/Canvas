@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -400,8 +_,8 @@
+@@ -400,8 +_,9 @@
          return this.dimensions.makeBoundingBox(x, y, z);
      }
      // Paper end
@@ -8,6 +8,7 @@
 -    public @Nullable ServerLevel canvas$teleportingToDimension = null; // Canvas - region threading
 +    public volatile io.canvasmc.canvas.util.@Nullable ServerLocation canvas$lastTeleportOrigin = null; // Canvas - region threading
 +    public volatile @Nullable ServerLevel canvas$teleportingToDimension = null; // Canvas - region threading
++    public boolean canvas$placing; // Canvas - region threading
      // Paper start - rewrite chunk system
      private final boolean isHardColliding = this.moonrise$isHardCollidingUncached();
      private net.minecraft.server.level.FullChunkStatus chunkStatus;
@@ -210,7 +211,7 @@
              TicketType.TELEPORT_HOLD_TICKET, posChunk,
              ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager.MAX_TICKET_LEVEL,
              teleportHoldId
-@@ -4266,13 +_,14 @@
+@@ -4266,13 +_,16 @@
                          // we do not produce any errors here
                          return;
                      }
@@ -223,9 +224,22 @@
                      List<EntityTreeNode> fullTree = passengerTree.getFullTree();
                      for (EntityTreeNode node : fullTree) {
 +                        node.root.resetStoredPositions(); // Canvas - region threading
++                        // a teleport set off by placing it would leave the placing half done
++                        node.root.canvas$placing = true;
                          node.root.placeSingleSync(originWorld, destination, node, teleportFlags, respawning); // Canvas - region threading
                      }
  
+@@ -4285,6 +_,10 @@
+                         node.root.postChangeDimension();
+                     }
+ 
++                    for (EntityTreeNode node : fullTree) {
++                        node.root.canvas$placing = false;
++                    }
++
+                     if (teleportComplete != null) {
+                         teleportComplete.accept(Entity.this);
+                     }
 @@ -4329,6 +_,7 @@
          this.mainSupportingBlockPos = Optional.empty();
          // this is copied from teleportSetPosition
@@ -271,6 +285,18 @@
          }
  
          if ((teleportFlags & TELEPORT_FLAG_TELEPORT_PASSENGERS) != 0L) {
+@@ -4467,6 +_,11 @@
+     public final boolean teleportAsync(ServerLevel destination, Vec3 pos, @Nullable Float yaw, @Nullable Float pitch, @Nullable Vec3 velocity,
+                                        org.bukkit.event.player.PlayerTeleportEvent.TeleportCause cause, long teleportFlags,
+                                        java.util.function.Consumer<Entity> teleportComplete, boolean callEvents) {
++        // refused before any state is touched, as the state belongs to the teleport still placing the entity
++        if (this.canvas$placing) {
++            return false;
++        }
++
+         try {
+             // we silence the catch to replicate what it is in Folia
+             canvas$ensureCanTeleportAsync(destination, pos, teleportFlags);
 @@ -4629,7 +_,7 @@
      public boolean endPortalLogicAsync(BlockPos portalPos) {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot portal entity async");

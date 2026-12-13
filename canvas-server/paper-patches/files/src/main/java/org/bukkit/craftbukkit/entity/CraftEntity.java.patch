@@ -22,3 +22,17 @@
                  cause == null ? TeleportCause.UNKNOWN : cause,
                  Entity.TELEPORT_FLAG_LOAD_CHUNK | Entity.TELEPORT_FLAG_TELEPORT_PASSENGERS, // preserve behavior with old API: dismount the entity so it can teleport
                  (Entity entityTp) -> {
+@@ -1148,6 +_,13 @@
+             }
+         };
+         if (org.bukkit.Bukkit.isOwnedByCurrentRegion(this)) {
++            // Canvas start - region threading
++            // refused before the state is touched, as it belongs to the teleport still placing the entity
++            if (this.getHandle().canvas$placing) {
++                ret.complete(Boolean.FALSE);
++                return ret;
++            }
++            // Canvas end - region threading
+             run.accept(this.getHandle());
+             return ret;
+         }
