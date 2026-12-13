@@ -133,6 +133,15 @@
                          } else {
                              // Else we increment the drop count and check the amount.
                              this.dropCount++;
+@@ -2325,7 +_,7 @@
+             for (ServerLevel level : this.server.getAllLevels()) {
+                 Entity entity = packet.getEntity(level);
+                 if (entity != null) {
+-                    io.papermc.paper.threadedregions.TeleportUtils.teleport(this.player, false, entity, null, null, Entity.TELEPORT_FLAG_LOAD_CHUNK, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE, null); // Folia - region threading
++                    io.papermc.paper.threadedregions.TeleportUtils.teleport(this.player, false, entity, false, Entity.TELEPORT_FLAG_LOAD_CHUNK, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE, null); // Folia - region threading
+                     return;
+                 }
+             }
 @@ -2475,7 +_,7 @@
          command = event.getMessage().substring(1);
          // CraftBukkit end

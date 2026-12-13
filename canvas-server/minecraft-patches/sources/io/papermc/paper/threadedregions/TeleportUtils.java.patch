@@ -1,0 +1,36 @@
+--- a/io/papermc/paper/threadedregions/TeleportUtils.java
++++ b/io/papermc/paper/threadedregions/TeleportUtils.java
+@@ -10,12 +_,12 @@
+ 
+ public final class TeleportUtils {
+ 
+-    public static <T extends Entity> void teleport(final T from, final boolean useFromRootVehicle, final Entity to, final Float yaw, final Float pitch,
++    public static <T extends Entity> void teleport(final T from, final boolean useFromRootVehicle, final Entity to, final boolean copyRotation, // Canvas - region threading
+                                                    final long teleportFlags, final PlayerTeleportEvent.TeleportCause cause, final Consumer<Entity> onComplete) {
+-        teleport(from, useFromRootVehicle, to, yaw, pitch, teleportFlags, cause, onComplete, null);
++        teleport(from, useFromRootVehicle, to, copyRotation, teleportFlags, cause, onComplete, null); // Canvas - region threading
+     }
+ 
+-    public static <T extends Entity> void teleport(final T from, final boolean useFromRootVehicle, final Entity to, final Float yaw, final Float pitch,
++    public static <T extends Entity> void teleport(final T from, final boolean useFromRootVehicle, final Entity to, final boolean copyRotation, // Canvas - region threading
+                                                    final long teleportFlags, final PlayerTeleportEvent.TeleportCause cause, final Consumer<Entity> onComplete,
+                                                    final java.util.function.Predicate<T> preTeleport) {
+         // retrieve coordinates
+@@ -41,7 +_,7 @@
+                             return;
+                         }
+                         (useFromRootVehicle ? realFrom.getRootVehicle() : realFrom).teleportAsync(
+-                            ((CraftWorld)loc.getWorld()).getHandle(), pos, yaw, pitch, null, // Canvas - region threading
++                            ((CraftWorld)loc.getWorld()).getHandle(), pos, copyRotation ? loc.getYaw() : null, copyRotation ? loc.getPitch() : null, null, // Canvas - region threading
+                             cause, teleportFlags, onComplete
+                         );
+                     },
+@@ -62,7 +_,7 @@
+ 
+         final boolean scheduled = to.getBukkitEntity().taskScheduler.schedule(
+             (final Entity target) -> {
+-                positionCompletable.complete(target.getBukkitEntity().getLocation());
++                positionCompletable.complete(org.bukkit.craftbukkit.util.CraftLocation.toBukkit(target.position(), target.level(), target.getYRot(), target.getXRot())); // Canvas - region threading
+             },
+             (final Entity retired) -> {
+                 if (onComplete != null) {

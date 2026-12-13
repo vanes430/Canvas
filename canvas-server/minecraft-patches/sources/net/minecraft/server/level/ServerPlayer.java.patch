@@ -167,6 +167,15 @@
          this.ejectPassengers();
  
          // Paper start - Workaround vehicle not tracking the passenger disconnection dismount
+@@ -3193,7 +_,7 @@
+         if (this != cameraFinal) {
+             this.getBukkitEntity().taskScheduler.scheduleOrExecute((final ServerPlayer newPlayer) -> { // Canvas - region threading
+                 io.papermc.paper.threadedregions.TeleportUtils.teleport(
+-                        newPlayer, false, cameraFinal, null, null, 0L,
++                        newPlayer, false, cameraFinal, false, 0L,
+                         org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE, null,
+                         (final ServerPlayer newerPlayer) -> {
+                             return newerPlayer.camera == cameraFinal;
 @@ -3639,7 +_,7 @@
      }
  
