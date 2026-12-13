@@ -87,31 +87,42 @@
              // Paper end - Optimize network
          }
      }
-@@ -482,10 +_,55 @@
+@@ -482,9 +_,56 @@
          if (this.channel.eventLoop().inEventLoop()) {
              this.doSendPacket(packet, listener, flush);
          } else {
-+            // Canvas start - optimize packet sending
-+            if (!flush && this.channel.eventLoop() instanceof io.netty.util.concurrent.SingleThreadEventExecutor eventLoop) {
-+                eventLoop.lazyExecute(() -> this.doSendPacket(packet, listener, false));
-+                return;
-+            }
-+            // Canvas end - optimize packet sending
-             this.channel.eventLoop().execute(() -> this.doSendPacket(packet, listener, flush));
-         }
-     }
- 
+-            this.channel.eventLoop().execute(() -> this.doSendPacket(packet, listener, flush));
+-        }
+-    }
++            this.canvas$post(() -> this.doSendPacket(packet, listener, flush), !flush); // Canvas - optimize packet sending
++        }
++    }
++
 +    // Canvas start - optimize packet sending
-+    private void sendPackets(final java.util.List<PacketSendAction> sends) {
-+        if (sends.size() == 1) {
-+            final PacketSendAction send = sends.getFirst();
-+            this.sendPacket(send.packet, send.listener, send.flush);
++    private final io.canvasmc.canvas.util.PostedWrites canvas$postedWrites = new io.canvasmc.canvas.util.PostedWrites();
++
++    private void canvas$post(final Runnable write, final boolean lazy) {
++        if (lazy && this.channel.eventLoop() instanceof io.netty.util.concurrent.SingleThreadEventExecutor eventLoop) {
++            this.canvas$postedWrites.post(eventLoop::lazyExecute, write);
++            return;
++        }
++        this.canvas$postedWrites.post(this.channel.eventLoop(), write);
++    }
++
++    // Adapted to 26.1.2: keep the coalesced-flush sendPackets drain, but post it counted via canvas$post (lazily
++    // when nothing flushes, as before) so it is tracked by canvas$postedWrites. flushAction is a FlushAction in
++    // the originating batch, which contributes only the trailing flush.
++    private void sendPackets(final java.util.List<PacketSendAction> sends, final boolean flushAction) {
++        if (sends.isEmpty()) {
++            if (flushAction) {
++                this.canvas$post(this.channel::flush, false);
++            }
 +            return;
 +        }
 +
 +        this.sentPackets += sends.size();
-+        final Runnable drain = () -> { // Canvas - optimize packet sending
-+            boolean flush = false;
++        final Runnable drain = () -> {
++            boolean flush = flushAction;
 +            for (final PacketSendAction send : sends) {
 +                this.doSendPacket(send.packet, send.listener, false);
 +                flush |= send.flush;
@@ -120,13 +131,8 @@
 +            if (flush) {
 +                this.channel.flush();
 +            }
-+        }; // Canvas - optimize packet sending
-+        // Canvas start - optimize packet sending
-+        if (this.channel.eventLoop() instanceof io.netty.util.concurrent.SingleThreadEventExecutor eventLoop && Connection.noneFlush(sends)) {
-+            eventLoop.lazyExecute(drain);
-+            return;
-+        }
-+        this.channel.eventLoop().execute(drain);
++        };
++        this.canvas$post(drain, !flushAction && Connection.noneFlush(sends));
 +    }
 +
 +    private static boolean noneFlush(final java.util.List<PacketSendAction> sends) {
@@ -138,11 +144,9 @@
 +        return true;
 +    }
 +    // Canvas end - optimize packet sending
-+    // Canvas end - optimize packet sending
-+
+ 
      private void doSendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
          // Paper start - Optimize network
-         final net.minecraft.server.level.ServerPlayer player = this.getPlayer();
 @@ -522,7 +_,7 @@
          if (false && this.isConnected()) { // Folia - region threading - connection fixes
              this.flush();
@@ -152,7 +156,7 @@
              this.flushQueue(); // Folia - region threading - connection fixes
          }
      }
-@@ -570,18 +_,53 @@
+@@ -570,18 +_,65 @@
  
                  ca.spottedleaf.concurrentutil.collection.MultiThreadedQueue<WrappedConsumer> queue =
                      (ca.spottedleaf.concurrentutil.collection.MultiThreadedQueue<WrappedConsumer>)this.pendingActions;
@@ -189,12 +193,13 @@
 +                            break;
 +                        }
 +
-+                        if (!inEventLoop && (holder instanceof PacketSendAction || holder instanceof FlushAction)) {
++                        final boolean inline = inEventLoop && batch == null && this.canvas$postedWrites.isEmpty(); // Canvas - optimize packet sending
++                        if (!inline && (holder instanceof PacketSendAction || holder instanceof FlushAction)) { // Canvas - optimize packet sending
 +                            if (batch == null) {
 +                                batch = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
 +                            }
 +
-+                            // not in event loop, and is a send or flush action
++                            // send or flush action: batch it (off the event loop, or on it behind posted writes)
 +                            batch.add(holder);
 +                            continue;
 +                        }
@@ -204,6 +209,17 @@
 +                            this.submitBatch(batch);
 +                            batch = null;
 +                        }
++
++                        // Canvas start - optimize packet sending
++                        if (inEventLoop && !inline) {
++                            final WrappedConsumer consumer = holder;
++                            this.canvas$post(() -> {
++                                consumer.accept(this);
++                                this.processQueue();
++                            }, false);
++                            return true;
++                        }
++                        // Canvas end - optimize packet sending
 +
 +                        holder.accept(this);
 +                    }
@@ -217,14 +233,14 @@
  
              } finally {
                  if (!set) {
-@@ -593,6 +_,48 @@
+@@ -593,6 +_,39 @@
          return true;
          // Folia end - region threading - connection fixes
      }
 +    // Canvas start - batch queued packet writes
 +
 +    private void submitBatch(final it.unimi.dsi.fastutil.objects.ObjectArrayList<WrappedConsumer> batch) {
-+        if (batch.size() == 1) {
++        if (batch.size() == 1 && !this.channel.eventLoop().inEventLoop()) { // Canvas - optimize packet sending
 +
 +            // sendPacket and flush actions schedule onto the event loop
 +            // themselves, so no point in scheduling here
@@ -233,39 +249,53 @@
 +            return;
 +        }
 +
-+        // Canvas start - optimize packet sending
-+        // Adapted to the existing batch above: the batch already collects one
-+        // queue drain off the event loop, so hand each consecutive run of
-+        // packet sends in it to the event loop as one task (with a single
-+        // coalesced flush) instead of one task/flush per packet. A
-+        // FlushAction ends the run and is accepted after it, preserving order.
++        // Canvas start - optimize packet sending - write the batch unflushed, flush once at its end, behind the posted writes
++        // Adapted to 26.1.2: the batch already collects one queue drain's sends/flushes, so extract its sends in
++        // order (a FlushAction only contributes the trailing flush) and hand them to sendPackets as one posted
++        // drain instead of one task/flush per packet. On the event loop this posts behind any waiting posted writes.
 +        java.util.List<PacketSendAction> sends = null;
++        boolean flushAction = false;
 +        for (final WrappedConsumer wrappedConsumer : batch) {
 +            if (wrappedConsumer instanceof PacketSendAction packetSend) {
 +                if (sends == null) {
 +                    sends = new java.util.ArrayList<>();
 +                }
 +                sends.add(packetSend);
-+                continue;
++            } else {
++                flushAction = true;
 +            }
-+
-+            if (sends != null) {
-+                this.sendPackets(sends);
-+                sends = null;
-+            }
-+
-+            wrappedConsumer.accept(this);
 +        }
 +
-+        if (sends != null) {
-+            this.sendPackets(sends);
-+        }
++        this.sendPackets(sends == null ? java.util.List.of() : sends, flushAction);
 +        // Canvas end - optimize packet sending
 +    }
 +    // Canvas end - batch queued packet writes
      // Paper end - Optimize network
  
      private static final int MAX_PER_TICK = io.papermc.paper.configuration.GlobalConfiguration.get().misc.maxJoinsPerTick; // Paper - Buffer joins to world
+@@ -689,8 +_,20 @@
+         }
+ 
+         if (this.isConnected()) {
+-            this.channel.close().awaitUninterruptibly();
+-            this.disconnectionDetails = details;
++            this.disconnectionDetails = details; // Canvas - region threading
++            // Canvas start - optimize packet sending
++            if (this.channel.eventLoop().inEventLoop() && !this.canvas$postedWrites.isEmpty()) {
++                this.setReadOnly();
++                this.stopReadingPackets = true;
++                try {
++                    this.canvas$post(this.channel::close, false);
++                } catch (final RejectedExecutionException ignored) {
++                    this.channel.close();
++                }
++            } else {
++                this.channel.close().awaitUninterruptibly(); // Canvas - region threading
++            }
++            // Canvas end - optimize packet sending
+         }
+         this.becomeActive = true; // Folia - region threading
+     }
 @@ -1032,12 +_,28 @@
          }
      }
