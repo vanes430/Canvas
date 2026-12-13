@@ -172,7 +172,20 @@
              }
  
              return container;
-@@ -733,6 +_,85 @@
+@@ -727,12 +_,97 @@
+     }
+ 
+     private static @Nullable Container getEntityContainer(final Level level, final double x, final double y, final double z) {
++        // Canvas start - optimize hoppers
++        final AABB box = new AABB(x - 0.5, y - 0.5, z - 0.5, x + 0.5, y + 0.5, z + 0.5);
++        if (((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel) level).moonrise$getEntityLookup().canvas$noneOfClass((Class) Container.class, box)) {
++            return null;
++        }
++        // Canvas end - optimize hoppers
+         List<Entity> entities = level.getEntitiesOfClass( // Paper - Perf: Optimize hoppers
+-            (Class) Container.class, new AABB(x - 0.5, y - 0.5, z - 0.5, x + 0.5, y + 0.5, z + 0.5), EntitySelector.CONTAINER_ENTITY_SELECTOR // Paper - Perf: Optimize hoppers
++            (Class) Container.class, box, EntitySelector.CONTAINER_ENTITY_SELECTOR // Paper - Perf: Optimize hoppers // Canvas - optimize hoppers
+         );
          return !entities.isEmpty() ? (Container)entities.get(level.getRandom().nextInt(entities.size())) : null;
      }
  
