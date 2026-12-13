@@ -37,17 +37,23 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      # Gradle build cache ONLY (org.gradle.caching=true) — unchanged compile tasks
-      # come back FROM-CACHE. The deps/paperweight cache entries were REMOVED after
-      # measurement (runs #7/#8, 2026-12-10): restoring + re-verifying ~4.6GB of
-      # caches cost more than the upstream setup it saved (all-hit run = 7.4min vs
-      # lean-config run = 4.2min). Fresh upstream setup per run is cheaper.
+      # Gradle build cache (org.gradle.caching=true) — unchanged compile tasks
+      # come back FROM-CACHE. The full ~/.gradle/caches (~4.6GB) was avoided;
+      # instead we cache only the project-local .gradle/caches (~884MB, Mache
+      # decompile/remap) under a STATIC key so it uploads once per MC/upstream
+      # version and never re-uploads per commit.
       - name: Cache gradle build cache
         uses: actions/cache@v4
         with:
           path: ~/.gradle/caches/build-cache-1
           key: gradle-buildcache-${{ runner.os }}-${{ github.sha }}
           restore-keys: gradle-buildcache-${{ runner.os }}-
+
+      - name: Cache project weaver/mache caches
+        uses: actions/cache@v4
+        with:
+          path: .gradle/caches
+          key: project-weaver-cache-${{ runner.os }}-26.1.2-${{ hashFiles('build.gradle.kts', 'gradle.properties') }}
 
       - name: Configure git identity
         run: |
