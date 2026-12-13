@@ -1,12 +1,13 @@
 --- a/net/minecraft/world/level/material/FlowingFluid.java
 +++ b/net/minecraft/world/level/material/FlowingFluid.java
-@@ -341,30 +_,122 @@
+@@ -341,30 +_,123 @@
          final LevelReader level, final BlockPos pos, final int pass, final Direction from, final BlockState state, final FlowingFluid.SpreadContext context
      ) {
          int lowest = 1000;
 +        // Leaf start - optimize fluid spread
-+        it.unimi.dsi.fastutil.longs.LongSet visited = ((ServerLevel) level).getCurrentWorldData().slopeDistanceCacheVisited;
-+        SlopeDistanceNodeDeque queue = ((ServerLevel) level).getCurrentWorldData().slopeDistanceCacheQueue;
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = ((ServerLevel) level).getCurrentWorldData(); // Canvas - region threading
++        it.unimi.dsi.fastutil.longs.LongSet visited = worldData.slopeDistanceCacheVisited; // Canvas - region threading
++        SlopeDistanceNodeDeque queue = worldData.slopeDistanceCacheQueue; // Canvas - region threading
 +        visited.clear();
 +        queue.clear();
  

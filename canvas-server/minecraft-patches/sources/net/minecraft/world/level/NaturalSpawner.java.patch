@@ -118,6 +118,24 @@
      }
  
      private static Biome getRoughBiome(final BlockPos pos, final ChunkAccess chunk) {
+@@ -130,6 +_,7 @@
+         net.minecraft.world.level.storage.LevelData worlddata = level.getLevelData(); // CraftBukkit - Other mob type spawn tick rate
+         // CraftBukkit end
+         List<MobCategory> spawningCategories = new ArrayList<>(SPAWNING_CATEGORIES.length);
++        final long redstoneGameTime = level.getRedstoneGameTime(); // Canvas - region threading
+ 
+         for (MobCategory mobCategory : SPAWNING_CATEGORIES) {
+             // CraftBukkit start - Use per-world spawn limits
+@@ -137,7 +_,8 @@
+             int limit = mobCategory.getMaxInstancesPerChunk();
+             org.bukkit.entity.SpawnCategory spawnCategory = org.bukkit.craftbukkit.util.CraftSpawnCategory.toBukkit(mobCategory);
+             if (org.bukkit.craftbukkit.util.CraftSpawnCategory.isValidForLimits(spawnCategory)) {
+-                spawnThisTick = level.ticksPerSpawnCategory.getLong(spawnCategory) != 0 && level.getRedstoneGameTime() % level.ticksPerSpawnCategory.getLong(spawnCategory) == 0; // Folia - region threading
++                final long ticksPerSpawn = level.ticksPerSpawnCategory.getLong(spawnCategory); // Canvas - region threading
++                spawnThisTick = ticksPerSpawn != 0 && redstoneGameTime % ticksPerSpawn == 0; // Folia - region threading
+                 limit = level.getWorld().getSpawnLimit(spawnCategory);
+             }
+ 
 @@ -160,6 +_,11 @@
      public static void spawnForChunk(
          final ServerLevel level, final LevelChunk chunk, final NaturalSpawner.SpawnState state, final List<MobCategory> spawningCategories
