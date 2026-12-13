@@ -5,14 +5,14 @@
 
 | Outcome | Count |
 |---|---:|
-| Backported | 31 |
-| Skipped (not applicable) | 13 |
+| Backported | 32 |
+| Skipped (not applicable) | 12 |
 | Already present in 26.1.2 | 3 (+1 hunk) |
 | Deferred | 1 pair (2 commits) |
 
 ---
 
-## Backported fixes (31)
+## Backported fixes (32)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
@@ -47,19 +47,19 @@
 | **917** | `97d6fd44` | `900c9352` | `DONE` | Switch `LevelStorageSource.LevelDirectory.resources` to concurrent map (#272) |
 | **917** | `e197fc98` | `d53016b7` | `DONE` | Use `getLocalPlayers()` in block-destroy-progress broadcast |
 | **917** | `28c7ab99` | `27cfebb8` | `DONE` | Hard-throw `IllegalStateException` on async teleport during login or logout |
+| **952** | `332533c7` | `384491a9` | `DONE` (adapted) | Cast `WaypointTransmitter` to `LivingEntity` (not `ServerPlayer`) in `RegionThreadingWaypointManager` |
 
 > Full technical notes and adaptation details for each commit live in the fork commit messages (`git show <fork-hash>`).
 
 ---
 
-## Skipped — not applicable to 26.1.2 (13)
+## Skipped — not applicable to 26.1.2 (12)
 
 | Upstream | Policy | Reason |
 |---|---|---|
 | `3d5c3d14` | Cannot occur | NPE lives in 26.2's `LockedReference` `PerWorldDistanceConfig`; 26.1.2 uses null-proof `AtomicInteger(-1)`. |
 | `0d4958ba` | Already present / policy-a | `Projectile.setPos` already null-guards; `CanvasRegionizedWorldData` absent. |
 | `86aa9cb1` | Policy-a | `regionTransferState` absent; 26.1.2 sets transfer fields after both prechecks. |
-| `332533c7` | Policy-a | `shouldScheduleBasedOnDistance` absent (26.2 waypoints rewrite). |
 | `9584ea5c` | Policy-a | `enchantCommand.uncapMaxLevel` config absent in 26.1.2. |
 | `54115b94` | Policy-a | `MobCapsSubCommand` absent (26.2 feature `a7d7a7b6`). |
 | `3697b18a` `d64886d6` `66e05fb3` | Policy-a | `AbstractCommandExecution` absent (26.2 command restructure `f9549a2d`). |
@@ -74,7 +74,6 @@
 - `3d5c3d14`: 26.1.2's `PerWorldDistanceConfig.java` uses `AtomicInteger` with `-1` sentinel — `.get()` never unboxes null.
 - `0d4958ba`: `Projectile.setPos` already null-guards `getCurrentWorldData()`; `CanvasRegionizedWorldData.getCanvasWorldData()` does not exist in 26.1.2.
 - `86aa9cb1`: `clearRegionTransferState`/`regionTransferState`/`transferStateLock` absent (grep-verified); `canvas$lastTeleportOrigin` etc. are written after prechecks (`Entity.java` ~4614 vs 4513/4561).
-- `332533c7`: `shouldScheduleBasedOnDistance` absent across 26.1.2 (grep-verified).
 - `9584ea5c`: `EnchantCommand.java` has no Canvas config lines (grep-verified).
 - `54115b94`: `MobCapsSubCommand.java` absent.
 - `3697b18a` / `d64886d6` / `66e05fb3`: `AbstractCommandExecution.java` absent.

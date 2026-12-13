@@ -6,8 +6,8 @@ This branch (`ver/26.1.2`) forks [Canvas](https://github.com/CraftCanvasMC/Canva
 
 | Campaign | Source range | Triaged | Backported | Skipped | Already present | Deferred | Log |
 |---|---|---:|---:|---:|---:|---:|---|
-| **26.2 fixes** | `ver/26.1.2..ver/26.2` (284 commits) | 49 | 31 | 13 | 3 (+1 hunk) | 1 pair (2 commits) | [BACKPORTS-26.2.md](BACKPORTS-26.2.md) |
-| **26.3 fixes** | `ver/26.2..main` (103 commits) | 50 | 41 | 8 (9 commits) | — | 1 | [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
+| **26.2 fixes** | `ver/26.1.2..ver/26.2` (284 commits) | 49 | 32 | 12 | 3 (+1 hunk) | 1 pair (2 commits) | [BACKPORTS-26.2.md](BACKPORTS-26.2.md) |
+| **26.3 fixes** | `ver/26.2..main` (103 commits) | 50 | 42 | 7 (8 commits) | — | 1 | [BACKPORTS-26.3.md](BACKPORTS-26.3.md) |
 | **26.3 optimizations** | `ver/26.2..main` (separate queue) | 14 | 1 (`846f94a9`) | — | — | 13 queued | [26.3 optimizations](BACKPORTS-26.3.md#optimizations) |
 
 ## Deferred items (2)

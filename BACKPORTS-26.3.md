@@ -5,14 +5,14 @@
 
 | Outcome | Count |
 |---|---:|
-| Backported fixes | 41 (builds 908–948) |
-| Skipped (not applicable) | 8 items (9 commits) |
+| Backported fixes | 42 (builds 908–948, 951) |
+| Skipped (not applicable) | 7 items (8 commits) |
 | Deferred | 1 (`fd6328d3`) |
 | Optimizations (separate queue) | 1 backported (build 949), 13 queued |
 
 ---
 
-## Backported fixes (41)
+## Backported fixes (42)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
@@ -57,18 +57,18 @@
 | **946** | `bb9abef5` | `77f80835` | `DONE` | Replace criterion-trigger `scheduleOrExecute` wrappers with strict same-region `isTickThreadFor` guards (#369) |
 | **947** | `5d695174` | `e694a002` | `DONE` (adapted) | Add `ensureTickThread` guards to shoulder-entity release/get and snap getters to player position (#346) |
 | **948** | `a0176e8e` | `e260bbef` | `DONE` (adapted) | Restore Moonrise `BalancedPrioritisedThreadPool.OrderedStreamGroup.Queue` field types on `ChunkTaskScheduler` (#349) |
+| **951** | `681ece82` | `022bdf7f` | `DONE` | Use `this.getWorld(name)` in `CraftServer.unloadWorldAsync(String, ...)` so world names are lowercased |
 
 > Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
 
 ---
 
-## Skipped — not applicable to 26.1.2 (8 items, 9 commits)
+## Skipped — not applicable to 26.1.2 (7 items, 8 commits)
 
 | Upstream | Policy | Reason |
 |---|---|---|
 | `2949565d` + `91e21cec` | Policy-a | Targets 26.2 teleport inventory-close blocks & allied-rules API absent in 26.1.2. |
 | `92e2858d` | Cannot occur | 26.1.2 `LAST_SAVE_ABSENT` placeholder is already `nanoTime`-consistent. |
-| `681ece82` | Policy-a | `unloadWorldAsync` method is a 26.2 addition (absent in 26.1.2). |
 | `15e77434` | Policy-a | Targets 26.2 `AbstractCommandExecution` (absent in 26.1.2). |
 | `82c2c551` | Policy-a | Targets 26.2 `AbstractCommandExecution` command chains (absent in 26.1.2). |
 | `080f4bf9` | Policy-a | `ExplorationMapFunction` has no `claimStructureAt`; `StructureStart` already uses `tryReference()`. |
@@ -80,7 +80,6 @@
 
 - `2949565d` + `91e21cec`: `Entity.java` has no `thisAsBukkit`/`getViewers()` loop; `ServerPlayer` teleport paths have no `closeContainer` block; allied-rules Paper API absent (grep-verified).
 - `92e2858d`: 26.1.2 uses `LAST_SAVE_ABSENT` (`Long.MIN_VALUE`) with `nanoTime` writes (`PlayerList:295`, `:488`, `ServerPlayer:205`) — tick/nanoTime unit mismatch does not exist here.
-- `681ece82`: `WorldUnloadResult` enum exists in `canvas-api`, but `unloadWorldAsync` method is absent from `CraftServer`/`MinecraftServer`/`DedicatedServer` (grep-verified).
 - `15e77434` / `82c2c551`: `AbstractCommandExecution`, `executeOnEntity`, `onComplete`, `ExecutionCallbacks` absent (grep-verified).
 - `080f4bf9`: `ExplorationMapFunction` (166 lines) has no `claimStructureAt`; `StructureStart.canBeReferenced()` already throws UOE `"Use tryReference()"`.
 - `cc4e7611`: Empty commit body; porting would resurrect Folia#388 on 26.1.2's pre-fix Folia base.
