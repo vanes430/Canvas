@@ -1,6 +1,6 @@
 # Why Choose This Fork Over Stock Canvas 26.1.2 / Folia?
 
-> **Target:** Minecraft **26.1.2** · **Baseline:** Canvas `ver/26.1.2` (stock build 876 → **build 996**, **120+ verified backports**)  
+> **Target:** Minecraft **26.1.2** · **Baseline:** Canvas `ver/26.1.2` (stock build 876 → **build 1006**, **130+ verified backports**)  
 > **Drop-in compatible** with your existing 26.1.2 worlds, configs, and Folia plugins — no Minecraft version upgrade required.
 
 Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia region-threading bugs, plugin-safety gaps, and high-impact optimizations in newer **Canvas 26.2 / 26.3**, **Lophine**, and **Magnolia**. This fork brings those proven fixes and optimizations back to **26.1.2** — one tested commit at a time.
@@ -12,12 +12,12 @@ Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia r
 | Feature / Area | Stock Canvas 26.1.2 | This Fork (`ver/26.1.2`) |
 |---|---|---|
 | **Async Plugin Protection** | Missing region guards on player inventory writes, `Chunk.getHandle()`, sent-chunk API, and interactive chat | **Full `TickGuard` protection** across player inventory, chunk handles, sent-chunk API, shoulder entities, scoreboards, advancements, and recipes |
-| **World Unloads & Teleports** | Can hang on world unload, lose players in transit, or kick *"moved too quickly"* on join | **Bulletproof unloads & teleports** — clean entity cleanup, region-safe respawn anchors, accurate pearl/portal landings, and zero join-teleport kicks |
+| **World Unloads & Teleports** | Can hang on world unload, lose players in transit, or kick *"moved too quickly"* on join; `/tp` can drop rotation or read stale cross-region state | **Bulletproof unloads & teleports** — clean entity cleanup, region-safe `/tp` & async teleport rotation/velocity preservation, placement re-entrancy guards, 1-tick out-of-region teleport deferral, accurate post-teleport/portal events, and region-safe respawn anchors |
 | **Block-Entity Sleeping** | Brewing stands can fall asleep with fuel/items ready; API changes don't wake campfires/furnaces | **Smart sleeping** — furnaces, brewing stands, and campfires only sleep when truly idle and wake immediately on API/inventory changes |
 | **Hoppers & Item Merging** | Re-searches empty sections and re-looks up adjacent containers every tick; slow item merge scans | **Section-aware hopper & item optimizations** — caches adjacent containers, skips empty chunk sections, filters item merge candidates by item type |
 | **XP Farms (`fastOrbs`)** | `fastOrbs` drops excess XP on award and skips merges cleanly only half the time | **Fixed `fastOrbs`** — preserves full XP amounts, prevents overflow, and merges fast orbs reliably every 2 ticks |
 | **Village & POI Contention** | World-wide monitor lock blocks all regions on village distance reads/ticks; slow POI scans | **Lock-free village distance reads** + non-blocking updates, fast bitset/column-cached POI searches, and unloaded/no-competitor job-site skips |
-| **Nether Portal Chunk Loads** | Portal farms trigger duplicate chunk-load storms and misplace portal tickets on chunk borders | **Coalesced portal chunk loads** + accurate portal ticket placement + non-blocking ticket updates |
+| **Nether Portal Chunk Loads** | Portal farms trigger duplicate chunk-load storms and keep portal destination chunks loaded for non-players | **Coalesced portal chunk loads** + accurate portal ticket placement + player-only portal destination tickets + non-blocking ticket updates |
 | **Network & Connections** | Flushes/writes packets one by one on the event loop; blocking Netty waits on disconnect/protocol switch; single giant join tab-list packet | **Batched packet writes & flush consolidation** — non-blocking Netty protocol switches/closes, chunked join tab-list packets (200/packet), 600-tick config timeout, and keepalive burst dedup |
 | **Hang & Freeze Diagnostics** | Generic watchdog stack traces without naming the culprit | **Pinpoint crash/hang reports** — prints held locks, deadlock chains, and the exact **plugin `.jar` names** behind a stuck region or shutdown hang |
 | **Vanilla & Folia Bugfixes** | Pre-26.2/26.3 baseline | **75+ upstream Canvas 26.2/26.3 fixes** (raids, Ender Dragon, `/spreadplayers`, `/clone` timing, biome pruning, book/drop rate-limits, memory leaks) |
@@ -31,7 +31,7 @@ Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia r
 - **Containers & Loot Tables:** Container broadcasts skip unchanged slots and reuse a single lazy slot copy; chests without a loot table skip unnecessary loot-table unpacking.
 - **Smart Block-Entity Sleeping:** Furnaces, brewing stands, and campfires only sleep when no work is possible and wake up reliably when modified by players or plugins.
 - **Lock-Free Village Distance & Fast POI Searches:** Eliminates the world-wide village-distance monitor bottleneck across regions, accelerates POI lookups with bitsets and per-column caching, and skips villager job-site scans when chunks are unloaded or uncontested.
-- **Coalesced Nether Portal Loads & Non-Blocking Tickets:** High-throughput portal farms share a single in-flight chunk-load request, and non-critical ticket updates avoid blocking other regions.
+- **Coalesced Nether Portal Loads & Non-Blocking Tickets:** High-throughput portal farms share a single in-flight chunk-load request, portal destination tickets are kept loaded only for players/viewers, and non-critical ticket updates avoid blocking other regions.
 - **Hot-Path Cleanup & Biome Fix:** Reduces redundant per-region world-data, tick-count, and entity-thread lookups, and fixes the 26.1.2 biome pruning bound bug.
 
 ---
@@ -39,7 +39,7 @@ Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia r
 ## Stability & Anti-Crash Highlights
 
 - **Region-Safe Plugin API Guards:** Blocks or logs off-region calls on player inventory writes, chunk handles, sent-chunk queries, shoulder entities, scoreboards, advancements, and conversation input before silent data corruption occurs.
-- **Safe Teleports, Portals, Pearls & World Unloads:** Prevents world-unload hangs, lost players during async teleports, cross-region respawn-anchor charge races, and off-region client packet exploits (pick-item, structure/test/jigsaw blocks, spectate).
+- **Safe Teleports, Portals, Pearls & World Unloads:** Prevents world-unload hangs, lost players during async teleports, cross-region respawn-anchor charge races, and off-region client packet exploits (pick-item, structure/test/jigsaw blocks, spectate); preserves rotation/velocity on `/tp` & relative async teleports, refuses re-entrant teleports during placement, defers out-of-region plugin teleports by 1 tick, and fires post-teleport/portal events on the live placed entity.
 - **Non-Blocking Netty & Connection Hardening:** Removes blocking Netty waits on protocol switches and disconnects, times out stalled configuration-stage clients after 600 ticks, and deduplicates out-of-order keepalive log/kick bursts.
 - **Memory-Leak & Shutdown Safety:** Clears retired entity tasks, fixes Spark region-thread profiling, rejects late management RPC tasks on shutdown, and adds a 15-second `disablePlugins` hang watcher.
 - **Pinpoint Watchdog Reports:** When a region stalls, watchdog/crash logs identify the blocking locks and the exact **plugin `.jar` files** involved.
