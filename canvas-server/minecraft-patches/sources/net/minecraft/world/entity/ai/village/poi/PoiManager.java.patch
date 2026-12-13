@@ -1,0 +1,26 @@
+--- a/net/minecraft/world/entity/ai/village/poi/PoiManager.java
++++ b/net/minecraft/world/entity/ai/village/poi/PoiManager.java
+@@ -52,6 +_,7 @@
+     // the vanilla tracker needs to be replaced because it does not support level removes, and we need level removes
+     // to support poi unloading
+     private final ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D villageDistanceTracker = new ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D();
++    private final java.util.concurrent.atomic.AtomicBoolean hasVillageUpdates = new java.util.concurrent.atomic.AtomicBoolean(); // Canvas - region threading
+ 
+     private static final int POI_DATA_SOURCE = 7;
+ 
+@@ -66,6 +_,7 @@
+         } else {
+             this.villageDistanceTracker.removeSource(section);
+         }
++        this.hasVillageUpdates.set(true); // Canvas - region threading
+         } // Folia - region threading
+     }
+ 
+@@ -438,6 +_,7 @@
+ 
+     @Override
+     public void tick(final BooleanSupplier haveTime) {
++        if (!this.hasVillageUpdates.compareAndSet(true, false)) return; // Canvas - region threading
+         synchronized (this.villageDistanceTracker) { // Folia - region threading
+         this.villageDistanceTracker.propagateUpdates(); // Paper - rewrite chunk system
+         } // Folia - region threading
