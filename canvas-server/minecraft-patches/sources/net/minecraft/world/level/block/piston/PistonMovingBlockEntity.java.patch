@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
++++ b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
+@@ -170,8 +_,11 @@
+ 
+                                 entity.setDeltaMovement(dx, dy, dz);
+                                 // Paper - EAR items stuck in slime pushed by a piston
+-                                entity.activatedTick = Math.max(entity.activatedTick, io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() + 10); // Folia - region threading
+-                                entity.activatedImmunityTick = Math.max(entity.activatedImmunityTick, io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() + 10); // Folia - region threading
++                                // Folia & Canvas start - region threading
++                                final long currentTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick();
++                                entity.activatedTick = Math.max(entity.activatedTick, currentTick + 10);
++                                entity.activatedImmunityTick = Math.max(entity.activatedImmunityTick, currentTick + 10);
++                                // Folia & Canvas end - region threading
+                                 // Paper end
+                                 break;
+                             }

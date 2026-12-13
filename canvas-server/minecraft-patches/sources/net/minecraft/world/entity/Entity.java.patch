@@ -58,6 +58,20 @@
          }
  
          this.firstTick = false;
+@@ -1161,8 +_,11 @@
+             if (moverType == MoverType.PISTON) {
+                 delta = this.limitPistonMovement(delta);
+                 // Paper start - EAR 2
+-                this.activatedTick = Math.max(this.activatedTick, io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() + 20); // Folia - region threading
+-                this.activatedImmunityTick = Math.max(this.activatedImmunityTick, io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() + 20); // Folia - region threading
++                // Folia & Canvas start - region threading
++                final long currentTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick();
++                this.activatedTick = Math.max(this.activatedTick, currentTick + 20);
++                this.activatedImmunityTick = Math.max(this.activatedImmunityTick, currentTick + 20);
++                // Folia & Canvas end - region threading
+                 // Paper end - EAR 2
+                 if (delta.equals(Vec3.ZERO)) {
+                     return;
 @@ -1185,6 +_,17 @@
              // Paper end
  

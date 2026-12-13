@@ -1,11 +1,93 @@
 --- a/io/papermc/paper/entity/activation/ActivationRange.java
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -143,7 +_,7 @@
+@@ -56,7 +_,7 @@
+         final Level world = entity.level();
+         io.papermc.paper.threadedregions.RegionizedWorldData worldData = world.getCurrentWorldData(); // Folia - threaded regions
+         final SpigotWorldConfig config = world.spigotConfig;
+-        final long inactiveFor = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() - entity.activatedTick; // Folia - threaded regions
++        final long inactiveFor = worldData.regionData.getCurrentTick() - entity.activatedTick; // Folia & Canvas - region threading
+         if (entity.activationType == ActivationType.VILLAGER) {
+             if (inactiveFor > config.wakeUpInactiveVillagersEvery && worldData.wakeupInactiveRemainingVillagers > 0) { // Folia - threaded regions
+                 worldData.wakeupInactiveRemainingVillagers--; // Folia - threaded regions
+@@ -130,6 +_,7 @@
+         final int flyingActivationRange = world.spigotConfig.flyingMonsterActivationRange;
+         final int villagerActivationRange = world.spigotConfig.villagerActivationRange;
+         io.papermc.paper.threadedregions.RegionizedWorldData worldData = world.getCurrentWorldData(); // Folia - threaded regions
++        final long currentTick = worldData.regionData.getCurrentTick(); // Folia & Canvas - region threading
+         worldData.wakeupInactiveRemainingAnimals = Math.min(worldData.wakeupInactiveRemainingAnimals + 1, world.spigotConfig.wakeUpInactiveAnimals); // Folia - threaded regions
+         worldData.wakeupInactiveRemainingVillagers = Math.min(worldData.wakeupInactiveRemainingVillagers + 1, world.spigotConfig.wakeUpInactiveVillagers); // Folia - threaded regions
+         worldData.wakeupInactiveRemainingMonsters = Math.min(worldData.wakeupInactiveRemainingMonsters + 1, world.spigotConfig.wakeUpInactiveMonsters); // Folia - threaded regions
+@@ -143,8 +_,8 @@
          maxRange = Math.max(maxRange, villagerActivationRange);
          maxRange = Math.min((world.spigotConfig.simulationDistance << 4) - 8, maxRange);
  
 -        for (final Player player : world.getLocalPlayers()) { // Folia - region threading
+-            player.activatedTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia - region threading
 +        for (final Player player : worldData.getLocalPlayers()) { // Folia & Canvas - region threading
-             player.activatedTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia - region threading
++            player.activatedTick = currentTick; // Folia & Canvas - region threading
              if (world.spigotConfig.ignoreSpectatorActivation && player.isSpectator()) {
                  continue;
+             }
+@@ -173,7 +_,7 @@
+                     continue;
+                 }
+ 
+-                ActivationRange.activateEntity(entity, bbByType); // Folia - threaded regions
++                ActivationRange.activateEntity(entity, bbByType, currentTick); // Folia & Canvas - region threading
+             }
+         }
+     }
+@@ -183,14 +_,14 @@
+      *
+      * @param entity
+      */
+-    private static void activateEntity(final Entity entity, final AABB[] bbByType) { // Folia - threaded regions
+-        if (io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() > entity.activatedTick) { // Folia - threaded regions
++    private static void activateEntity(final Entity entity, final AABB[] bbByType, final long currentTick) { // Folia & Canvas - region threading
++        if (currentTick > entity.activatedTick) { // Folia & Canvas - region threading
+             if (entity.defaultActivationState) {
+-                entity.activatedTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia - threaded regions
++                entity.activatedTick = currentTick; // Folia & Canvas - region threading
+                 return;
+             }
+             if (bbByType[entity.activationType.ordinal()].intersects(entity.getBoundingBox())) { // Folia - threaded regions
+-                entity.activatedTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia - threaded regions
++                entity.activatedTick = currentTick; // Folia & Canvas - region threading
+             }
+         }
+     }
+@@ -212,10 +_,11 @@
+         if (entity.getRemainingFireTicks() > 0) {
+             return 2;
+         }
+-        if (entity.activatedImmunityTick >= io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick()) { // Folia - threaded regions
++        final long currentTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia & Canvas - region threading
++        if (entity.activatedImmunityTick >= currentTick) { // Folia & Canvas - region threading
+             return 1;
+         }
+-        final long inactiveFor = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() - entity.activatedTick; // Folia - threaded regions
++        final long inactiveFor = currentTick - entity.activatedTick; // Folia & Canvas - region threading
+         if ((entity.activationType != ActivationType.WATER && entity.isInWater() && entity.isPushedByFluid())) {
+             return 100;
+         }
+@@ -312,16 +_,17 @@
+             return true;
+         }
+ 
+-        boolean isActive = entity.activatedTick >= io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia - threaded regions
++        final long currentTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick(); // Folia & Canvas - region threading
++        boolean isActive = entity.activatedTick >= currentTick; // Folia & Canvas - region threading
+         entity.isTemporarilyActive = false;
+ 
+         // Should this entity tick?
+         if (!isActive) {
+-            if ((io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() - entity.activatedTick - 1) % 20 == 0) { // Folia - threaded regions
++            if ((currentTick - entity.activatedTick - 1) % 20 == 0) { // Folia & Canvas - region threading
+                 // Check immunities every 20 ticks.
+                 final int immunity = checkEntityImmunities(entity);
+                 if (immunity >= 0) {
+-                    entity.activatedTick = io.papermc.paper.threadedregions.RegionizedServer.getCurrentTick() + immunity; // Folia - threaded regions
++                    entity.activatedTick = currentTick + immunity; // Folia & Canvas - region threading
+                 } else {
+                     entity.isTemporarilyActive = true;
+                 }
