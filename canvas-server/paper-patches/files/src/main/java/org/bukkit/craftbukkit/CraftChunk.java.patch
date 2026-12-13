@@ -1,5 +1,13 @@
 --- a/src/main/java/org/bukkit/craftbukkit/CraftChunk.java
 +++ b/src/main/java/org/bukkit/craftbukkit/CraftChunk.java
+@@ -74,6 +_,7 @@
+     }
+ 
+     public ChunkAccess getHandle(ChunkStatus chunkStatus) {
++        io.canvasmc.canvas.util.TickGuard.guard(this.x, this.z, this.level, "Cannot access chunk async"); // Canvas - region guards
+         // Paper start - chunk system
+         net.minecraft.world.level.chunk.LevelChunk full = this.level.getChunkIfLoaded(this.x, this.z);
+         if (full != null) {
 @@ -136,10 +_,13 @@
          int index = 0;
          ChunkAccess chunk = this.getHandle(ChunkStatus.FULL);
