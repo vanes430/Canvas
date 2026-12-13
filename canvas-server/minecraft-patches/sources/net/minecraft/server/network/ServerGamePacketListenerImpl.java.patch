@@ -34,6 +34,64 @@
              this.player.level().getChunkSource().move(this.player); // CraftBukkit
          }
      }
+@@ -1074,7 +_,7 @@
+         PacketUtils.ensureRunningOnSameThread(packet, this, level);
+         BlockPos pos = packet.pos();
+         if (this.player.isWithinBlockInteractionRange(pos, 1.0)) {
+-            if (level.isLoaded(pos)) {
++            if (level.isLoaded(pos) && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(level, pos)) { // Canvas - region threading - do not handle off-region packets
+                 BlockState blockState = level.getBlockState(pos);
+                 boolean includeData = this.player.hasInfiniteMaterials() && packet.includeData();
+                 ItemStack itemStack = blockState.getCloneItemStack(level, pos, includeData);
+@@ -1107,7 +_,7 @@
+         ServerLevel level = this.player.level();
+         PacketUtils.ensureRunningOnSameThread(packet, this, level);
+         Entity entity = level.getEntityOrPart(packet.id());
+-        if (entity != null && this.player.isWithinEntityInteractionRange(entity, 3.0)) {
++        if (entity != null && this.player.isWithinEntityInteractionRange(entity, 3.0) && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(entity)) { // Canvas - region threading - do not handle off-region packets
+             ItemStack itemStack = entity.getPickResult();
+             if (itemStack != null && !itemStack.isEmpty()) {
+                 this.tryPickItem(itemStack, null, entity, packet.includeData()); // Paper - Extend PlayerPickItemEvent API
+@@ -1214,6 +_,9 @@
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+         if (this.player.canUseGameMasterBlocks()) {
+             BlockPos blockPos = packet.getPos();
++            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), blockPos)) { // Canvas - region threading - do not handle off-region packets
++                return;
++            }
+             BlockState state = this.player.level().getBlockState(blockPos);
+             if (this.player.level().getBlockEntity(blockPos) instanceof StructureBlockEntity structure) {
+                 structure.setMode(packet.getMode());
+@@ -1267,6 +_,9 @@
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+         if (this.player.canUseGameMasterBlocks()) {
+             BlockPos blockPos = packet.position();
++            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), blockPos)) { // Canvas - region threading - do not handle off-region packets
++                return;
++            }
+             BlockState initialState = this.player.level().getBlockState(blockPos);
+             if (this.player.level().getBlockEntity(blockPos) instanceof TestBlockEntity testBlock) {
+                 testBlock.setMode(packet.mode());
+@@ -1281,6 +_,9 @@
+     public void handleTestInstanceBlockAction(final ServerboundTestInstanceBlockActionPacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+         BlockPos pos = packet.pos();
++        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), pos)) { // Canvas - region threading - do not handle off-region packets
++            return;
++        }
+         if (this.player.canUseGameMasterBlocks() && this.player.level().getBlockEntity(pos) instanceof TestInstanceBlockEntity blockEntity) {
+             if (packet.action() != ServerboundTestInstanceBlockActionPacket.Action.QUERY
+                 && packet.action() != ServerboundTestInstanceBlockActionPacket.Action.INIT) {
+@@ -1326,6 +_,9 @@
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+         if (this.player.canUseGameMasterBlocks()) {
+             BlockPos blockPos = packet.getPos();
++            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), blockPos)) { // Canvas - region threading - do not handle off-region packets
++                return;
++            }
+             BlockState state = this.player.level().getBlockState(blockPos);
+             if (this.player.level().getBlockEntity(blockPos) instanceof JigsawBlockEntity jigsaw) {
+                 jigsaw.setName(packet.getName());
 @@ -1344,7 +_,7 @@
      @Override
      public void handleJigsawGenerate(final ServerboundJigsawGeneratePacket packet) {
@@ -84,6 +142,15 @@
              LOGGER.error(
                  "Received unsigned command packet from {}, but the command requires signable arguments: {}", this.player.getGameProfile().name(), command
              );
+@@ -3059,7 +_,7 @@
+             this.player.resetLastActionTime();
+             ServerLevel level = this.player.level();
+             Entity target = level.getEntityOrPart(packet.entityId());
+-            if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
++            if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition()) && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(target)) { // Canvas - region threading - do not handle off-region packets
+                 if (this.player.isWithinEntityInteractionRange(target.getBoundingBox(), io.papermc.paper.configuration.GlobalConfiguration.get().misc.clientInteractionLeniencyDistance.or(3.0))) { // Paper - configurable lenience
+                     if (target.isPickable()) {
+                         this.player.setCamera(target);
 @@ -3683,7 +_,7 @@
                  return;
              }
