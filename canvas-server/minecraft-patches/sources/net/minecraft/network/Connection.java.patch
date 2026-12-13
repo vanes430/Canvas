@@ -1,5 +1,22 @@
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
+@@ -64,6 +_,7 @@
+     private static final ProtocolInfo<ServerHandshakePacketListener> INITIAL_PROTOCOL = HandshakeProtocols.SERVERBOUND;
+     private final PacketFlow receiving;
+     private volatile boolean sendLoginDisconnect = true;
++    private volatile boolean canvas$switchingOutbound; // Canvas - region threading
+     private final Queue<WrappedConsumer> pendingActions = new ca.spottedleaf.concurrentutil.collection.MultiThreadedQueue<>(); // Paper - Optimize network // Folia - region threading - connection fixes
+     public Channel channel;
+     public SocketAddress address;
+@@ -74,7 +_,7 @@
+     // Spigot end
+     private volatile @Nullable PacketListener disconnectListener;
+     private volatile @Nullable PacketListener packetListener;
+-    private @Nullable DisconnectionDetails disconnectionDetails;
++    private volatile @Nullable DisconnectionDetails disconnectionDetails; // Canvas - region threading
+     private boolean encrypted;
+     private final java.util.concurrent.atomic.AtomicBoolean disconnectionHandled = new java.util.concurrent.atomic.AtomicBoolean(false); // Folia - region threading - may be called concurrently during configuration stage
+     private int receivedPackets;
 @@ -213,7 +_,7 @@
                      if (player != null) player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.TIMED_OUT; // Paper - Add API for quit reason
                      this.disconnect(Component.translatable("disconnect.timeout"));
@@ -9,6 +26,35 @@
                      PacketListener listener = this.packetListener;
                      DisconnectionDetails details;
                      if (listener != null) {
+@@ -336,17 +_,19 @@
+         }
+     }
+ 
+-    private static void syncAfterConfigurationChange(final ChannelFuture future) {
+-        try {
+-            future.syncUninterruptibly();
+-        } catch (Exception e) {
+-            if (e instanceof ClosedChannelException) {
+-                LOGGER.info("Connection closed during protocol change");
+-            } else {
+-                throw e;
+-            }
++    // Canvas start - region threading
++    private void canvas$afterConfigurationChange(final ChannelFuture future) {
++        if (future.isSuccess()) {
++            return;
++        }
++
++        if (future.cause() instanceof ClosedChannelException) {
++            LOGGER.info("Connection closed during protocol change");
++        } else {
++            this.channel.pipeline().fireExceptionCaught(future.cause());
+         }
+     }
++    // Canvas end - region threading
+ 
+     public <T extends PacketListener> void setupInboundProtocol(final ProtocolInfo<T> protocol, final T packetListener) {
+         this.validateListener(protocol, packetListener);
 @@ -354,6 +_,7 @@
              throw new IllegalStateException("Invalid inbound protocol: " + protocol.id());
          }
@@ -17,17 +63,14 @@
          this.packetListener = packetListener;
          this.disconnectListener = null;
          UnconfiguredPipelineHandler.InboundConfigurationTask configMessage = UnconfiguredPipelineHandler.setupInboundProtocol(protocol);
-@@ -363,8 +_,45 @@
+@@ -363,8 +_,42 @@
              configMessage = configMessage.andThen(ctx -> ctx.pipeline().addAfter(HandlerNames.DECODER, HandlerNames.BUNDLER, newBundler));
          }
  
 -        syncAfterConfigurationChange(this.channel.writeAndFlush(configMessage));
 -    }
 +        // Canvas start - async protocol switch
-+        ChannelFuture cf = this.channel.writeAndFlush(configMessage);
-+        if (io.canvasmc.canvas.GlobalConfiguration.getInstance().networking.asyncProtocolSwitch && ca.spottedleaf.moonrise.common.util.TickThread.isTickThread()) {
-+            cf.addListener((ChannelFutureListener) Connection::syncAfterConfigurationChange);
-+        } else syncAfterConfigurationChange(cf);
++        this.channel.writeAndFlush(configMessage).addListener((ChannelFutureListener) this::canvas$afterConfigurationChange);
 +        // Canvas end - async protocol switch
 +    }
 +    // Canvas start - async protocol switch
@@ -55,7 +98,7 @@
 +        );
 +
 +        if (io.canvasmc.canvas.GlobalConfiguration.getInstance().networking.asyncProtocolSwitch) {
-+            future.addListener((ChannelFutureListener) Connection::syncAfterConfigurationChange);
++            future.addListener((ChannelFutureListener) this::canvas$afterConfigurationChange); // Canvas - region threading
 +            return future;
 +        }
 +
@@ -65,6 +108,45 @@
  
      public void setupOutboundProtocol(final ProtocolInfo<?> protocol) {
          if (protocol.flow() != this.getSending()) {
+@@ -379,8 +_,36 @@
+         }
+ 
+         boolean isLoginProtocol = protocol.id() == ConnectionProtocol.LOGIN;
+-        syncAfterConfigurationChange(this.channel.writeAndFlush(configMessage.andThen(ctx -> this.sendLoginDisconnect = isLoginProtocol)));
+-    }
++        // Canvas start - region threading
++        final UnconfiguredPipelineHandler.OutboundConfigurationTask switchTask = configMessage.andThen(ctx -> this.sendLoginDisconnect = isLoginProtocol);
++        // Adapted to 26.1.2: always join the ordered send queue (also on the event loop) so the switch stays behind
++        // packets already counted in canvas$postedWrites; processQueue posts it via canvas$post when needed.
++        this.pendingActions.add(new WrappedConsumer(connection -> connection.canvas$switchOutbound(switchTask)));
++        this.flushQueue();
++        // Canvas end - region threading
++    }
++
++    // Canvas start - region threading
++    private void canvas$switchOutbound(final UnconfiguredPipelineHandler.OutboundConfigurationTask switchTask) {
++        this.canvas$switchingOutbound = true;
++        final Runnable writeSwitch = () -> this.channel.writeAndFlush(switchTask).addListener((ChannelFutureListener) future -> {
++            this.canvas$switchingOutbound = false;
++            this.canvas$afterConfigurationChange(future);
++            this.flushQueue();
++        });
++        if (this.channel.eventLoop().inEventLoop()) {
++            writeSwitch.run();
++        } else {
++            // Adapted to 26.1.2: writeAndFlush off the event loop could overtake lazily counted posted writes, so
++            // post the switch behind them (counted) instead of writing it directly from this thread.
++            try {
++                this.canvas$post(writeSwitch, false);
++            } catch (final RejectedExecutionException ignored) {
++                writeSwitch.run();
++            }
++        }
++    }
++    // Canvas end - region threading
+ 
+     public void setListenerForServerboundHandshake(final PacketListener packetListener) {
+         if (this.packetListener != null) {
 @@ -432,6 +_,12 @@
      }
  
@@ -156,6 +238,15 @@
              this.flushQueue(); // Folia - region threading - connection fixes
          }
      }
+@@ -550,7 +_,7 @@
+     }
+ 
+     private boolean canWritePackets() {
+-        return canWrite(this.pendingActions.peek());
++        return !this.canvas$switchingOutbound && canWrite(this.pendingActions.peek()); // Canvas - region threading
+     }
+     // Folia end - region threading - connection fixes
+ 
 @@ -570,18 +_,65 @@
  
                  ca.spottedleaf.concurrentutil.collection.MultiThreadedQueue<WrappedConsumer> queue =
@@ -187,7 +278,7 @@
 +                    for (;;) {
 +                        // synchronise so that queue clears appear atomic
 +                        synchronized (queue) {
-+                            holder = queue.pollIf(Connection::canWrite);
++                            holder = this.canvas$switchingOutbound ? null : queue.pollIf(Connection::canWrite); // Canvas - region threading
 +                        }
 +                        if (holder == null) {
 +                            break;
@@ -290,7 +381,7 @@
 +                    this.channel.close();
 +                }
 +            } else {
-+                this.channel.close().awaitUninterruptibly(); // Canvas - region threading
++                this.channel.close(); // Canvas - region threading
 +            }
 +            // Canvas end - optimize packet sending
          }
