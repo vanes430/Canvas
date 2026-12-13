@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/inventory/AbstractContainerMenu.java
++++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
+@@ -259,6 +_,7 @@
+     public void broadcastChanges() {
+         for (int i = 0; i < this.slots.size(); i++) {
+             ItemStack current = this.slots.get(i).getItem();
++            if (ItemStack.matches(this.lastSlots.get(i), current) && (this.suppressRemoteUpdates || this.remoteSlots.get(i).matches(current))) continue; // Canvas - optimize container broadcasts
+             Supplier<ItemStack> currentCopy = Suppliers.memoize(current::copy);
+             this.triggerSlotListeners(i, current, currentCopy);
+             this.synchronizeSlotToRemote(i, current, currentCopy);
