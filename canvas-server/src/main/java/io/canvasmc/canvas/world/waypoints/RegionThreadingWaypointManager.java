@@ -9,6 +9,7 @@ import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.waypoints.ServerWaypointManager;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.waypoints.WaypointTransmitter;
 import org.jspecify.annotations.NonNull;
@@ -30,7 +31,7 @@ public class RegionThreadingWaypointManager extends ServerWaypointManager {
      * The idea here is simple enough: as players get farther apart, updates become less frequent. This system works
      * great for region threading, where players are usually scattered across huge distances.
      * <br><br>
-     * In practice, it's used by {@link #shouldScheduleBasedOnDistance(ServerPlayer, ServerPlayer)} like this:
+     * In practice, it's used by {@link #shouldScheduleBasedOnDistance(LivingEntity, ServerPlayer)} like this:
      * <pre>{@code
      * probability = 1 / (1 + (distance / SCALE)^2)
      * }</pre>
@@ -47,7 +48,7 @@ public class RegionThreadingWaypointManager extends ServerWaypointManager {
     private final MultiThreadedQueue<ServerPlayer> players = new MultiThreadedQueue<>();
     private final ServerLevel level;
 
-    private boolean shouldScheduleBasedOnDistance(@NonNull ServerPlayer origin, ServerPlayer target) {
+    private boolean shouldScheduleBasedOnDistance(@NonNull LivingEntity origin, ServerPlayer target) {
         final double scaled = origin.distanceTo(target) / scale;
         return origin.random.nextDouble() < (1.0 / (1.0 + (scaled * scaled)));
     }
@@ -89,7 +90,10 @@ public class RegionThreadingWaypointManager extends ServerWaypointManager {
         if (isLocatorBarDisabled()) return;
         if (!waypoints.contains(waypoint)) return;
 
-        final ServerPlayer updating = (ServerPlayer) waypoint;
+        // the living entity class is what implements the transmitter interface,
+        // so we can safely cast to that
+
+        final LivingEntity updating = (LivingEntity) waypoint;
 
         for (ServerPlayer player : players) {
             if (player == updating) continue;
