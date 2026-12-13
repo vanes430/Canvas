@@ -1,10 +1,11 @@
 --- a/net/minecraft/world/entity/ai/village/poi/PoiManager.java
 +++ b/net/minecraft/world/entity/ai/village/poi/PoiManager.java
-@@ -52,6 +_,7 @@
+@@ -52,6 +_,8 @@
      // the vanilla tracker needs to be replaced because it does not support level removes, and we need level removes
      // to support poi unloading
      private final ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D villageDistanceTracker = new ca.spottedleaf.moonrise.common.misc.Delayed26WayDistancePropagator3D();
 +    private final java.util.concurrent.atomic.AtomicBoolean hasVillageUpdates = new java.util.concurrent.atomic.AtomicBoolean(); // Canvas - region threading
++    private final java.util.concurrent.locks.StampedLock villageLevelLock = new java.util.concurrent.locks.StampedLock(); // Canvas - region threading
  
      private static final int POI_DATA_SOURCE = 7;
  
@@ -16,11 +17,55 @@
          } // Folia - region threading
      }
  
-@@ -438,6 +_,7 @@
+@@ -422,12 +_,19 @@
+     }
+ 
+     public int sectionsToVillage(final SectionPos sectionPos) {
+-        synchronized (this.villageDistanceTracker) { // Folia - region threading
+         // Paper start - rewrite chunk system
+-        this.villageDistanceTracker.propagateUpdates();
++        // Canvas start - region threading
++        this.propagateVillageUpdates();
++        final long stamp = this.villageLevelLock.readLock();
++        try {
++        // Canvas end - region threading
+         return convertBetweenLevels(this.villageDistanceTracker.getLevel(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionKey(sectionPos)));
++        // Canvas start - region threading
++        } finally {
++            this.villageLevelLock.unlockRead(stamp);
++        }
++        // Canvas end - region threading
+         // Paper end - rewrite chunk system
+-        } // Folia - region threading
+     }
+ 
+     private boolean isVillageCenter(final long sectionPos) {
+@@ -438,10 +_,24 @@
  
      @Override
      public void tick(final BooleanSupplier haveTime) {
-+        if (!this.hasVillageUpdates.compareAndSet(true, false)) return; // Canvas - region threading
-         synchronized (this.villageDistanceTracker) { // Folia - region threading
-         this.villageDistanceTracker.propagateUpdates(); // Paper - rewrite chunk system
-         } // Folia - region threading
+-        synchronized (this.villageDistanceTracker) { // Folia - region threading
+-        this.villageDistanceTracker.propagateUpdates(); // Paper - rewrite chunk system
+-        } // Folia - region threading
+-    }
++        this.propagateVillageUpdates(); // Paper - rewrite chunk system // Canvas - region threading
++    }
++
++    // Canvas start - region threading
++    private void propagateVillageUpdates() {
++        if (!this.hasVillageUpdates.get()) return;
++        synchronized (this.villageDistanceTracker) {
++            if (!this.hasVillageUpdates.get()) return;
++            final long stamp = this.villageLevelLock.writeLock();
++            try {
++                this.hasVillageUpdates.set(false);
++                this.villageDistanceTracker.propagateUpdates();
++            } finally {
++                this.villageLevelLock.unlockWrite(stamp);
++            }
++        }
++    }
++    // Canvas end - region threading
+ 
+     @Override
+     public void setDirty(final long sectionPos) { // Paper - public
