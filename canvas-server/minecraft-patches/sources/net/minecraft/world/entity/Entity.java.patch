@@ -226,6 +226,14 @@
                          node.root.placeSingleSync(originWorld, destination, node, teleportFlags, respawning); // Canvas - region threading
                      }
  
+@@ -4329,6 +_,7 @@
+         this.mainSupportingBlockPos = Optional.empty();
+         // this is copied from teleportSetPosition
+         this.movementThisTick.clear();
++        this.finalMovementsThisTick.clear(); // Canvas - region threading
+     }
+ 
+     protected void teleportSyncSameRegion(Vec3 pos, Float yaw, Float pitch, Vec3 velocity) {
 @@ -4409,6 +_,26 @@
      private void canvas$ensureCanTeleportAsync(ServerLevel destination, Vec3 pos, long teleportFlags) throws TeleportValidationException {
          ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread(this, "Cannot teleport entity async");
