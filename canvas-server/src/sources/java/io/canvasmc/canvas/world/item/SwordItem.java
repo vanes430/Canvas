@@ -44,7 +44,7 @@ public class SwordItem extends Item {
                 return equippable.swapWithEquipmentSlot(itemInHand, player);
             } else {
                 BlocksAttacks blocksAttacks = itemInHand.get(DataComponents.BLOCKS_ATTACKS);
-                if (blocksAttacks != null) {
+                if (blocksAttacks != null && !BLOCKS_ATTACKS.equals(blocksAttacks)) {
                     player.startUsingItem(hand);
                     return InteractionResult.CONSUME;
                 } else {
@@ -59,6 +59,7 @@ public class SwordItem extends Item {
                         return InteractionResult.CONSUME;
                     }
                     // Canvas end - implement sword blocking
+                    if (blocksAttacks != null) itemInHand.remove(DataComponents.BLOCKS_ATTACKS);
                     return InteractionResult.PASS;
                 }
             }
