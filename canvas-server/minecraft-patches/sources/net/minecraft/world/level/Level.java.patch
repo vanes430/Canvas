@@ -32,6 +32,15 @@
              if (previous != null) {
                  return previous.getHandle();
              }
+@@ -1108,7 +_,7 @@
+         if (worldData.captureBlockStates) { // Folia - region threading
+             final CraftBlockState snapshot;
+             if (!worldData.capturedBlockStates.containsKey(pos)) { // Folia - region threading
+-                snapshot = (CraftBlockState) org.bukkit.craftbukkit.block.CraftBlock.at(this, pos).getState(); // Paper - use CB getState to get a suitable snapshot
++                snapshot = (CraftBlockState) org.bukkit.craftbukkit.block.CraftBlock.at(this, pos).getState(true); // Paper - use CB getState to get a suitable snapshot // Canvas - don't use snapshots for acquiring blockstate - captures need one
+                 worldData.capturedBlockStates.put(pos.immutable(), snapshot); // Folia - region threading
+                 captured = true;
+             } else {
 @@ -1256,7 +_,9 @@
          if (dropResources) {
              BlockEntity blockEntity = blockState.hasBlockEntity() ? this.getBlockEntity(pos) : null;
