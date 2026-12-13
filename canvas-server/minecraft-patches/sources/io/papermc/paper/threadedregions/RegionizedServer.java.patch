@@ -33,3 +33,12 @@
  
              try {
                  conn.tick();
+@@ -504,7 +_,7 @@
+ 
+         world.updateTickData();
+ 
+-        world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates(); // required to eventually process ticket updates
++        world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates(false); // Anonymous - Reduce conflict blocking for unnecessary situations
+ 
+         this.autoSaveMaps(world);
+     }

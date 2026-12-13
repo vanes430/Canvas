@@ -41,3 +41,25 @@
              } finally {
                  this.ticketLockArea.unlock(ticketLock);
              }
+@@ -1567,7 +_,12 @@
+         BLOCK_TICKET_UPDATES.set(before);
+     }
+ 
++    // Anonymous start - Reduce conflict blocking for unnecessary situations
+     public boolean processTicketUpdates() {
++        return this.processTicketUpdates(true);
++    }
++    // Anonymous end - Reduce conflict blocking for unnecessary situations
++    public boolean processTicketUpdates(final boolean blockForUnacquirable) { // Anonymous - Reduce conflict blocking for unnecessary situations
+         if (BLOCK_TICKET_UPDATES.get() == Boolean.TRUE) {
+             throw new IllegalStateException("Cannot update ticket level while unloading chunks or updating entity manager");
+         }
+@@ -1587,7 +_,7 @@
+             try {
+                 ret |= this.ticketLevelPropagator.performUpdates(
+                     this.ticketLockArea, this.taskScheduler.schedulingLockArea,
+-                    scheduledTasks, changedFullStatus
++                    scheduledTasks, changedFullStatus, blockForUnacquirable // Anonymous - Reduce conflict blocking for unnecessary situations
+                 );
+             } finally {
+                 this.unblockTicketUpdates(Boolean.FALSE);

@@ -9,3 +9,12 @@
      private static TickRegionScheduler scheduler;
  
      public static TickRegionScheduler getScheduler() {
+@@ -539,7 +_,7 @@
+ 
+             if (processedChunkTask) {
+                 // if we processed any chunk tasks, try to process ticket level updates for full status changes
+-                this.region.world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates();
++                this.region.world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates(false); // Anonymous - Reduce conflict blocking for unnecessary situations
+             }
+         }
+ 
