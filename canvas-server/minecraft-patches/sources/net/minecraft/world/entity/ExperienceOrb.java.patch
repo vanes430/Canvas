@@ -14,6 +14,15 @@
  
      public ExperienceOrb(final EntityType<? extends ExperienceOrb> type, final Level level) {
          super(type, level);
+@@ -162,7 +_,7 @@
+                 );
+             }
+ 
+-            if (this.tickCount % 20 == 1) {
++            if (this.level().canvasConfig().entities.fastOrbs ? this.tickCount % 2 == 0 : this.tickCount % 20 == 1) { // Canvas - fast orbs
+                 this.scanForMerges();
+             }
+ 
 @@ -242,7 +_,8 @@
  
      private void scanForMerges() {
