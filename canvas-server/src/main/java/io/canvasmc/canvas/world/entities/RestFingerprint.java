@@ -23,10 +23,13 @@ public final class RestFingerprint {
     private final Vec3 velocity;
     private final AABB box;
     private final LevelChunkSection[] sections;
+    private final LevelChunkSection[][] holders;
+    private final int[] indexes;
     private final int[] changes;
 
     private RestFingerprint(final double x, final double y, final double z, final Vec3 velocity, final AABB box,
-                            final double gravity, final LevelChunkSection[] sections, final int[] changes) {
+                            final double gravity, final LevelChunkSection[] sections, final LevelChunkSection[][] holders,
+                            final int[] indexes, final int[] changes) {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -34,6 +37,8 @@ public final class RestFingerprint {
         this.box = box;
         this.gravity = gravity;
         this.sections = sections;
+        this.holders = holders;
+        this.indexes = indexes;
         this.changes = changes;
     }
 
@@ -54,6 +59,8 @@ public final class RestFingerprint {
             return null;
         }
         final LevelChunkSection[] sections = new LevelChunkSection[count];
+        final LevelChunkSection[][] holders = new LevelChunkSection[count][];
+        final int[] indexes = new int[count];
         final int[] changes = new int[count];
         int index = 0;
         for (int chunkX = minSectionX; chunkX <= maxSectionX; ++chunkX) {
@@ -64,14 +71,17 @@ public final class RestFingerprint {
                 }
                 final LevelChunkSection[] chunkSections = chunk.getSections();
                 for (int sectionY = minSectionY; sectionY <= maxSectionY; ++sectionY) {
-                    final LevelChunkSection section = chunkSections[sectionY - level.getMinSectionY()];
+                    final int sectionIndex = sectionY - level.getMinSectionY();
+                    final LevelChunkSection section = chunkSections[sectionIndex];
                     sections[index] = section;
-                    changes[index] = section.canvas$changes;
+                    holders[index] = chunkSections;
+                    indexes[index] = sectionIndex;
+                    changes[index] = section.getStates().canvas$changes;
                     ++index;
                 }
             }
         }
-        return new RestFingerprint(x, y, z, velocity, box, gravity, sections, changes);
+        return new RestFingerprint(x, y, z, velocity, box, gravity, sections, holders, indexes, changes);
     }
 
     public boolean holds(final double x, final double y, final double z, final Vec3 velocity, final AABB box) {
@@ -83,7 +93,8 @@ public final class RestFingerprint {
             return false;
         }
         for (int i = 0; i < this.sections.length; ++i) {
-            if (this.sections[i].canvas$changes != this.changes[i]) {
+            final LevelChunkSection section = this.sections[i];
+            if (this.holders[i][this.indexes[i]] != section || section.getStates().canvas$changes != this.changes[i]) {
                 return false;
             }
         }
