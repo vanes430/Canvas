@@ -1,0 +1,10 @@
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+@@ -346,6 +_,7 @@
+             if (menuProvider instanceof final BlockEntity blockEntity) {
+                 if (!blockEntity.hasLevel()) {
+                     blockEntity.setLevel(this.getHandle().level());
++                    blockEntity.real = false; // Canvas - region threading
+                 }
+             }
+         }

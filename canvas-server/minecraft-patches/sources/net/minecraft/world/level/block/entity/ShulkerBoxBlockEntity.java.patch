@@ -64,3 +64,19 @@
          if (b0 == 1) {
              this.openCount = b1;
              if (b1 == 0) {
+@@ -201,6 +_,7 @@
+ 
+     @Override
+     public void startOpen(final ContainerUser containerUser) {
++        if (!this.real) return; // Canvas - region threading
+         if (!this.remove && !containerUser.getLivingEntity().isSpectator()) {
+             if (this.openCount < 0) {
+                 this.openCount = 0;
+@@ -221,6 +_,7 @@
+ 
+     @Override
+     public void stopOpen(final ContainerUser containerUser) {
++        if (!this.real) return; // Canvas - region threading
+         if (!this.remove && !containerUser.getLivingEntity().isSpectator()) {
+             this.openCount--;
+             if (this.opened) return; // CraftBukkit - only animate if the ShulkerBox hasn't been forced open already by an API call.

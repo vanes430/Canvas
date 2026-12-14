@@ -1,10 +1,11 @@
 --- a/net/minecraft/world/level/block/entity/BlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BlockEntity.java
-@@ -52,6 +_,7 @@
+@@ -52,6 +_,8 @@
      protected boolean remove;
      private BlockState blockState;
      private DataComponentMap components = DataComponentMap.EMPTY;
 +    public boolean canvas$isValid; // Canvas - optimize block entities
++    public boolean real = true; // Paper - mark block entities that aren't actually in the level
  
      // Folia start - region ticking
      public void updateTicks(final long fromTickOffset, final long fromRedstoneTimeOffset) {
@@ -16,7 +17,12 @@
      }
  
      private void validateBlockState(final BlockState blockState) {
-@@ -224,6 +_,11 @@
+@@ -220,10 +_,15 @@
+     }
+ 
+     public void setChanged() {
+-        if (this.level != null) {
++        if (this.level != null && this.real) { // Paper - don't broadcast for fake block entities
              if (IGNORE_TILE_UPDATES.get().booleanValue()) return; // Paper - Perf: Optimize Hoppers // Folia - region threading
              setChanged(this.level, this.worldPosition, this.blockState);
          }

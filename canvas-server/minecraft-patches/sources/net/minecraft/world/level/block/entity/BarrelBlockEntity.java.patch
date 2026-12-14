@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
+@@ -170,6 +_,7 @@
+ 
+     @Override
+     public void startOpen(final ContainerUser containerUser) {
++        if (!this.real) return; // Canvas - region threading
+         if (!this.remove && !containerUser.getLivingEntity().isSpectator()) {
+             this.openersCounter
+                 .incrementOpeners(
+@@ -180,6 +_,7 @@
+ 
+     @Override
+     public void stopOpen(final ContainerUser containerUser) {
++        if (!this.real) return; // Canvas - region threading
+         if (!this.remove && !containerUser.getLivingEntity().isSpectator()) {
+             this.openersCounter.decrementOpeners(containerUser.getLivingEntity(), this.getLevel(), this.getBlockPos(), this.getBlockState());
+         }
