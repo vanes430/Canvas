@@ -235,3 +235,11 @@
              this.pendingBlockEntities.put(posFromTag, entityTag);
          }
      }
+@@ -440,6 +_,7 @@
+ 
+     public void incrementInhabitedTime(final long inhabitedTimeDelta) {
+         this.inhabitedTime += inhabitedTimeDelta;
++        if (!this.unsaved) this.markUnsaved(); // Canvas - skip saving unchanged chunks
+     }
+ 
+     public void setInhabitedTime(final long inhabitedTime) {
