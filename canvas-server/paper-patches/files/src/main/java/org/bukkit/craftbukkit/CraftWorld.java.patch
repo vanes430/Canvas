@@ -9,3 +9,35 @@
          }
          return size;
      }
+@@ -409,14 +_,26 @@
+     @Override
+     public boolean isChunkGenerated(int x, int z) {
+         // Paper start - Fix this method
+-        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.getHandle(), x, z)) { // Folia - region threading
+-            return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+-                return CraftWorld.this.isChunkGenerated(x, z);
+-            }, (run) -> { io.papermc.paper.threadedregions.RegionizedServer.getInstance().taskQueue.queueChunkTask(this.getHandle(), x, z, run);}).join(); // Folia - region threading
+-        }
+         ChunkAccess chunk = world.getChunkSource().getChunkAtImmediately(x, z);
+         if (chunk != null) {
+             return chunk instanceof ImposterProtoChunk || chunk instanceof net.minecraft.world.level.chunk.LevelChunk;
++        }
++        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.getHandle(), x, z)) { // Folia - region threading
++            // Canvas start - region threading - waiting on the owning region can deadlock a region thread, so read the chunk without it
++            try {
++                final net.minecraft.nbt.CompoundTag data = ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.loadData(
++                    this.world, x, z, ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA,
++                    ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.getIOBlockingPriorityForCurrentThread()
++                );
++                if (data == null || net.minecraft.nbt.NbtUtils.getDataVersion(data) > net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version()) {
++                    return false;
++                }
++                return net.minecraft.world.level.chunk.storage.SerializableChunkData.getChunkStatusFromTag(this.world.getChunkSource().chunkMap.upgradeChunkTag(data)) == ChunkStatus.FULL;
++            } catch (final java.io.IOException | RuntimeException ex) {
++                net.minecraft.server.MinecraftServer.LOGGER.error("Failed to read chunk data at ({}, {})", x, z, ex);
++                return false;
++            }
++            // Canvas end - region threading
+         }
+         final java.util.concurrent.CompletableFuture<ChunkAccess> future = new java.util.concurrent.CompletableFuture<>();
+         ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
