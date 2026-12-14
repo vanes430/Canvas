@@ -1,13 +1,24 @@
 --- a/io/papermc/paper/threadedregions/RegionizedWorldData.java
 +++ b/io/papermc/paper/threadedregions/RegionizedWorldData.java
-@@ -9,6 +_,7 @@
+@@ -9,7 +_,9 @@
  import com.mojang.logging.LogUtils;
  import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
  import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
 +import it.unimi.dsi.fastutil.objects.ObjectArrayList;
  import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
++import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
  import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
  import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+ import net.minecraft.CrashReport;
+@@ -26,6 +_,8 @@
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.server.network.ServerGamePacketListenerImpl;
+ import net.minecraft.util.VisibleForDebug;
++import net.minecraft.world.attribute.EnvironmentAttribute;
++import net.minecraft.world.attribute.EnvironmentAttributeSystem;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.entity.ai.village.VillageSiege;
 @@ -120,7 +_,13 @@
              }
              for (final TickingBlockEntity tileEntityWrapped : from.blockEntityTickers) {
@@ -100,19 +111,22 @@
  
      // Mob spawning
      public final ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<ServerPlayer> spawnChunkTracker = new ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<>();
-@@ -438,6 +_,12 @@
-     // Redstone
+@@ -439,6 +_,15 @@
      public final alternate.current.wire.WireHandler wireHandler;
      public final io.papermc.paper.redstone.RedstoneWireTurbo turbo;
+ 
++    // Environment attribute system
++    public Reference2ObjectOpenHashMap<EnvironmentAttribute<?>, EnvironmentAttributeSystem.ValueSampler<?>> attributeSamplers;
 +    public final net.minecraft.util.RandomSource simpleUnsafeLocalRandom = io.canvasmc.canvas.GlobalConfiguration.createFastRandom(); // Canvas - faster unsafe random
 +    public final io.canvasmc.canvas.world.RegionizedTpsBar tpsbar; // Canvas - tpsbar
 +    public final io.canvasmc.canvas.world.RegionizedRamBar rambar; // Canvas - rambar
 +    public final io.canvasmc.canvas.world.chunk.NatureSpawnChunkMap natureSpawnChunkMap = new io.canvasmc.canvas.world.chunk.NatureSpawnChunkMap(); // Canvas - optimize spawn chunk collection
 +    public long canvas$loadedTick = 0; // Canvas - region threading
 +    public long canvas$loadedThisTick = 0; // Canvas - region threading
- 
++
      public final TickRegions.TickRegionData regionData;
  
+     public RegionizedWorldData(final ServerLevel world, final TickRegions.TickRegionData regionData) {
 @@ -450,6 +_,8 @@
          this.wireHandler = new alternate.current.wire.WireHandler(world);
          this.turbo = new io.papermc.paper.redstone.RedstoneWireTurbo((RedStoneWireBlock)Blocks.REDSTONE_WIRE);
