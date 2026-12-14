@@ -126,7 +126,14 @@ jobs:
           docs_ci = []
 
           skip_prefixes = (
-              "gpl-3.0 attribution",
+              "gpl-3.0",
+              "lgpl-3.0",
+              "mit ",
+              "license:",
+              "original author",
+              "original patch",
+              "source:",
+              "upstream",
               "backported from",
               "backport of",
               "adapted from",
@@ -144,17 +151,25 @@ jobs:
                       continue
                   low = s.lower()
                   if any(low.startswith(p) for p in skip_prefixes):
-                      # If attribution line also contains a trailing sentence after a period+space, keep it only if it's not pure attribution.
                       continue
                   kept.append(s)
               if not kept:
                   return ""
               para = " ".join(kept)
-              m = re.match(r"(.+?[.!?])(?:\s|$)", para)
+              m = re.match(r"(.+?(?<!\be\.g)(?<!\bi\.e)(?<!\betc)[.!?])(?:\s+(?=[A-Z0-9`(\"'])|$)", para)
               sent = m.group(1) if m else para
               if len(sent) > 220:
                   sent = sent[:217].rstrip() + "..."
               return sent
+
+          fix_keywords = (
+              "guard", "fix", "handoff", "rejection", "diagnostics", "placement",
+              "preservation", "sleep", "check", "bounds", "dupe", "npe", "cme",
+              "race", "thread", "region", "deadlock", "crash", "valid", "refresh",
+              "attach", "prevent", "consume", "cancel", "drop", "copy", "sync",
+              "precision", "pause", "sprint", "respawn", "teleport", "portal",
+              "disconnect", "keepalive", "timeout", "lookup", "rose",
+          )
 
           for rec in raw.split("\x1e"):
               rec = rec.strip()
@@ -172,7 +187,7 @@ jobs:
               low_subj = subj.lower()
               if low_subj.startswith("docs:") or low_subj.startswith("ci:"):
                   docs_ci.append(entry)
-              elif any(k in low_subj for k in ("guard", "fix", "handoff", "rejection", "diagnostics", "placement", "preservation", "sleep")):
+              elif any(k in low_subj for k in fix_keywords):
                   fixes.append(entry)
               else:
                   perf.append(entry)
