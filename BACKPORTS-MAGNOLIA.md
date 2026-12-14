@@ -1,14 +1,14 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-06 complete (61 triaged: 55 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1020], 3 skipped, 3 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-07 complete (73 triaged: 67 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032], 3 skipped, 3 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**, and **Batch 06 — Sword Use Cleanup, Captured Block States & Region-Scoped Gameplay Checks**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**, **Batch 06 — Sword Use Cleanup, Captured Block States & Region-Scoped Gameplay Checks**, and **Batch 07 — Recipes Thread-Safety, Crafter Cache & Item/Enchant Micro-Opts**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 61 |
-| Backported fixes & optimizations | 55 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1020) |
+| Triaged | 73 |
+| Backported fixes & optimizations | 67 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032) |
 | Skipped (not applicable) | 3 (`f2f6965c`, `438c056c`, `7e1a1e69`) |
 | Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
 
@@ -174,6 +174,29 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed
 | **1018** | `227d2cee` | `05454b3c` | `DONE` (adapted) | Sample another world's environment attributes from a fresh `ValueSampler` copy |
 | **1019** | `ac49f8d6` | `442d2ee8` | `DONE` | Abandon a goat's ram preparation once its target leaves the ticking region |
 | **1020** | `c929d896` | `41a10216` | `DONE` (adapted) | Check the whole reachable area of structure, test and jigsaw block actions |
+
+> Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
+
+---
+
+## Batch 07 — Recipes Thread-Safety, Crafter Cache & Item/Enchant Micro-Opts
+
+### Backported (67 cumulative — 12 in Batch 07)
+
+| Build | Magnolia | Fork | Status | Summary |
+|---:|---|---|---|---|
+| **1021** | `8790996c` | `0322f096` | `DONE` (adapted) | Copy the recipe map on write so region threads never read a change in progress |
+| **1022** | `70c7fc1e` | `38e8e34d` | `DONE` (adapted) | Send exact and predicate shapeless recipes through Paper's matching |
+| **1023** | `59aed0a1` | `d0bbaf82` | `DONE` (adapted) | Fall back to full matching when the shapeless shortcut fails |
+| **1024** | `0ae4d93f` | `ccef953a` | `DONE` (adapted) | Keep the crafter recipe cache per region |
+| **1025** | `2509fffa` | `dcf8ac04` | `DONE` (adapted) | Look up crafting recipes by ingredient count |
+| **1026** | `25e8c198` | `0cac3676` | `DONE` | Empty the crafter recipe cache when recipes change |
+| **1027** | `9991a02c` | `ddf977d5` | `DONE` | Keep more crafter recipes per region |
+| **1028** | `954fa706` | `daa46d5d` | `DONE` | Skip enchantments without tick effects |
+| **1029** | `82225b93` | `5aa61337` | `DONE` | Ask enchantments for tick effects before matching their slot |
+| **1030** | `1874f52a` | `1fe46122` | `DONE` | Only build loot contexts for effects the enchantment has |
+| **1031** | `5a3fef64` | `8345d5b7` | `DONE` | Cache an item stack's max stack size |
+| **1032** | `d08a9df6` | `4f026457` | `DONE` (adapted) | Optimize `CraftItemStack#hasItemMeta` |
 
 > Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
 
