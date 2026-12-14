@@ -1,5 +1,14 @@
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -94,7 +_,7 @@
+     private boolean isTickTimeLoggingEnabled;
+     public ServerLinks serverLinks;
+     private final Map<String, String> codeOfConductTexts;
+-    private @Nullable ManagementServer jsonRpcServer;
++    public @Nullable ManagementServer jsonRpcServer;
+     private long lastHeartbeat;
+ 
+     public DedicatedServer(
 @@ -276,6 +_,20 @@
          // Paper start - initialize global and world-defaults configuration
          this.paperConfigurations.initializeGlobalConfiguration(this.registryAccess());
@@ -21,3 +30,18 @@
          // Paper end - initialize global and world-defaults configuration
          this.server.spark.enableEarlyIfRequested(); // Paper - spark
          // Paper start - fix converting txt to json file; convert old users earlier after PlayerList creation but before file load/save
+@@ -445,9 +_,11 @@
+                            final io.papermc.paper.threadedregions.TickRegions.TickRegionData region) {
+         super.tickServer(startTime, scheduledEnd, targetBuffer, region);
+         // Folia end - region threading
+-        if (this.jsonRpcServer != null) {
+-            this.jsonRpcServer.tick();
+-        }
++        // Canvas start - region threading - moved to global tick
++        // if (this.jsonRpcServer != null) {
++        //     this.jsonRpcServer.tick();
++        // }
++        // Canvas end - region threading - moved to global tick
+ 
+         long millis = Util.getMillis();
+         int heartbeatInterval = this.statusHeartbeatInterval();

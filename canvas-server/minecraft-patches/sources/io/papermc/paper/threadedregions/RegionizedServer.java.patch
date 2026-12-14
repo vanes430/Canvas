@@ -15,6 +15,27 @@
          // call init event _before_ scheduling anything
          new RegionizedServerInitEvent().callEvent();
  
+@@ -364,6 +_,7 @@
+         // ender pearls
+         // gui tick
+         // scoreboard
++        // management protocol tick
+ 
+         // tick player ping sample
+         this.tickPlayerSample();
+@@ -388,6 +_,12 @@
+ 
+         // scoreboard
+         MinecraftServer.getServer().getScoreboard().autosave();
++
++        // management protocol tick - Backport from 26.2 (4ad5c341)
++        final DedicatedServer minecraftServer = (DedicatedServer)MinecraftServer.getServer();
++        if (minecraftServer.jsonRpcServer != null) {
++            minecraftServer.jsonRpcServer.tick();
++        }
+         // Canvas end - region threading
+     }
+ 
 @@ -444,6 +_,17 @@
                  conn.handleDisconnection();
                  continue;
