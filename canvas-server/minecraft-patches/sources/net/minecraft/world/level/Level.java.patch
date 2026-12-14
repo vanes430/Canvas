@@ -26,6 +26,25 @@
  
          ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel)this).moonrise$getEntityLookup().getHardCollidingEntities(entity, box, ret, predicate);
  
+@@ -733,7 +_,17 @@
+             }
+         }
+ 
+-        return java.util.Optional.ofNullable(selected);
++        // Canvas start - keep the supporting block when it is the same block
++        if (selected == null) {
++            return java.util.Optional.empty();
++        }
++        final java.util.Optional<BlockPos> current = entity.mainSupportingBlockPos;
++        final BlockPos currentPos = current.orElse(null);
++        if (currentPos != null && currentPos.getX() == selected.getX() && currentPos.getY() == selected.getY() && currentPos.getZ() == selected.getZ()) {
++            return current;
++        }
++        return java.util.Optional.of(selected);
++        // Canvas end - keep the supporting block when it is the same block
+     }
+     // Paper end - optimise collisions
+     // Paper start - getblock optimisations - cache world height/sections
 @@ -1011,8 +_,11 @@
      @Nullable
      public final BlockState getBlockStateIfLoaded(BlockPos pos) {
