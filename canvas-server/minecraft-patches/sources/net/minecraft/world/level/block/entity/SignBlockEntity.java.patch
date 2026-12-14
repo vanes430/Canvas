@@ -1,0 +1,42 @@
+--- a/net/minecraft/world/level/block/entity/SignBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/SignBlockEntity.java
+@@ -43,6 +_,7 @@
+     private SignText frontText;
+     private SignText backText;
+     private boolean isWaxed = false;
++    private @Nullable CompoundTag canvas$updateTag; // Canvas - optimize signs
+ 
+     public SignBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+         this(BlockEntityType.SIGN, worldPosition, blockState);
+@@ -107,6 +_,7 @@
+     @Override
+     protected void loadAdditional(final ValueInput input) {
+         super.loadAdditional(input);
++        this.canvas$updateTag = null; // Canvas - optimize signs
+         this.frontText = input.read("front_text", SignText.DIRECT_CODEC).map(this::loadLines).orElseGet(SignText::new);
+         this.backText = input.read("back_text", SignText.DIRECT_CODEC).map(this::loadLines).orElseGet(SignText::new);
+         this.isWaxed = input.getBooleanOr("is_waxed", false);
+@@ -318,8 +_,21 @@
+ 
+     @Override
+     public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+-        return this.saveCustomOnly(registries);
+-    }
++        // Canvas start - optimize signs
++        if (this.canvas$updateTag == null) {
++            this.canvas$updateTag = this.saveCustomOnly(registries);
++        }
++        return this.canvas$updateTag.copy();
++        // Canvas end - optimize signs
++    }
++
++    // Canvas start - optimize signs
++    @Override
++    public void setChanged() {
++        this.canvas$updateTag = null;
++        super.setChanged();
++    }
++    // Canvas end - optimize signs
+ 
+     public void setAllowedPlayerEditor(final @Nullable UUID playerUUID) {
+         this.playerWhoMayEdit = playerUUID;
