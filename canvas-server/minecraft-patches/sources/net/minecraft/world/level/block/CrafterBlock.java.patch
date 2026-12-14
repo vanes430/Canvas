@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/block/CrafterBlock.java
++++ b/net/minecraft/world/level/block/CrafterBlock.java
+@@ -188,7 +_,8 @@
+     }
+ 
+     public static Optional<RecipeHolder<CraftingRecipe>> getPotentialResults(final ServerLevel level, final CraftingInput input) {
+-        return RECIPE_CACHE.get(level, input);
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegionizedWorldData(); // Canvas - region threading
++        return (worldData == null ? RECIPE_CACHE : worldData.crafterRecipeCache).get(level, input); // Canvas - region threading
+     }
+ 
+     private void dispenseItem(

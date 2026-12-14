@@ -111,7 +111,7 @@
  
      // Mob spawning
      public final ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<ServerPlayer> spawnChunkTracker = new ca.spottedleaf.moonrise.common.misc.PositionCountingAreaMap<>();
-@@ -439,6 +_,15 @@
+@@ -439,6 +_,16 @@
      public final alternate.current.wire.WireHandler wireHandler;
      public final io.papermc.paper.redstone.RedstoneWireTurbo turbo;
  
@@ -123,6 +123,7 @@
 +    public final io.canvasmc.canvas.world.chunk.NatureSpawnChunkMap natureSpawnChunkMap = new io.canvasmc.canvas.world.chunk.NatureSpawnChunkMap(); // Canvas - optimize spawn chunk collection
 +    public long canvas$loadedTick = 0; // Canvas - region threading
 +    public long canvas$loadedThisTick = 0; // Canvas - region threading
++    public final net.minecraft.world.item.crafting.RecipeCache crafterRecipeCache = new net.minecraft.world.item.crafting.RecipeCache(10); // Canvas - region threading
 +
      public final TickRegions.TickRegionData regionData;
  
