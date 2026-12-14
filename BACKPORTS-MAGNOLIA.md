@@ -1,22 +1,22 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-09 complete (96 triaged: 87 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066], 6 skipped, 3 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-10 complete (107 triaged: 96 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075], 8 skipped, 3 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–09) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–10) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 96 |
-| Backported total (`Fixes`: 24 · `Correct Threading`: 24 · `Optimizations`: 39) | 87 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066) |
-| Skipped (not applicable) | 6 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`) |
+| Triaged | 107 |
+| Backported total (`Fixes`: 26 · `Correct Threading`: 29 · `Optimizations`: 41) | 96 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075) |
+| Skipped (not applicable) | 8 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `b10ab36b`) |
 | Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
 
 > Note: Upstream 26.3 items executed alongside Batches 03–04 (builds 977, 980, 984, 985, 986, 992, 994, 995) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations). Full per-commit rationale and adaptation notes live in the git commit messages (`git show <fork-hash>`).
 
 ---
 
-## Fixes (24)
+## Fixes (26)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -44,10 +44,12 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1062** | 09 | `6fbfe2b6` | `817962ac` | `DONE` | Skip a random tick past a ticking list that shrank during the loop |
 | **1064** | 09 | `d5572846` | `62db79bd` | `DONE` | Read a ticking block entity's state from its chunk again |
 | **1066** | 09 | `35b93872` | `22e06d5d` | `DONE` | Compute the region tick length in double precision |
+| **1074** | 10 | `e7602f11` | `64c2f51e` | `DONE` | Spawn group members in the chunk they land in (unclamp `NaturalSpawner.spawnCategoryForPosition` chunk lookup via `getChunkIfLoaded`) |
+| **1075** | 10 | `a12904de` | `76cd2b5e` | `DONE` | Find a profiled region's split successor by its section (shift center chunk coords by `sectionChunkShift` before split-map lookup) |
 
 ---
 
-## Correct Threading (24)
+## Correct Threading (29)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -75,10 +77,15 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1021** | 07 | `8790996c` | `0322f096` | `DONE` (adapted) | Copy the recipe map on write so region threads never read a change in progress |
 | **1044** | 08 | `c823a36d` | `335a0695` | `DONE` | Stop isChunkGenerated from waiting on another region |
 | **1065** | 09 | `010125ab` | `f3ae4e62` | `DONE` | Keep a region's pause and sprint across merges and splits |
+| **1069** | 10 | `ea749249` | `c5dfb917` | `DONE` (adapted) | Hand save tickets over when regions merge or split (`TicketHolder.propagate`/`close`, combining `SaveAllTicket.and()`) |
+| **1070** | 10 | `482c70ce` | `08310b64` | `DONE` (adapted) | Fix region threading gaps in advancements, death loot, ender pearls and /spreadplayers (off-region guards, atomic `EnderPearls` compute, thread-local random) |
+| **1071** | 10 | `c35aa249` | `8dd25198` | `DONE` | Skip criterion triggers for entities on another region (`EFFECTS_CHANGED`/`THROWN_ITEM_PICKED_UP_BY_PLAYER`/`CHANNELED_LIGHTNING` guards, Folia#543) |
+| **1072** | 10 | `bb79d9c1` | `832b12c0` | `DONE` | Consume respawn anchor charges on the anchor's region (immediately after respawn event + re-dispatch lookup via `canvas$loadOrRunAtChunksAsync`) |
+| **1073** | 10 | `c2ede208` | `b7cee5d2` | `DONE` | Drop wither roses for skulls whose wither is on another region (record victim tick on ownerless wither-skull hit, rose if dies within 100 ticks, Folia#388) |
 
 ---
 
-## Optimizations (39)
+## Optimizations (41)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -121,10 +128,12 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1058** | 09 | `214be869` | `3fdcadde` | `DONE` | Keep scheduled ticks in buckets by trigger tick and priority |
 | **1059** | 09 | `c6b15f29` | `91486845` | `DONE` | Schedule each chunk's random ticks by the pick they land on |
 | **1063** | 09 | `4432e8df` | `6d216ed4` | `DONE` | Cache block entity ticker lookups and index game event listener sections |
+| **1067** | 10 | `138a7575` | `93174e21` | `DONE` | Expire chunk tickets on the tick they are due via `SectionTicketExpiry` stamp swept only when due (portal tickets keep every-tick sweep) |
+| **1068** | 10 | `a8af4ab9` | `3b3ab535` | `DONE` (adapted) | Leave claimed chunk ticket updates to their thread during the tick (`waitForOthers=false` in tick/poll paths) |
 
 ---
 
-## Skipped — not applicable to 26.1.2 (6)
+## Skipped — not applicable to 26.1.2 (8)
 
 | Magnolia | Batch | Policy | Reason |
 |---|---:|---|---|
@@ -134,6 +143,8 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | `ab9bd77d` | 08 | Policy-a | Reuse block id arrays when shaping fake chunks — Extended View Distance feature is absent on ver/26.1.2. |
 | `56ff9f4c` | 09 | Policy-a | Fix retrogen chunk loads — 26.4 retrogen target absent on ver/26.1.2. |
 | `ad6391b0` | 09 | Policy-a | Fix Restricted Command API — `CommandBox.java` absent on ver/26.1.2. |
+| `ca2b7d53` | 10 | Policy-a | Load the whole stand-up area before validating respawn locations async — `getRespawnLocationAsync` API absent on ver/26.1.2. |
+| `b10ab36b` | 10 | Policy-a | Return offline respawn locations without validating them — `getRespawnLocationAsync` API absent on ver/26.1.2. |
 
 <details>
 <summary>Verification evidence for skipped items</summary>
@@ -143,6 +154,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 - `ab9bd77d`: Extended View Distance (EVD) feature is absent on ver/26.1.2 — no `0006-Extended-View-Distance.patch` or EVD fake-chunk shaping code exists to apply the block-id-array reuse to (grep-verified across the tree and patches).
 - `56ff9f4c`: Fix retrogen chunk loads — the 26.4 retrogen target is absent on ver/26.1.2, so there is no applicable code to port.
 - `ad6391b0`: Fix Restricted Command API — `CommandBox.java` is absent on ver/26.1.2.
+- `ca2b7d53` / `b10ab36b`: `getRespawnLocationAsync` is absent on ver/26.1.2 — grep-verified across the tree (no matches), so the async respawn-location validation API these commits modify does not exist to port to.
 
 </details>
 
