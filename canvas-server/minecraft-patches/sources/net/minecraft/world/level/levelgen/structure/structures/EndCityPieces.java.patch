@@ -1,0 +1,141 @@
+--- a/net/minecraft/world/level/levelgen/structure/structures/EndCityPieces.java
++++ b/net/minecraft/world/level/levelgen/structure/structures/EndCityPieces.java
+@@ -1,9 +_,11 @@
+ package net.minecraft.world.level.levelgen.structure.structures;
+ 
+ import com.google.common.collect.Lists;
++import com.mojang.logging.LogUtils;
+ import java.util.List;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
++import net.minecraft.core.SectionPos;
+ import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.util.RandomSource;
+@@ -27,8 +_,10 @@
+ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
++import org.slf4j.Logger;
+ 
+ public class EndCityPieces {
++    private static final Logger LOGGER = LogUtils.getLogger(); // Canvas - Fix MC-152094
+     private static final int MAX_GEN_DEPTH = 8;
+     private static final EndCityPieces.SectionGenerator HOUSE_TOWER_GENERATOR = new EndCityPieces.SectionGenerator() {
+         @Override
+@@ -204,12 +_,14 @@
+             }
+ 
+             if (!this.shipCreated && random.nextInt(10 - genDepth) == 0) {
++                // Canvas start - Fix MC-152094
+                 EndCityPieces.addHelper(
+                     pieces,
+-                    EndCityPieces.addPiece(
+-                        structureTemplateManager, lastPiece, new BlockPos(-8 + random.nextInt(8), nextY, -70 + random.nextInt(10)), "ship", rotation, true
++                    EndCityPieces.addShipWithinReferenceBounds(
++                        structureTemplateManager, lastPiece, -8 + random.nextInt(8), nextY, -70 + random.nextInt(10), rotation, pieces, TOWER_BOUNDS.get()
+                     )
+                 );
++                // Canvas end - Fix MC-152094
+                 this.shipCreated = true;
+             } else if (!EndCityPieces.recursiveChildren(
+                 structureTemplateManager, EndCityPieces.HOUSE_TOWER_GENERATOR, genDepth + 1, lastPiece, new BlockPos(-3, nextY + 1, -11), pieces, random
+@@ -296,6 +_,32 @@
+         return child;
+     }
+ 
++    // Canvas start - Fix MC-152094
++    private static final ThreadLocal<ReferenceBounds> TOWER_BOUNDS = new ThreadLocal<>();
++
++    private record ReferenceBounds(int minX, int maxX, int minZ, int maxZ) {
++        public static ReferenceBounds around(final BlockPos startPos) {
++            int startChunkX = SectionPos.blockToSectionCoord(startPos.getX());
++            int startChunkZ = SectionPos.blockToSectionCoord(startPos.getZ());
++            int radius = 8; // ChunkStatus#MAX_STRUCTURE_DISTANCE
++
++            return new ReferenceBounds(
++                SectionPos.sectionToBlockCoord(startChunkX - radius),
++                SectionPos.sectionToBlockCoord(startChunkX + radius, 15),
++                SectionPos.sectionToBlockCoord(startChunkZ - radius),
++                SectionPos.sectionToBlockCoord(startChunkZ + radius, 15)
++            );
++        }
++
++        public boolean contains(final BoundingBox box) {
++            return box.minX() >= this.minX
++                && box.maxX() <= this.maxX
++                && box.minZ() >= this.minZ
++                && box.maxZ() <= this.maxZ;
++        }
++    }
++    // Canvas end - Fix MC-152094
++
+     public static void startHouseTower(
+         final StructureTemplateManager structureTemplateManager,
+         final BlockPos origin,
+@@ -311,13 +_,64 @@
+         lastPiece = addHelper(pieces, addPiece(structureTemplateManager, lastPiece, new BlockPos(-1, 0, -1), "second_floor_1", rotation, false));
+         lastPiece = addHelper(pieces, addPiece(structureTemplateManager, lastPiece, new BlockPos(-1, 4, -1), "third_floor_1", rotation, false));
+         lastPiece = addHelper(pieces, addPiece(structureTemplateManager, lastPiece, new BlockPos(-1, 8, -1), "third_roof", rotation, true));
+-        recursiveChildren(structureTemplateManager, TOWER_GENERATOR, 1, lastPiece, null, pieces, random);
++        // Canvas start - Fix MC-152094
++        try {
++            TOWER_BOUNDS.set(ReferenceBounds.around(origin));
++            recursiveChildren(structureTemplateManager, TOWER_GENERATOR, 1, lastPiece, null, pieces, random);
++        } finally {
++            TOWER_BOUNDS.remove();
++        }
++        // Canvas end - Fix MC-152094
+     }
+ 
+     private static EndCityPieces.EndCityPiece addHelper(final List<StructurePiece> pieces, final EndCityPieces.EndCityPiece piece) {
+         pieces.add(piece);
+         return piece;
+     }
++
++    // Canvas start - Fix MC-152094
++    private static EndCityPiece addShipWithinReferenceBounds(
++        final StructureTemplateManager structureTemplateManager,
++        final EndCityPiece parent,
++        final int localX,
++        final int localY,
++        final int requestedLocalZ,
++        final Rotation rotation,
++        final List<StructurePiece> currentBranchPieces,
++        final ReferenceBounds referenceBounds
++    ) {
++        // Throw NPE if related vanilla logic changes in future Minecraft versions
++        java.util.Objects.requireNonNull(referenceBounds);
++
++        for (int localZ = requestedLocalZ; localZ <= 0; localZ++) {
++            EndCityPiece ship = EndCityPieces.addPiece(
++                structureTemplateManager,
++                parent,
++                new BlockPos(localX, localY, localZ),
++                "ship",
++                rotation,
++                true
++            );
++
++            if (
++                referenceBounds.contains(ship.getBoundingBox())
++                    && StructurePiece.findCollisionPiece(currentBranchPieces, ship.getBoundingBox()) == null
++            ) {
++                return ship;
++            }
++        }
++
++        LOGGER.warn("Unable to find a valid ship position, end ship will continue to generate anyway.");
++        return EndCityPieces.addPiece(
++            structureTemplateManager,
++            parent,
++            new BlockPos(localX, localY, requestedLocalZ),
++            "ship",
++            rotation,
++            true
++        );
++    }
++    // Canvas end - Fix MC-152094
+ 
+     private static boolean recursiveChildren(
+         final StructureTemplateManager structureTemplateManager,
