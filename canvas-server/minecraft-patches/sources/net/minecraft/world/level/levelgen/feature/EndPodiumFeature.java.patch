@@ -1,0 +1,74 @@
+--- a/net/minecraft/world/level/levelgen/feature/EndPodiumFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/EndPodiumFeature.java
+@@ -29,6 +_,7 @@
+     public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
+         BlockPos origin = context.origin();
+         WorldGenLevel level = context.level();
++        java.util.Set<BlockPos> cancelledBlocks = this.active ? new java.util.HashSet<>() : java.util.Set.of(); // Leaf - propagate block destruction cancellation
+ 
+         for (BlockPos pos : BlockPos.betweenClosed(
+             new BlockPos(origin.getX() - 4, origin.getY() - 1, origin.getZ() - 4), new BlockPos(origin.getX() + 4, origin.getY() + 32, origin.getZ() + 4)
+@@ -40,43 +_,56 @@
+                         this.setBlock(level, pos, Blocks.BEDROCK.defaultBlockState());
+                     } else if (pos.getY() < origin.getY()) {
+                         if (this.active) {
+-                            this.dropPreviousAndSetBlock(level, pos, Blocks.END_STONE);
++                            this.dropPreviousAndSetBlock(level, pos, Blocks.END_STONE, cancelledBlocks); // Leaf - propagate block destruction cancellation
+                         } else {
+                             this.setBlock(level, pos, Blocks.END_STONE.defaultBlockState());
+                         }
+                     }
+                 } else if (pos.getY() > origin.getY()) {
+                     if (this.active) {
+-                        this.dropPreviousAndSetBlock(level, pos, Blocks.AIR);
++                        this.dropPreviousAndSetBlock(level, pos, Blocks.AIR, cancelledBlocks); // Leaf - propagate block destruction cancellation
+                     } else {
+                         this.setBlock(level, pos, Blocks.AIR.defaultBlockState());
+                     }
+                 } else if (!insideRim) {
+                     this.setBlock(level, pos, Blocks.BEDROCK.defaultBlockState());
+                 } else if (this.active) {
+-                    this.dropPreviousAndSetBlock(level, new BlockPos(pos), Blocks.END_PORTAL);
++                    this.dropPreviousAndSetBlock(level, new BlockPos(pos), Blocks.END_PORTAL, cancelledBlocks); // Leaf - propagate block destruction cancellation
+                 } else {
+                     this.setBlock(level, new BlockPos(pos), Blocks.AIR.defaultBlockState());
+                 }
+             }
+         }
+ 
++        // Leaf start - propagate block destruction cancellation
+         for (int y = 0; y < 4; y++) {
+-            this.setBlock(level, origin.above(y), Blocks.BEDROCK.defaultBlockState());
++            BlockPos pillarPos = origin.above(y);
++            if (!cancelledBlocks.contains(pillarPos)) {
++                this.setBlock(level, pillarPos, Blocks.BEDROCK.defaultBlockState());
++            }
+         }
+ 
+         BlockPos centerOfPillar = origin.above(2);
+ 
+         for (Direction face : Direction.Plane.HORIZONTAL) {
+-            this.setBlock(level, centerOfPillar.relative(face), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, face));
++            BlockPos torchPos = centerOfPillar.relative(face);
++            if (!cancelledBlocks.contains(torchPos)) {
++                this.setBlock(level, torchPos, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, face));
++            }
+         }
++        // Leaf end - propagate block destruction cancellation
+ 
+         return true;
+     }
+ 
+-    private void dropPreviousAndSetBlock(final WorldGenLevel level, final BlockPos pos, final Block block) {
++    private void dropPreviousAndSetBlock(final WorldGenLevel level, final BlockPos pos, final Block block, final java.util.Set<BlockPos> cancelledBlocks) { // Leaf - propagate block destruction cancellation
+         if (!level.getBlockState(pos).is(block)) {
+-            level.destroyBlock(pos, true, null);
++            // Leaf start - propagate block destruction cancellation
++            if (level.destroyBlockWithResult(pos, true, null, Block.UPDATE_LIMIT).isCancelled()) {
++                cancelledBlocks.add(pos.immutable());
++                return;
++            }
++            // Leaf end - propagate block destruction cancellation
+             this.setBlock(level, pos, block.defaultBlockState());
+         }
+     }

@@ -1,0 +1,16 @@
+--- a/src/main/java/org/bukkit/craftbukkit/util/DelegatedLevelAccessor.java
++++ b/src/main/java/org/bukkit/craftbukkit/util/DelegatedLevelAccessor.java
+@@ -689,6 +_,13 @@
+         return this.delegate.destroyBlock(pos, dropResources, breaker, updateLimit);
+     }
+ 
++    // Leaf start - propagate block destruction cancellation
++    @Override
++    public net.minecraft.world.level.LevelWriter.DestroyBlockResult destroyBlockWithResult(BlockPos pos, boolean dropResources, @Nullable Entity breaker, int updateLimit) {
++        return this.delegate.destroyBlockWithResult(pos, dropResources, breaker, updateLimit);
++    }
++    // Leaf end - propagate block destruction cancellation
++
+     @Override
+     public boolean addFreshEntity(Entity entity) {
+         return this.delegate.addFreshEntity(entity);

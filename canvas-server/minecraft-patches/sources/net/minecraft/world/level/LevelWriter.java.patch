@@ -1,0 +1,29 @@
+--- a/net/minecraft/world/level/LevelWriter.java
++++ b/net/minecraft/world/level/LevelWriter.java
+@@ -25,6 +_,26 @@
+ 
+     boolean destroyBlock(BlockPos pos, boolean dropResources, @Nullable Entity breaker, int updateLimit);
+ 
++    // Leaf start - propagate block destruction cancellation
++    default DestroyBlockResult destroyBlockWithResult(final BlockPos pos, final boolean dropResources, final @Nullable Entity breaker, final int updateLimit) {
++        return this.destroyBlock(pos, dropResources, breaker, updateLimit) ? DestroyBlockResult.CHANGED : DestroyBlockResult.UNCHANGED;
++    }
++
++    enum DestroyBlockResult {
++        CANCELLED,
++        CHANGED,
++        UNCHANGED;
++
++        public boolean isCancelled() {
++            return this == CANCELLED;
++        }
++
++        public boolean isChanged() {
++            return this == CHANGED;
++        }
++    }
++    // Leaf end - propagate block destruction cancellation
++
+     default boolean addFreshEntity(final Entity entity) {
+         return false;
+     }

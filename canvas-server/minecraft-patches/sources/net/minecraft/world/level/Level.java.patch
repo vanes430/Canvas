@@ -41,6 +41,34 @@
                  worldData.capturedBlockStates.put(pos.immutable(), snapshot); // Folia - region threading
                  captured = true;
              } else {
+@@ -1224,11 +_,17 @@
+         return this.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL | (movedByPiston ? Block.UPDATE_MOVE_BY_PISTON : 0));
+     }
+ 
++    // Leaf start - propagate block destruction cancellation
+     @Override
+     public boolean destroyBlock(final BlockPos pos, boolean dropResources, final @Nullable Entity breaker, final int updateLimit) { // Paper - make dropResources non-final
++        return this.destroyBlockWithResult(pos, dropResources, breaker, updateLimit).isChanged();
++    }
++
++    @Override
++    public LevelWriter.DestroyBlockResult destroyBlockWithResult(final BlockPos pos, boolean dropResources, final @Nullable Entity breaker, final int updateLimit) {
+         BlockState blockState = this.getBlockState(pos);
+         if (blockState.isAir()) {
+-            return false;
++            return LevelWriter.DestroyBlockResult.UNCHANGED;
+         }
+ 
+         FluidState fluidState = this.getFluidState(pos);
+@@ -1241,7 +_,7 @@
+         if (com.destroystokyo.paper.event.block.BlockDestroyEvent.getHandlerList().getRegisteredListeners().length > 0) {
+             com.destroystokyo.paper.event.block.BlockDestroyEvent event = new com.destroystokyo.paper.event.block.BlockDestroyEvent(org.bukkit.craftbukkit.block.CraftBlock.at(this, pos), fluidState.createLegacyBlock().asBlockData(), effectType.asBlockData(), xp, dropResources);
+             if (!event.callEvent()) {
+-                return false;
++                return LevelWriter.DestroyBlockResult.CANCELLED;
+             }
+             effectType = ((CraftBlockData) event.getEffectBlock()).getState();
+             playEffect = event.playEffect();
 @@ -1256,7 +_,9 @@
          if (dropResources) {
              BlockEntity blockEntity = blockState.hasBlockEntity() ? this.getBlockEntity(pos) : null;
@@ -52,6 +80,17 @@
          }
  
          boolean destroyed = this.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL, updateLimit);
+@@ -1264,8 +_,9 @@
+             this.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(breaker, blockState));
+         }
+ 
+-        return destroyed;
++        return destroyed ? LevelWriter.DestroyBlockResult.CHANGED : LevelWriter.DestroyBlockResult.UNCHANGED;
+     }
++    // Leaf end - propagate block destruction cancellation
+ 
+     public void addDestroyBlockEffect(final BlockPos pos, final BlockState blockState) {
+     }
 @@ -1397,7 +_,7 @@
          } else {
              // chunks are not loaded, schedule load and callback

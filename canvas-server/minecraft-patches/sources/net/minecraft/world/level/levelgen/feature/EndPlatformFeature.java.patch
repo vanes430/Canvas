@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/EndPlatformFeature.java
+@@ -53,11 +_,16 @@
+             if (portalEvent.isCancelled()) return;
+         }
+ 
++        // Leaf start - propagate block destruction cancellation
+         if (dropResources) {
+-            blockList.placeBlocks(state -> newLevel.destroyBlock(state.getPosition(), true, null));
++            blockList.placeSomeBlocks(state -> {
++                BlockPos position = ((org.bukkit.craftbukkit.block.CraftBlockState) state).getPosition();
++                return !newLevel.destroyBlockWithResult(position, true, null, Block.UPDATE_LIMIT).isCancelled();
++            });
+         } else {
+             blockList.placeBlocks();
+         }
++        // Leaf end - propagate block destruction cancellation
+         // CraftBukkit end
+     }
+ }

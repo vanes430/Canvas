@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/item/EnderEyeItem.java
++++ b/net/minecraft/world/item/EnderEyeItem.java
+@@ -64,8 +_,11 @@
+             for (int x = 0; x < 3; x++) {
+                 for (int z = 0; z < 3; z++) {
+                     BlockPos portalBlockPos = blockPos.offset(x, 0, z);
+-                    level.destroyBlock(portalBlockPos, true, null);
+-                    level.setBlock(portalBlockPos, Blocks.END_PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
++                    // Leaf start - propagate block destruction cancellation
++                    if (!level.destroyBlockWithResult(portalBlockPos, true, null, Block.UPDATE_LIMIT).isCancelled()) {
++                        level.setBlock(portalBlockPos, Blocks.END_PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
++                    }
++                    // Leaf end - propagate block destruction cancellation
+                 }
+             }
+ 
