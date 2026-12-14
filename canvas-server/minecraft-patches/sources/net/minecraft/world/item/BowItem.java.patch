@@ -1,0 +1,14 @@
+--- a/net/minecraft/world/item/BowItem.java
++++ b/net/minecraft/world/item/BowItem.java
+@@ -38,9 +_,9 @@
+                 return false;
+             }
+ 
+-            List<ItemStack> firedProjectiles = draw(itemStack, projectile, player);
++            List<ItemStack> firedProjectiles = draw(itemStack, projectile, player, ProjectileDrawingItemConsumption.MAYBE_LATER); // Paper PR - prevent item consumption for cancelled events
+             if (level instanceof ServerLevel serverLevel && !firedProjectiles.isEmpty()) {
+-                this.shoot(serverLevel, player, player.getUsedItemHand(), itemStack, firedProjectiles, pow * 3.0F, 1.0F, pow == 1.0F, null, pow); // Paper - Pass draw strength
++                if (!this.shoot(serverLevel, player, player.getUsedItemHand(), itemStack, new UnrealizedDrawResult(firedProjectiles, projectile), pow * 3.0F, 1.0F, pow == 1.0F, null, pow)) return false; // Paper - Pass draw strength // Paper PR - prevent item consumption for cancelled events
+             }
+ 
+             level.playSound(
