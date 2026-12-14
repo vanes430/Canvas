@@ -359,7 +359,7 @@
                      return result;
                  } else {
                      return null;
-@@ -950,15 +_,74 @@
+@@ -950,12 +_,71 @@
              return this.blockEntity;
          }
          // Folia end - region threading
@@ -431,11 +431,7 @@
 +                if (canvas$isTicking()) { // Canvas - optimize block entities
                      try {
                          BlockState blockState = LevelChunk.this.getBlockState(pos);
--                        if (this.blockEntity.getType().isValid(blockState)) {
-+                        if (this.blockEntity.canvas$isValid) { // Canvas - optimize block entities
-                             this.ticker.tick(LevelChunk.this.level, this.blockEntity.getBlockPos(), blockState, this.blockEntity);
-                             this.loggedInvalidBlockState = false;
-                             // Paper start - Remove the Block Entity if it's invalid
+                         if (this.blockEntity.getType().isValid(blockState)) {
 @@ -1022,13 +_,19 @@
  
      public static class RebindableTickingBlockEntityWrapper implements TickingBlockEntity {
