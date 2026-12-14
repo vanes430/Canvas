@@ -198,6 +198,16 @@
  
      public void addDestroyBlockEffect(final BlockPos pos, final BlockState blockState) {
      }
+@@ -1362,8 +_,8 @@
+             callback.run();
+         } else if (moonrise$areChunksLoaded(
+             (pos.getX() - radiusBlocks) >> 4,
+-            (pos.getX() + radiusBlocks) >> 4,
+             (pos.getZ() - radiusBlocks) >> 4,
++            (pos.getX() + radiusBlocks) >> 4,
+             (pos.getZ() + radiusBlocks) >> 4
+         )) {
+             // chunks are loaded, schedule callback
 @@ -1397,7 +_,7 @@
          } else {
              // chunks are not loaded, schedule load and callback
