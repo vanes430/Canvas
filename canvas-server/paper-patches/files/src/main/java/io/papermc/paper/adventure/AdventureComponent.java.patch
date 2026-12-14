@@ -29,17 +29,25 @@
              this.vanilla = vanilla;
          }
          return vanilla;
-@@ -56,6 +_,13 @@
-     public List<net.minecraft.network.chat.Component> getSiblings() {
+@@ -57,6 +_,13 @@
          return this.deepConverted().getSiblings();
      }
-+
+ 
 +    // Canvas start - optimize component conversion
 +    @Override
 +    public @Nullable String tryCollapseToString() {
 +        return this.adventure instanceof TextComponent text && text.children().isEmpty() && text.style().isEmpty() ? text.content() : null;
 +    }
 +    // Canvas end - optimize component conversion
- 
++
      @Override
      public MutableComponent plainCopy() {
+         return this.deepConverted().plainCopy();
+@@ -83,6 +_,7 @@
+ 
+     @Override
+     public boolean equals(final Object obj) {
++        if (obj instanceof AdventureComponent other && this.adventure.equals(other.adventure)) return true; // Canvas - optimize component conversion
+         return this.deepConverted().equals(obj);
+     }
+ }
