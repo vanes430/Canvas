@@ -1,22 +1,22 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-08 complete (85 triaged: 78 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044], 4 skipped, 3 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-09 complete (96 triaged: 87 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066], 6 skipped, 3 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–08) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–09) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 85 |
-| Backported total (`Fixes`: 19 · `Correct Threading`: 23 · `Optimizations`: 36) | 78 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044) |
-| Skipped (not applicable) | 4 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`) |
+| Triaged | 96 |
+| Backported total (`Fixes`: 24 · `Correct Threading`: 24 · `Optimizations`: 39) | 87 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066) |
+| Skipped (not applicable) | 6 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`) |
 | Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
 
 > Note: Upstream 26.3 items executed alongside Batches 03–04 (builds 977, 980, 984, 985, 986, 992, 994, 995) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations). Full per-commit rationale and adaptation notes live in the git commit messages (`git show <fork-hash>`).
 
 ---
 
-## Fixes (19)
+## Fixes (24)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -39,10 +39,15 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1015** | 06 | `5cae5a8f` | `7b222805` | `DONE` (adapted) | Mark item-meta block entities as not in the world; skip open/close updates for non-real barrels, chests and shulkers |
 | **1022** | 07 | `70c7fc1e` | `38e8e34d` | `DONE` (adapted) | Send exact and predicate shapeless recipes through Paper's matching |
 | **1023** | 07 | `59aed0a1` | `d0bbaf82` | `DONE` (adapted) | Fall back to full matching when the shapeless shortcut fails |
+| **1060** | 09 | `fbadd029` | `d2b91fe3` | `DONE` | Attach random tick schedules to sections swapped into a chunk |
+| **1061** | 09 | `9cc75053` | `749807cf` | `DONE` | Pick a ticking block a random tick added to its section during the loop |
+| **1062** | 09 | `6fbfe2b6` | `817962ac` | `DONE` | Skip a random tick past a ticking list that shrank during the loop |
+| **1064** | 09 | `d5572846` | `62db79bd` | `DONE` | Read a ticking block entity's state from its chunk again |
+| **1066** | 09 | `35b93872` | `22e06d5d` | `DONE` | Compute the region tick length in double precision |
 
 ---
 
-## Correct Threading (23)
+## Correct Threading (24)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -69,10 +74,11 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1020** | 06 | `c929d896` | `41a10216` | `DONE` (adapted) | Check the whole reachable area of structure, test and jigsaw block actions |
 | **1021** | 07 | `8790996c` | `0322f096` | `DONE` (adapted) | Copy the recipe map on write so region threads never read a change in progress |
 | **1044** | 08 | `c823a36d` | `335a0695` | `DONE` | Stop isChunkGenerated from waiting on another region |
+| **1065** | 09 | `010125ab` | `f3ae4e62` | `DONE` | Keep a region's pause and sprint across merges and splits |
 
 ---
 
-## Optimizations (36)
+## Optimizations (39)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -112,10 +118,13 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1041** | 08 | `13a6fb90` | `138c48c1` | `DONE` | Remember the last full chunk each tick thread found |
 | **1042** | 08 | `290705a1` | `f5fc00d9` | `DONE` | Reuse the level's palette factory |
 | **1043** | 08 | `b99b57c3` | `4be93c41` | `DONE` | Read chunk section palettes without codecs |
+| **1058** | 09 | `214be869` | `3fdcadde` | `DONE` | Keep scheduled ticks in buckets by trigger tick and priority |
+| **1059** | 09 | `c6b15f29` | `91486845` | `DONE` | Schedule each chunk's random ticks by the pick they land on |
+| **1063** | 09 | `4432e8df` | `6d216ed4` | `DONE` | Cache block entity ticker lookups and index game event listener sections |
 
 ---
 
-## Skipped — not applicable to 26.1.2 (4)
+## Skipped — not applicable to 26.1.2 (6)
 
 | Magnolia | Batch | Policy | Reason |
 |---|---:|---|---|
@@ -123,6 +132,8 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | `438c056c` | 03 | Policy-a | `CanvasRegionizedWorldData` class does not exist in 26.1.2. |
 | `7e1a1e69` | 03 | Policy-a | `CanvasRegionizedWorldData` class does not exist in 26.1.2. |
 | `ab9bd77d` | 08 | Policy-a | Reuse block id arrays when shaping fake chunks — Extended View Distance feature is absent on ver/26.1.2. |
+| `56ff9f4c` | 09 | Policy-a | Fix retrogen chunk loads — 26.4 retrogen target absent on ver/26.1.2. |
+| `ad6391b0` | 09 | Policy-a | Fix Restricted Command API — `CommandBox.java` absent on ver/26.1.2. |
 
 <details>
 <summary>Verification evidence for skipped items</summary>
@@ -130,6 +141,8 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 - `f2f6965c`: `MapItemSavedData#tickOnCursor` and Paper#14534 map-holder rework fields (`subscribedMaps`, `inventoryMaps`, `inInventory`, `inventoryTicked`, `viewedFrames`) do not exist in 26.1.2 (grep-verified). The existing `MapItemSavedData#tickCarriedBy` at `MapItemSavedData.java:203-204` is already `synchronized` and guarded by `TickThread.ensureTickThread`.
 - `438c056c` / `7e1a1e69`: `CanvasRegionizedWorldData` does not exist in 26.1.2 — grep-verified across `canvas-server/src`, `paper-server/src`, and patches.
 - `ab9bd77d`: Extended View Distance (EVD) feature is absent on ver/26.1.2 — no `0006-Extended-View-Distance.patch` or EVD fake-chunk shaping code exists to apply the block-id-array reuse to (grep-verified across the tree and patches).
+- `56ff9f4c`: Fix retrogen chunk loads — the 26.4 retrogen target is absent on ver/26.1.2, so there is no applicable code to port.
+- `ad6391b0`: Fix Restricted Command API — `CommandBox.java` is absent on ver/26.1.2.
 
 </details>
 
