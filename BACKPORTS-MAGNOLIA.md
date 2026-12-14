@@ -1,15 +1,15 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-07 complete (73 triaged: 67 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032], 3 skipped, 3 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-08 complete (85 triaged: 78 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044], 4 skipped, 3 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**, **Batch 06 — Sword Use Cleanup, Captured Block States & Region-Scoped Gameplay Checks**, and **Batch 07 — Recipes Thread-Safety, Crafter Cache & Item/Enchant Micro-Opts**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**, **Batch 06 — Sword Use Cleanup, Captured Block States & Region-Scoped Gameplay Checks**, **Batch 07 — Recipes Thread-Safety, Crafter Cache & Item/Enchant Micro-Opts**, and **Batch 08 — Chunk Save/LZ4, Light Updates & Section Palette Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 73 |
-| Backported fixes & optimizations | 67 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032) |
-| Skipped (not applicable) | 3 (`f2f6965c`, `438c056c`, `7e1a1e69`) |
+| Triaged | 85 |
+| Backported fixes & optimizations | 78 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044) |
+| Skipped (not applicable) | 4 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`) |
 | Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
 
 ---
@@ -199,6 +199,41 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed
 | **1032** | `d08a9df6` | `4f026457` | `DONE` (adapted) | Optimize `CraftItemStack#hasItemMeta` |
 
 > Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
+
+---
+
+## Batch 08 — Chunk Save/LZ4, Light Updates & Section Palette Optimizations
+
+### Backported (78 cumulative — 11 in Batch 08)
+
+| Build | Magnolia | Fork | Status | Summary |
+|---:|---|---|---|---|
+| **1034** | `44a093f9` | `81ad4bb4` | `DONE` | Skip saving unchanged chunks loaded from disk |
+| **1035** | `ae23d36e` | `7c50f33d` | `DONE` | Mark a chunk read unchanged as saved without the region's game time |
+| **1036** | `e0fceaa3` | `f8712d0b` | `DONE` | Reuse the lz4 buffers between chunk saves |
+| **1037** | `d9fa7160` | `20ee081d` | `DONE` | Don't copy light data twice in light updates |
+| **1038** | `e20b612e` | `dffc224e` | `DONE` | Fix and speed up light in chunk snapshots |
+| **1039** | `ab227807` | `cbec6334` | `DONE` | Batch light changes per region tick |
+| **1040** | `f689e4cf` | `1daccd62` | `DONE` | Skip block searches through sections that cannot hold the block |
+| **1041** | `13a6fb90` | `138c48c1` | `DONE` | Remember the last full chunk each tick thread found |
+| **1042** | `290705a1` | `f5fc00d9` | `DONE` | Reuse the level's palette factory |
+| **1043** | `b99b57c3` | `4be93c41` | `DONE` | Read chunk section palettes without codecs |
+| **1044** | `c823a36d` | `335a0695` | `DONE` | Stop isChunkGenerated from waiting on another region |
+
+> Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
+
+### Skipped — not applicable to 26.1.2 (4 cumulative — 1 in Batch 08)
+
+| Magnolia | Policy | Reason |
+|---|---|---|
+| `ab9bd77d` | Policy-a | Reuse block id arrays when shaping fake chunks — Extended View Distance feature is absent on ver/26.1.2. |
+
+<details>
+<summary>Verification evidence for skipped items</summary>
+
+- `ab9bd77d`: Extended View Distance (EVD) feature is absent on ver/26.1.2 — no `0006-Extended-View-Distance.patch` or EVD fake-chunk shaping code exists to apply the block-id-array reuse to (grep-verified across the tree and patches).
+
+</details>
 
 ---
 
