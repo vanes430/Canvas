@@ -125,13 +125,14 @@ public class RegionThreadingWaypointManager extends ServerWaypointManager {
 
     @Override
     public void untrackWaypoint(@NonNull WaypointTransmitter waypoint) {
+        if (!waypoints.remove(waypoint) && !(waypoint instanceof ServerPlayer)) {
+            return;
+        }
         for (ServerPlayer player : players) {
             player.getBukkitEntity().taskScheduler.scheduleOrExecute((ServerPlayer entityPlayer) -> {
                 disconnectWaypoint(waypoint, entityPlayer);
             });
         }
-
-        waypoints.remove(waypoint);
     }
 
     // Note: this should be scheduled on the 'player'
