@@ -56,7 +56,7 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
          if (this.player.canUseGameMasterBlocks()) {
              BlockPos blockPos = packet.getPos();
-+            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), blockPos)) { // Canvas - region threading - do not handle off-region packets
++            if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), blockPos, StructureBlockEntity.MAX_OFFSET_PER_AXIS + StructureBlockEntity.MAX_SIZE_PER_AXIS)) { // Canvas - region threading - do not handle off-region packets
 +                return;
 +            }
              BlockState state = this.player.level().getBlockState(blockPos);
@@ -72,7 +72,7 @@
              BlockState initialState = this.player.level().getBlockState(blockPos);
              if (this.player.level().getBlockEntity(blockPos) instanceof TestBlockEntity testBlock) {
                  testBlock.setMode(packet.mode());
-@@ -1281,6 +_,9 @@
+@@ -1281,10 +_,20 @@
      public void handleTestInstanceBlockAction(final ServerboundTestInstanceBlockActionPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
          BlockPos pos = packet.pos();
@@ -82,6 +82,17 @@
          if (this.player.canUseGameMasterBlocks() && this.player.level().getBlockEntity(pos) instanceof TestInstanceBlockEntity blockEntity) {
              if (packet.action() != ServerboundTestInstanceBlockActionPacket.Action.QUERY
                  && packet.action() != ServerboundTestInstanceBlockActionPacket.Action.INIT) {
+                 blockEntity.set(packet.data());
++                // Canvas start - region threading
++                // a test reaches its size or its template's, turned any way about its corner, and the barriers around it
++                final Vec3i size = blockEntity.getSize();
++                final Vec3i template = packet.data().test().flatMap(test -> TestInstanceBlockEntity.getStructureSize(this.player.level(), test)).orElse(Vec3i.ZERO);
++                final int reach = Math.max(Math.max(Math.abs(size.getX()), Math.abs(size.getZ())), Math.max(template.getX(), template.getZ())) + 1;
++                if (packet.action() != ServerboundTestInstanceBlockActionPacket.Action.SET && !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), blockEntity.getTestBounds().inflate(reach))) return;
++                // Canvas end - region threading
+                 if (packet.action() == ServerboundTestInstanceBlockActionPacket.Action.RESET) {
+                     blockEntity.resetTest(this.player::sendSystemMessage);
+                 } else if (packet.action() == ServerboundTestInstanceBlockActionPacket.Action.SAVE) {
 @@ -1326,6 +_,9 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
          if (this.player.canUseGameMasterBlocks()) {
@@ -97,7 +108,7 @@
      public void handleJigsawGenerate(final ServerboundJigsawGeneratePacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
 -        if (this.player.canUseGameMasterBlocks()) {
-+        if (this.player.canUseGameMasterBlocks() && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), packet.getPos())) { // Canvas - region threading
++        if (this.player.canUseGameMasterBlocks() && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.player.level(), packet.getPos(), net.minecraft.world.level.levelgen.structure.structures.JigsawStructure.MAX_TOTAL_STRUCTURE_RANGE + StructureBlockEntity.MAX_SIZE_PER_AXIS)) { // Canvas - region threading
              BlockPos blockPos = packet.getPos();
              if (this.player.level().getBlockEntity(blockPos) instanceof JigsawBlockEntity jigsaw) {
                  jigsaw.generate(this.player.level(), packet.levels(), packet.keepJigsaws());
