@@ -589,6 +589,23 @@
      }
  
      public boolean isPassenger() {
+@@ -3752,6 +_,16 @@
+             }
+             return;
+         }
++        // Canvas start - optimize air supply sync
++        if (!(this instanceof ServerPlayer)) {
++            final SynchedEntityData.DataItem<Integer> item = this.entityData.getItem(DATA_AIR_SUPPLY_ID);
++            if (item.getValue() != event.getAmount()) {
++                item.setValue(event.getAmount());
++                this.onSyncedDataUpdated(DATA_AIR_SUPPLY_ID);
++            }
++            return;
++        }
++        // Canvas end - optimize air supply sync
+         this.entityData.set(DATA_AIR_SUPPLY_ID, event.getAmount());
+         // CraftBukkit end
+     }
 @@ -3840,6 +_,7 @@
      }
  
