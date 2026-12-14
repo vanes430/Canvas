@@ -1,0 +1,57 @@
+--- a/net/minecraft/world/level/BlockGetter.java
++++ b/net/minecraft/world/level/BlockGetter.java
+@@ -209,11 +_,11 @@
+     static boolean forEachBlockIntersectedBetween(final Vec3 from, final Vec3 to, final AABB aabbAtTarget, final BlockGetter.BlockStepVisitor visitor) {
+         Vec3 travel = to.subtract(from);
+         if (travel.lengthSqr() < Mth.square(1.0E-5F)) {
+-            for (BlockPos blockPos : BlockPos.betweenClosed(aabbAtTarget)) {
+-                if (!visitor.visit(blockPos, 0)) {
+-                    return false;
+-                }
++            // Canvas start - optimize block iteration
++            if (!canvas$forEachBlockIn(aabbAtTarget.minX, aabbAtTarget.minY, aabbAtTarget.minZ, aabbAtTarget.maxX, aabbAtTarget.maxY, aabbAtTarget.maxZ, new BlockPos.MutableBlockPos(), visitor)) {
++                return false;
+             }
++            // Canvas end - optimize block iteration
+ 
+             return true;
+         } else {
+@@ -241,6 +_,38 @@
+             return true;
+         }
+     }
++
++    // Canvas start - optimize block iteration
++    static boolean canvas$forEachBlockIn(
++        final double minX,
++        final double minY,
++        final double minZ,
++        final double maxX,
++        final double maxY,
++        final double maxZ,
++        final BlockPos.MutableBlockPos cursor,
++        final BlockGetter.BlockStepVisitor visitor
++    ) {
++        final int x0 = Mth.floor(minX);
++        final int y0 = Mth.floor(minY);
++        final int z0 = Mth.floor(minZ);
++        final int x1 = Mth.floor(maxX);
++        final int y1 = Mth.floor(maxY);
++        final int z1 = Mth.floor(maxZ);
++
++        for (int z = z0; z <= z1; z++) {
++            for (int y = y0; y <= y1; y++) {
++                for (int x = x0; x <= x1; x++) {
++                    if (!visitor.visit(cursor.set(x, y, z), 0)) {
++                        return false;
++                    }
++                }
++            }
++        }
++
++        return true;
++    }
++    // Canvas end - optimize block iteration
+ 
+     private static int addCollisionsAlongTravel(
+         final LongSet visitedBlocks, final Vec3 deltaMove, final AABB aabbAtTarget, final BlockGetter.BlockStepVisitor visitor
