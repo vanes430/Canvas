@@ -1,15 +1,16 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-11 complete (119 triaged: 110 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092], 7 skipped, 2 deferred; latest build 1095)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-13 complete (138 triaged: 127 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1113], 7 skipped, 2 already present/superseded, 2 deferred; latest build 1113)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–11) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–13) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 119 |
-| Backported total (`Fixes`: 28 · `Correct Threading`: 29 · `Optimizations`: 53) | 110 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092) |
+| Triaged | 138 |
+| Backported total (`Fixes`: 28 · `Correct Threading`: 30 · `Optimizations`: 69) | 127 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1113) |
 | Skipped (not applicable) | 7 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`) |
+| Already present / superseded | 2 (`82659102` already present in Batch 06 build 1017; `a95ab91b` superseded by `54e744b5` / build 1097) |
 | Deferred | 2 (`12ae80b6`, `f4dee687`) |
 
 > Note: Upstream 26.3 items executed alongside Batches 03–04 (builds 977, 980, 984, 985, 986, 992, 994, 995) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations). Full per-commit rationale and adaptation notes live in the git commit messages (`git show <fork-hash>`).
@@ -51,7 +52,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Correct Threading (29)
+## Correct Threading (30)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -84,10 +85,11 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1071** | 10 | `c35aa249` | `8dd25198` | `DONE` | Skip criterion triggers for entities on another region (`EFFECTS_CHANGED`/`THROWN_ITEM_PICKED_UP_BY_PLAYER`/`CHANNELED_LIGHTNING` guards, Folia#543) |
 | **1072** | 10 | `bb79d9c1` | `832b12c0` | `DONE` | Consume respawn anchor charges on the anchor's region (immediately after respawn event + re-dispatch lookup via `canvas$loadOrRunAtChunksAsync`) |
 | **1073** | 10 | `c2ede208` | `b7cee5d2` | `DONE` | Drop wither roses for skulls whose wither is on another region (record victim tick on ownerless wither-skull hit, rose if dies within 100 ticks, Folia#388) |
+| **1107** | 12 | `0116218d` | `18bd4027` | `DONE` (adapted) | Keep patrol, trader and cat spawns at the vanilla rate per player across regions (each spawner picks a random world player again and only acts in the region whose tick thread owns them via `TickThread.isTickThreadFor`; per-region timers and the trader's global spawn-delay data kept) |
 
 ---
 
-## Optimizations (53)
+## Optimizations (69)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -144,6 +146,22 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1086** | 11 | `f0a01b3c` | `4116c439` | `DONE` | Check the blocks an entity is inside without allocating (entity-retained `InsideBlockScan`, scalar fluid-box math, `BlockGetter#canvas$forEachBlockIn`) |
 | **1087** | 11 | `d8e8928c` | `b86a4151` | `DONE` (adapted) | Figure the inside block pre-check's area without making boxes (bounds derived arithmetically from dimensions; also lands the no-effect pre-check it builds on) |
 | **1088** | 11 | `9ab0115b` | `01c1480c` | `DONE` | Iterate intersected blocks without allocating (scalar bounds, reused `MutableBlockPos` cursor, lazily allocated visited set) |
+| **1096** | 13 | `91e4528f` | `7f6cc881` | `DONE` | Single-map line-of-sight cache in `Sensing` (single `Int2BooleanOpenHashMap` replacing dual seen/unseen `IntSet`s) |
+| **1097** | 13 | `54e744b5` | `00dc8bc7` | `DONE` | Skip tempt range player scan in `TemptGoal` when no region-local player holds tempting food (supersedes `a95ab91b`) |
+| **1098** | 13 | `620ab077` | `8eebeaa2` | `DONE` | Cache `Brain` memory checks per `Behavior` using a brain-keyed identity check |
+| **1099** | 13 | `256fb767` | `9d695aa1` | `DONE` | Untrack only tracked waypoints in `RegionThreadingWaypointManager` |
+| **1100** | 13 | `31a7957a` | `9089d09e` | `DONE` | Allocation-free waypoint azimuth calculation in `WaypointTransmitter` (primitive `double` math instead of `Vec3` allocations) |
+| **1101** | 13 | `026ebee3` | `eb567f94` | `DONE` | Registry-id attribute lookup in `Attribute`, `AttributeMap`, and `AttributeSupplier` (direct array indexing instead of `Map` lookups) |
+| **1102** | 13 | `6d1671f0` | `2113c07f` | `DONE` | Cache `LivingEntity` health in a primitive field synced on `DATA_HEALTH_ID` writes |
+| **1103** | 13 | `65c868ef` | `77bcc897` | `DONE` | Skip section-level neighbor danger scans in `WalkNodeEvaluator` / `PathfindingContext` when a chunk section contains no dangerous blocks |
+| **1105** | 12 | `f30bc018` | `a6220e73` | `DONE` (adapted) | Count mobs for spawning from the region's loaded entities (walk `worldData.getLoadedEntities()` with cheap category/mob-cap filters first, resolve chunks on demand via `moonrise$getFullChunkIfLoaded`; keeps the 26.1.2 `getRoughBiome` spawn-cost lookup in place of upstream's `EnvironmentAttributes.NATURAL_MOB_SPAWNS`; drops `ChunkEntitySlices.getEntityArr()`) |
+| **1106** | 12 | `6246db50` | `84485589` | `DONE` | Don't count entities for mob caps where nothing can spawn (precompute `mobSpawning` in `ServerChunkCache.tickChunks`; skip the `NaturalSpawner.createState` counting pass with `spawnCookie = null` when spawning is impossible) |
+| **1108** | 12 | `4fc9c462` | `0189c5e3` | `DONE` | Stagger entity activation checks (each player scans nearby entities only every fourth tick offset by player id; found entities stay active until `currentTick + 3`) |
+| **1109** | 12 | `87b55713` | `e6cb796e` | `DONE` | Look despawn ranges up by mob category ordinal (re-index configured per-category despawn ranges into an `EnumMap` for `Mob.checkDespawn`; port of PaperMC/Paper#12876) |
+| **1110** | 12 | `96aee6f9` | `14782bc8` | `DONE` | Count mob categories by ordinal (`int[]` indexed by `MobCategory.ordinal()` replaces the `Object2IntMap<MobCategory>` in `LocalMobCapCalculator.MobCounts`) |
+| **1111** | 12 | `50e433b7` | `b9c9399c` | `DONE` (adapted) | Skip spawn cost lookups no biome can answer (per-level `canvas$mayHaveSpawnCost` check guards the per-entity spawn-cost lookup in `NaturalSpawner.createState`; a lazily memoized per-type predicate stands in for upstream's absent `EnvironmentAttributes`/timeline API) |
+| **1112** | 12 | `3f2033aa` | `e9c19e82` | `DONE` (adapted) | Stop the structure mob lookup at the first matching start (iterate structure-start keys and early-return on the first matching bounding box/piece via `SectionPos` + `getStartForStructure`; `NaturalSpawner.mobsAt` passes the chunk into a guarded `getMobsAt(..., LevelChunk)` overload) |
+| **1113** | 12 | `3a732f8d` | `f66e513a` | `DONE` | Skip the player scan when fire spreading is disabled (`spreadRadius == 0` early-return in `ServerLevel.canSpreadFireAround` skips the `ChunkMap.anyPlayerCloseEnoughTo` distance scan) |
 
 ---
 
