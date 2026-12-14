@@ -131,7 +131,39 @@
          }, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL, true);
      }
  
-@@ -1860,7 +_,7 @@
+@@ -1816,7 +_,6 @@
+                                 1.0F, 1.0F, ServerPlayer.this.level().getRandom().nextLong()
+                             )
+                         );
+-                        if (respawnPosAngle[0] != null && respawnPosAngle[0].consumeAnchorCharge != null) respawnPosAngle[0].consumeAnchorCharge.run(); // Canvas - region threading
+                     }
+                     ServerPlayer.this.connection.restartClientLoadTimerAfterRespawn();
+                     // now the respawn logic is complete
+@@ -1840,13 +_,19 @@
+             );
+             // Canvas start - region threading
+             };
+-            spawnLocAtomic.set(respawnEvent.getRespawnLocation());
+-            if (spawnLoc != respawnEvent.getRespawnLocation()) {
++            final org.bukkit.Location eventRespawnLocation = respawnEvent.getRespawnLocation();
++            // set the atomic, then compare locations
++            spawnLocAtomic.set(eventRespawnLocation);
++            // still on the anchor's region, in the call that found it charged, so a second respawn finds the charge spent
++            if (respawnPosAngle[0] != null && respawnPosAngle[0].consumeAnchorCharge() != null && spawnLoc.equals(eventRespawnLocation)) {
++                respawnPosAngle[0].consumeAnchorCharge().run(); // Canvas - region threading
++            }
++            if (spawnLoc != eventRespawnLocation) {
+                 // event changed the location, load async and then call finalizer
+                 // use all the events location for this, they may have changed the world
+-                ServerLevel respawnAt = ((org.bukkit.craftbukkit.CraftWorld) respawnEvent.getRespawnLocation().getWorld()).getHandle();
++                ServerLevel respawnAt = ((org.bukkit.craftbukkit.CraftWorld) eventRespawnLocation.getWorld()).getHandle();
+                 respawnAt.canvas$loadOrRunAtChunksAsync(
+-                    new BlockPos(respawnEvent.getRespawnLocation().getBlockX(), respawnEvent.getRespawnLocation().getBlockY(), respawnEvent.getRespawnLocation().getBlockZ()),
++                    new BlockPos(eventRespawnLocation.getBlockX(), eventRespawnLocation.getBlockY(), eventRespawnLocation.getBlockZ()),
+                     16, ca.spottedleaf.concurrentutil.util.Priority.HIGHER, finalize
+                 );
+             } else {
+@@ -1860,14 +_,14 @@
          // find and modify respawn block state
          if (respawnWorld == null || respawnConfig == null) {
              // default to regular spawn
@@ -140,6 +172,14 @@
          } else {
              // load chunk for block
              // give at least 1 radius of loaded chunks so that we do not sync load anything
+             int radiusBlocks = 16;
+             respawnWorld.moonrise$loadChunksAsync(respawnConfig.respawnData.pos(), radiusBlocks,
+                 ca.spottedleaf.concurrentutil.util.Priority.HIGHER,
+-                (chunks) -> {
++                (chunks) -> respawnWorld.canvas$loadOrRunAtChunksAsync(respawnConfig.respawnData.pos(), 2, ca.spottedleaf.concurrentutil.util.Priority.HIGHER, () -> { // Canvas - region threading - the last chunk may load on another region
+                     ServerPlayer.RespawnPosAngle spawnPos = ServerPlayer.findRespawnAndUseSpawnBlock(
+                         respawnWorld, respawnConfig, !alive
+                     ).orElse(null);
 @@ -1881,7 +_,7 @@
                              null, false, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause.PLAYER_RESPAWN
                          );
@@ -149,6 +189,15 @@
                          return;
                      }
  
+@@ -1895,7 +_,7 @@
+                         io.papermc.paper.util.MCUtil.toLocation(respawnWorld, spawnPos.position(), spawnPos.yaw(), 0.0f)
+                     );
+                     return;
+-                }
++                })
+             );
+         }
+         // Canvas start - region threading
 @@ -2167,6 +_,7 @@
              this.connection.internalTeleport(PositionMoveRotation.of(transition), transition.relatives()); // CraftBukkit  
              this.connection.resetPosition();
