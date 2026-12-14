@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -90,7 +_,7 @@
+@@ -90,10 +_,11 @@
              return "<null>";
          }
      };
@@ -9,6 +9,10 @@
      public boolean loaded;
      public final ServerLevel level; // CraftBukkit - type
      private @Nullable Supplier<FullChunkStatus> fullStatus;
++    public volatile boolean canvas$fullChunk; // Canvas - reduce chunk lookups
+     private LevelChunk.@Nullable PostLoadProcessor postLoad;
+     private final Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections;
+     private final LevelChunkTicks<Block> blockTicks;
 @@ -134,6 +_,18 @@
      private final int maxSection;
      private final boolean debug;

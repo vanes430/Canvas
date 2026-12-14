@@ -24,6 +24,15 @@
          CURRENT_TICK_RATE = newRate;
          CURRENT_TIME_BETWEEN_TICKS = tickTimeNanosFromRate(newRate);
          io.canvasmc.canvas.tick.ScheduledHandleTickState.sendStateToAllPlayers();
+@@ -158,6 +_,8 @@
+             throw new IllegalStateException("Trying to double unset ticking region!");
+         }
+         tickThreadRunner.currentTickingRegion = region;
++        tickThreadRunner.canvas$lastChunkSource = null; // Canvas - reduce chunk lookups
++        tickThreadRunner.canvas$lastChunk = null; // Canvas - reduce chunk lookups
+         if (region != null) {
+             tickThreadRunner.currentTickingWorldRegionizedData = region.regioniser.world.worldRegionData.get();
+         } else {
 @@ -290,11 +_,13 @@
          // when a region fails, we need to shut down the server gracefully
  
@@ -38,16 +47,26 @@
          java.nio.file.Path path = net.minecraft.server.MinecraftServer.getServer().getServerDirectory().resolve("crash-reports").resolve("crash-" + net.minecraft.util.Util.getFilenameFormattedDateTime() + "-server.txt");
          if (crashReport.saveToFile(path, net.minecraft.ReportType.CRASH)) {
              LOGGER.error("This crash report has been saved to: {}", path.toAbsolutePath());
-@@ -310,6 +_,12 @@
-         final ServerLevel world = handle.region == null ? null : handle.region.world;
+@@ -311,6 +_,12 @@
  
          LOGGER.error("Region #" + (handle.region == null ? -1L : handle.region.id) + " centered at chunk " + center + " in world '" + (world == null ? "null" : world.getWorld().getName()) + "' failed to " + (executingTasks ? "execute tasks" : "tick") + ":", thr);
-+
+ 
 +        // Canvas start - name the plugin jars on a failed region's stack
 +        if (!pluginJars.isEmpty()) {
 +            LOGGER.error("Suspected plugin jar: {}{}", pluginJars.getFirst(), pluginJars.size() > 1 ? " (also on the stack: " + String.join(", ", pluginJars.subList(1, pluginJars.size())) + ")" : "");
 +        }
 +        // Canvas end - name the plugin jars on a failed region's stack
- 
++
          MinecraftServer.getServer().stopServer();
      }
+ 
+@@ -321,6 +_,9 @@
+         public ThreadedRegionizer.ThreadedRegion<TickRegions.TickRegionData, TickRegions.TickRegionSectionData> currentTickingRegion;
+         public RegionizedWorldData currentTickingWorldRegionizedData;
+         public SchedulableTick currentTickingTask;
++        public net.minecraft.server.level.ServerChunkCache canvas$lastChunkSource; // Canvas - reduce chunk lookups
++        public long canvas$lastChunkPos; // Canvas - reduce chunk lookups
++        public net.minecraft.world.level.chunk.LevelChunk canvas$lastChunk; // Canvas - reduce chunk lookups
+ 
+         public TickThreadRunner(final ThreadGroup group, final Runnable run, final String name) {
+             super(group, run, name);
