@@ -1,5 +1,16 @@
 --- a/src/main/java/ca/spottedleaf/moonrise/common/util/TickThread.java
 +++ b/src/main/java/ca/spottedleaf/moonrise/common/util/TickThread.java
+@@ -217,6 +_,10 @@
+         );
+     }
+ 
++    public static boolean isTickThreadFor(final Level world, final int fromChunkX, final int fromChunkZ, final int toChunkX, final int toChunkZ, final int buffer) {
++        return isTickThreadFor(world, fromChunkX - buffer, fromChunkZ - buffer, toChunkX + buffer, toChunkZ + buffer);
++    }
++
+     public static boolean isTickThreadFor(final Level world, final int fromChunkX, final int fromChunkZ, final int toChunkX, final int toChunkZ) {
+         // Canvas start - optimize thread check
+         final Thread thread = Thread.currentThread();
 @@ -317,7 +_,7 @@
              return false;
          }

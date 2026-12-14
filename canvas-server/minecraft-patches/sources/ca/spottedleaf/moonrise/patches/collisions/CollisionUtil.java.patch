@@ -75,3 +75,40 @@
  
      // assume !target.isEmpty() && abs(source_move) >= COLLISION_EPSILON
      public static double collideX(final VoxelShape target, final AABB source, final double source_move) {
+@@ -1937,11 +_,25 @@
+ 
+         final boolean loadChunks = (collisionFlags & COLLISION_FLAG_LOAD_CHUNKS) != 0;
+         final ChunkSource chunkSource = world.getChunkSource();
++        // Canvas start - region threading
++        final int chunkRad = 4;
++        final boolean ownsEveryChunk = ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(
++            world, minChunkX, minChunkZ, maxChunkX, maxChunkZ, chunkRad
++        );
++        final boolean searchingOneChunk = minChunkX == maxChunkX && minChunkZ == maxChunkZ;
++        // Canvas end - region threading
+ 
+         for (int currChunkZ = minChunkZ; currChunkZ <= maxChunkZ; ++currChunkZ) {
+             for (int currChunkX = minChunkX; currChunkX <= maxChunkX; ++currChunkX) {
+-                // Folia start - region threading
+-                if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(world, currChunkX, currChunkZ, 4)) {
++                // Folia & Canvas start - region threading
++                // if ownsEveryChunk is true, every per-chunk check would pass, so we can skip per-chunk checks
++                // if ownsEveryChunk is false and only one chunk, per-chunk check is the same chunk, answer
++                //      already known, can be skipped
++                // if ownsEveryChunk is false and there are several chunks, we need to check every chunk
++                final boolean ownsChunk =
++                    ownsEveryChunk
++                    || (!searchingOneChunk && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(world, currChunkX, currChunkZ, chunkRad));
++                if (!ownsChunk) {
+                     if (checkOnly) {
+                         return true;
+                     } else {
+@@ -1950,7 +_,7 @@
+                         continue;
+                     }
+                 }
+-                // Folia end - region threading
++                // Folia & Canvas end - region threading
+                 final ChunkAccess chunk = chunkSource.getChunk(currChunkX, currChunkZ, ChunkStatus.FULL, loadChunks);
+ 
+                 if (chunk == null) {
