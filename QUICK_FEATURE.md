@@ -1,6 +1,6 @@
 # Why Choose This Fork Over Stock Canvas 26.1.2 / Folia?
 
-> **Target:** Minecraft **26.1.2** · **Baseline:** Canvas `ver/26.1.2` (stock build 876 → **build 1006**, **130+ verified backports**)  
+> **Target:** Minecraft **26.1.2** · **Baseline:** Canvas `ver/26.1.2` (stock build 876 → **build 1020**, **144+ verified backports**)  
 > **Drop-in compatible** with your existing 26.1.2 worlds, configs, and Folia plugins — no Minecraft version upgrade required.
 
 Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia region-threading bugs, plugin-safety gaps, and high-impact optimizations in newer **Canvas 26.2 / 26.3**, **Lophine**, and **Magnolia**. This fork brings those proven fixes and optimizations back to **26.1.2** — one tested commit at a time.
@@ -20,7 +20,7 @@ Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia r
 | **Nether Portal Chunk Loads** | Portal farms trigger duplicate chunk-load storms and keep portal destination chunks loaded for non-players | **Coalesced portal chunk loads** + accurate portal ticket placement + player-only portal destination tickets + non-blocking ticket updates |
 | **Network & Connections** | Flushes/writes packets one by one on the event loop; blocking Netty waits on disconnect/protocol switch; single giant join tab-list packet | **Batched packet writes & flush consolidation** — non-blocking Netty protocol switches/closes, chunked join tab-list packets (200/packet), 600-tick config timeout, and keepalive burst dedup |
 | **Hang & Freeze Diagnostics** | Generic watchdog stack traces without naming the culprit | **Pinpoint crash/hang reports** — prints held locks, deadlock chains, and the exact **plugin `.jar` names** behind a stuck region or shutdown hang |
-| **Vanilla & Folia Bugfixes** | Pre-26.2/26.3 baseline | **75+ upstream Canvas 26.2/26.3 fixes** (raids, Ender Dragon, `/spreadplayers`, `/clone` timing, biome pruning, book/drop rate-limits, memory leaks) |
+| **Vanilla & Folia Bugfixes** | Pre-26.2/26.3 baseline | **90+ upstream & Magnolia fixes** (sword-blocking leaks, stale vehicle passengers, reverted-block XP/snapshots, chained end crystals, virtual item-meta containers, region-local nearby sounds/events, cross-region wolf/goat/environment/structure guards, raids, Ender Dragon, `/spreadplayers`, biome pruning) |
 
 ---
 
@@ -43,6 +43,7 @@ Stock **Canvas 26.1.2** froze its 26.1.2 branch early, leaving dozens of Folia r
 - **Non-Blocking Netty & Connection Hardening:** Removes blocking Netty waits on protocol switches and disconnects, times out stalled configuration-stage clients after 600 ticks, and deduplicates out-of-order keepalive log/kick bursts.
 - **Memory-Leak & Shutdown Safety:** Clears retired entity tasks, fixes Spark region-thread profiling, rejects late management RPC tasks on shutdown, and adds a 15-second `disablePlugins` hang watcher.
 - **Pinpoint Watchdog Reports:** When a region stalls, watchdog/crash logs identify the blocking locks and the exact **plugin `.jar` files** involved.
+- **Cross-Region State & Gameplay Correctness:** Fixes sword-blocking component leaks, cleans up stale vehicle passengers, prevents XP leaks and snapshots block entities on reverted block changes, validates chained end-crystal explosions, keeps disarmed tripwires static, marks item-meta virtual containers as non-world, restricts nearby block sounds/events to region-local players, and guards cross-region wolf anger, environment attribute sampling, goat ram targets, and full structure/test/jigsaw block areas.
 
 ---
 
