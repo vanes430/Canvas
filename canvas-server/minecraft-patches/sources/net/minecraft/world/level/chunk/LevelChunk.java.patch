@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -90,10 +_,14 @@
+@@ -90,10 +_,15 @@
              return "<null>";
          }
      };
@@ -12,6 +12,7 @@
 +    public volatile boolean canvas$fullChunk; // Canvas - reduce chunk lookups
 +    // Canvas start - optimize random tick
 +    private final io.canvasmc.canvas.world.chunk.RandomTickSchedule canvas$randomTickSchedule = new io.canvasmc.canvas.world.chunk.RandomTickSchedule(this.sections.length);
++    private final LevelChunkSection[] canvas$scheduledSections = this.sections.clone();
 +    // Canvas end - optimize random tick
      private LevelChunk.@Nullable PostLoadProcessor postLoad;
      private final Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections;
@@ -44,7 +45,7 @@
          this.level = (ServerLevel) level; // CraftBukkit - type
          this.gameEventListenerRegistrySections = new Int2ObjectOpenHashMap<>();
  
-@@ -177,7 +_,26 @@
+@@ -177,7 +_,37 @@
          this.debug = !empty && this.level.isDebug();
          this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
          // Paper end - get block chunk optimisation
@@ -54,19 +55,30 @@
 +
 +    // Canvas start - optimize random tick
 +    public io.canvasmc.canvas.world.chunk.RandomTickSchedule canvas$getRandomTickSchedule() {
++        // a section swapped in after the chunk was built, as world editors do, is attached here
++        for (int i = 0; i < this.sections.length; ++i) {
++            final LevelChunkSection section = this.sections[i];
++            if (section != this.canvas$scheduledSections[i]) {
++                this.canvas$scheduledSections[i] = section;
++                this.canvas$countRandomTickSection(i);
++            }
++        }
 +        return this.canvas$randomTickSchedule;
 +    }
 +
 +    // 26.1.2 has no LevelChunkSection hook reporting a section's random tick block count, so the counts the schedule
 +    // draws its waits from are refreshed once per chunk tick, before the schedule is consulted
 +    public void canvas$refreshRandomTickCounts() {
-+        final LevelChunkSection[] canvas$sections = this.sections;
-+        for (int canvas$sectionIndex = 0, canvas$sectionsLen = canvas$sections.length; canvas$sectionIndex < canvas$sectionsLen; canvas$sectionIndex++) {
-+            this.canvas$randomTickSchedule.count(
-+                canvas$sectionIndex,
-+                ((ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection)canvas$sections[canvas$sectionIndex]).moonrise$getTickingBlockList().size()
-+            );
++        for (int canvas$sectionIndex = 0, canvas$sectionsLen = this.sections.length; canvas$sectionIndex < canvas$sectionsLen; canvas$sectionIndex++) {
++            this.canvas$countRandomTickSection(canvas$sectionIndex);
 +        }
++    }
++
++    private void canvas$countRandomTickSection(final int sectionIndex) {
++        this.canvas$randomTickSchedule.count(
++            sectionIndex,
++            ((ca.spottedleaf.moonrise.patches.block_counting.BlockCountingChunkSection)this.sections[sectionIndex]).moonrise$getTickingBlockList().size()
++        );
 +    }
 +    // Canvas end - optimize random tick
  
