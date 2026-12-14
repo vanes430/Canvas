@@ -47,3 +47,17 @@
  
          private static void initCaches(final VoxelShape shape, final boolean neighbours) {
              ((ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape)shape).moonrise$isFullBlock();
+@@ -571,6 +_,13 @@
+             return (org.bukkit.craftbukkit.block.data.CraftBlockData) this.cachedBlockData.clone();
+         }
+         // Paper end - Perf: impl cached craft block data, lazy load to fix issue with loading at the wrong time
++
++        // Canvas start - optimize physics events
++        public org.bukkit.craftbukkit.block.data.CraftBlockData canvas$sharedBlockData() {
++            if (this.cachedBlockData == null) this.cachedBlockData = org.bukkit.craftbukkit.block.data.CraftBlockData.createData(this.asState());
++            return this.cachedBlockData;
++        }
++        // Canvas end - optimize physics events
+ 
+ 
+         private boolean calculateSolid() {

@@ -148,6 +148,15 @@
                  worldData.capturedBlockStates.put(pos.immutable(), snapshot); // Folia - region threading
                  captured = true;
              } else {
+@@ -1200,7 +_,7 @@
+                 oldState.updateIndirectNeighbourShapes(this, pos, neighbourUpdateFlags, updateLimit - 1); // Don't call an event for the old block to limit event spam
+                 boolean cancelledUpdates = false; // Paper - Fix block place logic
+                 if (((ServerLevel)this).getCurrentWorldData().hasPhysicsEvent) { // Paper - BlockPhysicsEvent // Folia - region threading
+-                    org.bukkit.event.block.BlockPhysicsEvent event = new org.bukkit.event.block.BlockPhysicsEvent(org.bukkit.craftbukkit.block.CraftBlock.at(this, pos), blockState.asBlockData());
++                    org.bukkit.event.block.BlockPhysicsEvent event = new org.bukkit.event.block.BlockPhysicsEvent(org.bukkit.craftbukkit.block.CraftBlock.at(this, pos), blockState.canvas$sharedBlockData()); // Canvas - optimize physics events
+                     cancelledUpdates = !event.callEvent(); // Paper - Fix block place logic
+                 }
+                 // CraftBukkit end
 @@ -1224,11 +_,17 @@
          return this.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL | (movedByPiston ? Block.UPDATE_MOVE_BY_PISTON : 0));
      }
