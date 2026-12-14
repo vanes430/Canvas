@@ -123,7 +123,7 @@
 +    public final io.canvasmc.canvas.world.chunk.NatureSpawnChunkMap natureSpawnChunkMap = new io.canvasmc.canvas.world.chunk.NatureSpawnChunkMap(); // Canvas - optimize spawn chunk collection
 +    public long canvas$loadedTick = 0; // Canvas - region threading
 +    public long canvas$loadedThisTick = 0; // Canvas - region threading
-+    public final net.minecraft.world.item.crafting.RecipeCache crafterRecipeCache = new net.minecraft.world.item.crafting.RecipeCache(10); // Canvas - region threading
++    public final net.minecraft.world.item.crafting.RecipeCache crafterRecipeCache = new net.minecraft.world.item.crafting.RecipeCache(64); // Canvas - optimize recipe lookup
 +
      public final TickRegions.TickRegionData regionData;
  
