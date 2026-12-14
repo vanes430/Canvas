@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/SculkShriekerBlockEntity.java
+@@ -107,7 +_,7 @@
+     }
+ 
+     public void tryShriek(final ServerLevel level, final @Nullable ServerPlayer player) {
+-        if (player != null) {
++        if (player != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(player)) { // Canvas - region threading
+             BlockState state = this.getBlockState();
+             if (!state.getValue(SculkShriekerBlock.SHRIEKING)) {
+                 this.warningLevel = 0;

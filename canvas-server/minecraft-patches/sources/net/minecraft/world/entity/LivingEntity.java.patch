@@ -179,6 +179,15 @@
                  if (serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)) {
                      BlockPos pos = this.blockPosition();
                      BlockState state = Blocks.WITHER_ROSE.defaultBlockState();
+@@ -2035,7 +_,7 @@
+             .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, source.getEntity())
+             .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity());
+         Player killerPlayer = this.getLastHurtByPlayer();
+-        if (playerKilled && killerPlayer != null) {
++        if (playerKilled && killerPlayer != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(killerPlayer)) { // Canvas - region threading
+             builder = builder.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, killerPlayer).withLuck(killerPlayer.getLuck());
+         }
+ 
 @@ -2226,7 +_,7 @@
  
      @Override

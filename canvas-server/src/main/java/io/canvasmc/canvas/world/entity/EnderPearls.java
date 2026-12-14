@@ -128,10 +128,16 @@ public record EnderPearls(Map<UUID, List<Pearl>> pearls) {
             GlobalConfiguration.LOGGER.warn("Trying to add removed ({}) ender pearl, skipping", thrownEnderpearl.getRemovalReason(), new Throwable());
             return;
         }
-        List<Pearl> pearls = pearls().computeIfAbsent(uuid, (ignored) -> new CopyOnWriteArrayList<>());
-        Pearl encoded = Pearl.of(thrownEnderpearl);
-        pearls.remove(encoded); // remove if it's already in the list, we don't want duplicates
-        pearls.add(encoded);
+        final Pearl encoded = Pearl.of(thrownEnderpearl);
+
+        pearls.compute(uuid, (_, existing) -> {
+            final List<Pearl> pearlsForUUID = existing == null ? new CopyOnWriteArrayList<>() : existing;
+
+            // remove if it's already in the list, we don't want duplicates
+            pearlsForUUID.remove(encoded);
+            pearlsForUUID.add(encoded);
+            return pearlsForUUID;
+        });
     }
 
     public void autosave() {
