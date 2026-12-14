@@ -14,3 +14,17 @@
      }
  
      public static boolean matchesIgnoringComponents(final ItemStack a, final ItemStack b, final Predicate<DataComponentType<?>> ignoredPredicate) {
+@@ -1329,6 +_,13 @@
+     public int count() {
+         return this.getCount();
+     }
++
++    // Canvas start - cache item max stack size
++    @Override
++    public int getMaxStackSize() {
++        return this.isEmpty() ? 1 : this.components.getMaxStackSize();
++    }
++    // Canvas end - cache item max stack size
+ 
+     public void setCount(final int count) {
+         this.count = count;

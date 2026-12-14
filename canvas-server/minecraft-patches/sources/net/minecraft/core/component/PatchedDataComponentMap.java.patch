@@ -1,0 +1,96 @@
+--- a/net/minecraft/core/component/PatchedDataComponentMap.java
++++ b/net/minecraft/core/component/PatchedDataComponentMap.java
+@@ -18,6 +_,7 @@
+     private final DataComponentMap prototype;
+     private Reference2ObjectMap<DataComponentType<?>, Optional<?>> patch;
+     private boolean copyOnWrite;
++    private int maxStackSize; // Canvas - cache item max stack size
+ 
+     public PatchedDataComponentMap(final DataComponentMap prototype) {
+         this(prototype, Reference2ObjectMaps.emptyMap(), true);
+@@ -29,6 +_,22 @@
+         this.prototype = prototype;
+         this.patch = patch;
+         this.copyOnWrite = copyOnWrite;
++        // Canvas start - cache item max stack size
++        if (prototype != DataComponentMap.EMPTY || !patch.isEmpty()) {
++            this.refreshMaxStackSize(null);
++        } else {
++            this.maxStackSize = 1;
++        }
++    }
++
++    private PatchedDataComponentMap(
++        final DataComponentMap prototype, final Reference2ObjectMap<DataComponentType<?>, Optional<?>> patch, final boolean copyOnWrite, final int maxStackSize
++    ) {
++        this.prototype = prototype;
++        this.patch = patch;
++        this.copyOnWrite = copyOnWrite;
++        this.maxStackSize = maxStackSize;
++        // Canvas end - cache item max stack size
+     }
+ 
+     public static PatchedDataComponentMap fromPatch(final DataComponentMap prototype, final DataComponentPatch patch) {
+@@ -76,6 +_,7 @@
+             lastValue = (Optional<T>)this.patch.put(type, Optional.ofNullable(value));
+         }
+ 
++        this.refreshMaxStackSize(type); // Canvas - cache item max stack size
+         return lastValue != null ? lastValue.orElse(defaultValue) : defaultValue;
+     }
+ 
+@@ -93,6 +_,7 @@
+             lastValue = (Optional<? extends T>)this.patch.remove(type);
+         }
+ 
++        this.refreshMaxStackSize(type); // Canvas - cache item max stack size
+         return (T)(lastValue != null ? lastValue.orElse(null) : defaultValue);
+     }
+ 
+@@ -117,17 +_,20 @@
+         } else {
+             this.patch.remove(type);
+         }
++        this.refreshMaxStackSize(type); // Canvas - cache item max stack size
+     }
+ 
+     public void restorePatch(final DataComponentPatch patch) {
+         this.ensureMapOwnership();
+         this.patch.clear();
+         this.patch.putAll(patch.map);
++        this.refreshMaxStackSize(null); // Canvas - cache item max stack size
+     }
+ 
+     public void clearPatch() {
+         this.ensureMapOwnership();
+         this.patch.clear();
++        this.refreshMaxStackSize(null); // Canvas - cache item max stack size
+     }
+ 
+     public void setAll(final DataComponentMap components) {
+@@ -212,7 +_,7 @@
+ 
+     public PatchedDataComponentMap copy() {
+         this.copyOnWrite = true;
+-        return new PatchedDataComponentMap(this.prototype, this.patch, true);
++        return new PatchedDataComponentMap(this.prototype, this.patch, true, this.maxStackSize); // Canvas - cache item max stack size
+     }
+ 
+     public DataComponentMap toImmutableMap() {
+@@ -233,4 +_,16 @@
+     public String toString() {
+         return "{" + this.stream().map(TypedDataComponent::toString).collect(Collectors.joining(", ")) + "}";
+     }
++
++    // Canvas start - cache item max stack size
++    public int getMaxStackSize() {
++        return this.maxStackSize;
++    }
++
++    private void refreshMaxStackSize(final @Nullable DataComponentType<?> changedType) {
++        if (changedType == null || changedType == DataComponents.MAX_STACK_SIZE) {
++            this.maxStackSize = this.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
++        }
++    }
++    // Canvas end - cache item max stack size
+ }
