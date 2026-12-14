@@ -1,6 +1,6 @@
 --- a/io/papermc/paper/threadedregions/RegionizedTaskQueue.java
 +++ b/io/papermc/paper/threadedregions/RegionizedTaskQueue.java
-@@ -289,16 +_,19 @@
+@@ -289,18 +_,33 @@
              boolean executeTickTasks = allowedTickTasks > 0;
              boolean executeChunkTasks = allowedChunkTasks > 0;
              boolean executeGlobalTasks = true;
@@ -18,10 +18,26 @@
 +            if (processTicketUpdates) {
                  // if we executed chunk tasks, we should try to process ticket updates for full status changes
 -                this.worldRegionTaskData.world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates();
+-            }
+-        }
 +                this.worldRegionTaskData.world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates(false); // Anonymous - Reduce conflict blocking for unnecessary situations
-             }
-         }
++            }
++        }
++
++        // Canvas start - batch light changes
++        public void drainChunkTasks() {
++            int allowedChunkTasks = this.chunkQueue.getScheduledTasks();
++            if (allowedChunkTasks <= 0) {
++                return;
++            }
++
++            while (allowedChunkTasks-- > 0 && this.chunkQueue.executeTask());
++            this.worldRegionTaskData.world.moonrise$getChunkTaskScheduler().chunkHolderManager.processTicketUpdates(false); // Anonymous - Reduce conflict blocking for unnecessary situations // Canvas - batch light changes
++        }
++        // Canvas end - batch light changes
  
+         public boolean hasTasks() {
+             return !this.tickTaskQueue.isEmpty() || !this.chunkQueue.isEmpty();
 @@ -533,7 +_,7 @@
              }
  

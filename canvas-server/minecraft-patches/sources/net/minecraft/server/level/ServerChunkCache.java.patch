@@ -24,6 +24,14 @@
                  continue;
              }
          }
+@@ -501,6 +_,7 @@
+                 this.tickChunks(timeDiff);
+             }
+ 
++            regionizedWorldData.regionData.getTaskQueueData().drainChunkTasks(); // Canvas - batch light changes - apply finished light updates before they are broadcast
+             this.broadcastChangedChunks();
+         }
+     }
 @@ -524,7 +_,7 @@
          NaturalSpawner.SpawnState spawnCookie;
          if ((this.spawnFriendlies || this.spawnEnemies) && this.level.paperConfig().entities.spawning.perPlayerMobSpawns) { // don't count mobs when animals and monsters are disabled
@@ -103,3 +111,26 @@
          Runnable run = () -> { // Folia - region threading
              ChunkHolder chunk = this.getVisibleChunkIfPresent(pos.chunk().pack());
              if (chunk != null && chunk.sectionLightChanged(layer, pos.y())) {
+@@ -850,6 +_,22 @@
+             super.executeIfPossible(runnable);
+         }
+         // Folia end - region threading
++        // Canvas start - batch light changes
++        @Override
++        public void managedBlock(final java.util.function.BooleanSupplier condition) {
++            final io.papermc.paper.threadedregions.RegionizedWorldData worldData = io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegionizedWorldData();
++            if (worldData == null) {
++                super.managedBlock(condition);
++                return;
++            }
++
++            // vanilla runs its light updates whenever it waits on tasks
++            super.managedBlock(() -> {
++                worldData.flushLight();
++                return condition.getAsBoolean();
++            });
++        }
++        // Canvas end - batch light changes
+ 
+         @Override
+         protected void doRunTask(final Runnable task) {

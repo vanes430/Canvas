@@ -22,6 +22,36 @@
  
              while (this.running) {
                  final long tickStart = System.nanoTime(); // Paper - improve tick loop
+@@ -1687,6 +_,7 @@
+         //this.tickCount++; // Folia - region threading
+         //this.tickRateManager.tick(); // Folia - region threading
+         // Canvas start - optimize flush calls with region threading
++        final io.papermc.paper.threadedregions.RegionizedWorldData regionizedWorldData = io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegionizedWorldData(); // Canvas - batch light changes
+         try {
+             List<ServerPlayer> flushing = new java.util.ArrayList<>(region.world.getCurrentWorldData().getLocalPlayers());
+             for (final ServerPlayer localPlayer : flushing) {
+@@ -1694,7 +_,12 @@
+                 // however, if a diff thread sends a packet, it automatically flushes
+                 localPlayer.connection.suspendFlushing();
+             }
+-            this.tickChildren(haveTime, region);
++            try {
++                regionizedWorldData.batchingLight = true; // Canvas - batch light changes
++                this.tickChildren(haveTime, region);
++            } finally {
++                regionizedWorldData.batchingLight = false; // Canvas - batch light changes
++            }
+             for (final ServerPlayer localPlayer : flushing) {
+                 // if this thread doesn't own the player for some reason, or they were marked to
+                 // continue flushing, we don't even try and touch it
+@@ -1710,6 +_,7 @@
+             region.world.fillReportDetails(crashReport);
+             throw new ReportedException(crashReport);
+         }
++        regionizedWorldData.flushLight(); // Canvas - batch light changes
+         // Canvas end - optimize flush calls with region threading
+         if (false && nano - this.lastServerStatus >= STATUS_EXPIRE_TIME_NANOS) { // Folia - region threading
+             this.lastServerStatus = nano;
 @@ -1870,6 +_,8 @@
          if (false) while (!this.processQueue.isEmpty()) { // Folia - region threading
              this.processQueue.remove().run();
