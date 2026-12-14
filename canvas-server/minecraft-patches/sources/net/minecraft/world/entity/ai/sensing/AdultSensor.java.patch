@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/entity/ai/sensing/AdultSensor.java
++++ b/net/minecraft/world/entity/ai/sensing/AdultSensor.java
+@@ -16,6 +_,12 @@
+ 
+     @Override
+     protected void doTick(final ServerLevel level, final LivingEntity body) {
++        // DivineMC start - lithium: baby_specific_sensors - only BabyFollowAdult reads this memory and it does nothing for adults
++        if (!body.isBaby()) {
++            body.getBrain().eraseMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT);
++            return;
++        }
++        // DivineMC end - lithium: baby_specific_sensors
+         body.getBrain()
+             .getMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES)
+             .ifPresent(livingEntities -> this.setNearestVisibleAdult(body, livingEntities));

@@ -1,6 +1,16 @@
 --- a/net/minecraft/world/entity/ai/sensing/VillagerBabiesSensor.java
 +++ b/net/minecraft/world/entity/ai/sensing/VillagerBabiesSensor.java
-@@ -22,7 +_,21 @@
+@@ -18,11 +_,31 @@
+ 
+     @Override
+     protected void doTick(final ServerLevel level, final LivingEntity body) {
++        // DivineMC start - lithium: baby_specific_sensors - only the baby play activity reads this memory
++        if (!body.isBaby()) {
++            body.getBrain().eraseMemory(MemoryModuleType.VISIBLE_VILLAGER_BABIES);
++            return;
++        }
++        // DivineMC end - lithium: baby_specific_sensors
+         body.getBrain().setMemory(MemoryModuleType.VISIBLE_VILLAGER_BABIES, this.getNearestVillagerBabies(body));
      }
  
      private List<LivingEntity> getNearestVillagerBabies(final LivingEntity myBody) {
