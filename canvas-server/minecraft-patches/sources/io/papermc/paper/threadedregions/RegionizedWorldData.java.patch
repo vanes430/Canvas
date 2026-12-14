@@ -19,6 +19,14 @@
  import net.minecraft.world.entity.Entity;
  import net.minecraft.world.entity.Mob;
  import net.minecraft.world.entity.ai.village.VillageSiege;
+@@ -49,7 +_,6 @@
+ import org.bukkit.craftbukkit.block.CraftBlockState;
+ import org.slf4j.Logger;
+ import javax.annotation.Nullable;
+-import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.Collection;
 @@ -120,7 +_,13 @@
              }
              for (final TickingBlockEntity tileEntityWrapped : from.blockEntityTickers) {
@@ -34,6 +42,15 @@
                  if (tileEntity != null) {
                      tileEntity.updateTicks(fromTickOffset, fromRedstoneTimeOffset);
                  }
+@@ -139,7 +_,7 @@
+             // redstone torches
+             if (from.redstoneUpdateInfos != null && !from.redstoneUpdateInfos.isEmpty()) {
+                 if (into.redstoneUpdateInfos == null) {
+-                    into.redstoneUpdateInfos = new ArrayDeque<>();
++                    into.redstoneUpdateInfos = new net.minecraft.world.level.block.RedstoneTorchBlock.Toggles(); // Canvas - optimize redstone torches
+                 }
+                 for (final net.minecraft.world.level.block.RedstoneTorchBlock.Toggle info : from.redstoneUpdateInfos) {
+                     info.offsetTime(fromRedstoneTimeOffset);
 @@ -154,6 +_,10 @@
              for (final ChunkHolder chunkHolder : from.chunkHoldersToBroadcast) {
                  into.chunkHoldersToBroadcast.add(chunkHolder);
@@ -65,6 +82,15 @@
                  final int chunkX = pos.getX() >> 4;
                  final int chunkZ = pos.getZ() >> 4;
  
+@@ -296,7 +_,7 @@
+                     final RegionizedWorldData worldData = regionToData.get(CoordinateUtils.getChunkKey((pos.getX() >> 4) >> chunkToRegionShift, (pos.getZ() >> 4) >> chunkToRegionShift));
+                     if (worldData != null) {
+                         if (worldData.redstoneUpdateInfos == null) {
+-                            worldData.redstoneUpdateInfos = new ArrayDeque<>();
++                            worldData.redstoneUpdateInfos = new net.minecraft.world.level.block.RedstoneTorchBlock.Toggles(); // Canvas - optimize redstone torches
+                         }
+                         worldData.redstoneUpdateInfos.add(info);
+                     } // else: chunk unloaded
 @@ -319,6 +_,17 @@
                      into.chunkHoldersToBroadcast.add(chunkHolder);
                  }
@@ -155,7 +181,8 @@
 +    // Canvas end - batch light changes
  
      // not transient
-     public java.util.ArrayDeque<net.minecraft.world.level.block.RedstoneTorchBlock.Toggle> redstoneUpdateInfos;
+-    public java.util.ArrayDeque<net.minecraft.world.level.block.RedstoneTorchBlock.Toggle> redstoneUpdateInfos;
++    public net.minecraft.world.level.block.RedstoneTorchBlock.Toggles redstoneUpdateInfos; // Canvas - optimize redstone torches
 +    // Canvas start - optimize fluid spread
 +    // this is transient
 +    public it.unimi.dsi.fastutil.longs.LongSet slopeDistanceCacheVisited = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(512);
