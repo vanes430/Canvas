@@ -366,6 +366,14 @@
              csvOutput.writeRow(blockPos.getX(), blockPos.getY(), blockPos.getZ(), ticker.getType());
          }
      }
+@@ -2828,6 +_,7 @@
+ 
+     public boolean canSpreadFireAround(final BlockPos pos) {
+         int spreadRadius = this.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
++        if (spreadRadius == 0) return false; // Canvas - optimize fire spread
+         return spreadRadius == -1 || this.chunkSource.chunkMap.anyPlayerCloseEnoughTo(pos, spreadRadius);
+     }
+ 
 @@ -2973,7 +_,10 @@
          @Override
          public void onTrackingStart(final Entity entity) {
