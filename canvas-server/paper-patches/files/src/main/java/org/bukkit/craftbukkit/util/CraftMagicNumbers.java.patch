@@ -1,0 +1,17 @@
+--- a/src/main/java/org/bukkit/craftbukkit/util/CraftMagicNumbers.java
++++ b/src/main/java/org/bukkit/craftbukkit/util/CraftMagicNumbers.java
+@@ -348,8 +_,12 @@
+                 }
+ 
+                 MinecraftServer.getServer().getPlayerList().getPlayers().forEach(player -> {
+-                    player.getAdvancements().reload(MinecraftServer.getServer().getAdvancements());
+-                    player.getAdvancements().flushDirty(player, false);
++                    // Canvas start - region threading
++                    player.getBukkitEntity().taskScheduler.scheduleOrExecute((net.minecraft.server.level.ServerPlayer entityPlayer) -> {
++                        entityPlayer.getAdvancements().reload(MinecraftServer.getServer().getAdvancements());
++                        entityPlayer.getAdvancements().flushDirty(player, false);
++                    });
++                    // Canvas end - region threading
+                 });
+ 
+                 return bukkit;
