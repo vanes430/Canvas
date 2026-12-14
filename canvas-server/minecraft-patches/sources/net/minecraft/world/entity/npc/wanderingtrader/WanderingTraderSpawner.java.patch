@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
++++ b/net/minecraft/world/entity/npc/wanderingtrader/WanderingTraderSpawner.java
+@@ -57,6 +_,8 @@
+                 data.setSpawnDelay(spawnDelay);
+                 if (spawnDelay <= 0) {
+                     data.setSpawnDelay(level.paperConfig().entities.spawning.wanderingTrader.spawnDayLength);
++                    final Player player = level.getRandomPlayer(); // Canvas - region threading
++                    if (player != null && !ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(player)) return; // Canvas - region threading
+                     int chanceToSpawn = data.spawnChance();
+                     int newSpawnChance = Mth.clamp(chanceToSpawn + level.paperConfig().entities.spawning.wanderingTrader.spawnChanceFailureIncrement, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMin, level.paperConfig().entities.spawning.wanderingTrader.spawnChanceMax);
+                     data.setSpawnChance(newSpawnChance);

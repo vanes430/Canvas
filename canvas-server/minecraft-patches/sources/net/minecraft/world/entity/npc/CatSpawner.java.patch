@@ -1,11 +1,13 @@
 --- a/net/minecraft/world/entity/npc/CatSpawner.java
 +++ b/net/minecraft/world/entity/npc/CatSpawner.java
-@@ -25,7 +_,7 @@
+@@ -25,8 +_,8 @@
          worldData.catSpawnerNextTick--; // Folia - region threading
          if (worldData.catSpawnerNextTick <= 0) { // Folia - region threading
              worldData.catSpawnerNextTick = 1200; // Folia - region threading
 -            Player player = level.getRandomLocalPlayer(); // Folia - region threading
-+            Player player = worldData.getRandomLocalPlayer(); // Canvas - region threading
-             if (player != null) {
+-            if (player != null) {
++            Player player = level.getRandomPlayer(); // Canvas - region threading
++            if (player != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(player)) { // Canvas - region threading
                  RandomSource random = level.getRandom();
                  int x = (8 + random.nextInt(24)) * (random.nextBoolean() ? -1 : 1);
+                 int z = (8 + random.nextInt(24)) * (random.nextBoolean() ? -1 : 1);
