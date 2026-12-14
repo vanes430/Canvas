@@ -1,17 +1,19 @@
 --- a/net/minecraft/world/level/levelgen/PatrolSpawner.java
 +++ b/net/minecraft/world/level/levelgen/PatrolSpawner.java
-@@ -25,12 +_,12 @@
+@@ -25,12 +_,14 @@
                  final io.papermc.paper.threadedregions.RegionizedWorldData worldData = level.getCurrentWorldData(); // Folia - region threading
                  // this.nextTick--;
                  // Paper start - Pillager patrol spawn settings and per player options
 -                int playerCount = level.getLocalPlayers().size(); // Folia - region threading
-+                int playerCount = worldData.getLocalPlayers().size(); // Folia & Canvas - region threading
++                final net.minecraft.server.level.ServerPlayer[] players = level.players().toArray(new net.minecraft.server.level.ServerPlayer[0]); // Canvas - region threading
++                int playerCount = players.length; // Canvas - region threading
                  if (playerCount < 1) {
                      return;
                  }
  
 -                net.minecraft.server.level.ServerPlayer player = level.getLocalPlayers().get(random.nextInt(playerCount)); // Folia - region threading
-+                net.minecraft.server.level.ServerPlayer player = worldData.getLocalPlayers().get(random.nextInt(playerCount)); // Folia & Canvas - region threading
++                net.minecraft.server.level.ServerPlayer player = players[random.nextInt(playerCount)]; // Canvas - region threading
++                if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(player)) return; // Canvas - region threading
                  if (player.isSpectator()) {
                      return;
                  }
