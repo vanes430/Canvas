@@ -111,6 +111,22 @@
      }
  
      @Override
+@@ -961,6 +_,7 @@
+ 
+     protected void tickEffects() {
+         if (this.level() instanceof ServerLevel serverLevel) {
++            if (!this.activeEffects.isEmpty()) { // Canvas - optimize tickEffects
+             Iterator<Holder<MobEffect>> iterator = this.activeEffects.keySet().iterator();
+ 
+             this.isTickingEffects = true; // CraftBukkit
+@@ -983,6 +_,7 @@
+                 }
+             } catch (ConcurrentModificationException var6) {
+             }
++            } // Canvas - optimize tickEffects
+ 
+             // CraftBukkit start
+             this.isTickingEffects = false;
 @@ -1001,7 +_,7 @@
              }
  
@@ -235,6 +251,15 @@
              slowDown += (0.54600006F - slowDown) * waterWalker;
              speed += (this.getSpeed() - speed) * waterWalker;
          }
+@@ -3790,7 +_,7 @@
+ 
+         if (this.level() instanceof ServerLevel serverLevel) {
+             if ((!this.isInPowderSnow || !this.canFreeze()) && !this.freezeLocked) { // Paper - Freeze Tick Lock API
+-                this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2));
++                if (this.getTicksFrozen() != 0) this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2)); // Canvas - optimize frozen ticks
+             }
+ 
+             this.removeFrost();
 @@ -3805,7 +_,7 @@
              this.checkAutoSpinAttack(beforeTravelBox, this.getBoundingBox());
          }
