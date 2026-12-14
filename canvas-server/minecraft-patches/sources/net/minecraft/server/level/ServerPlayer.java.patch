@@ -70,6 +70,37 @@
      }
  
      private void saveParentVehicle(final ValueOutput playerOutput) {
+@@ -1274,6 +_,7 @@
+     }
+ 
+     public void trackStartFallingPosition() {
++        this.resetImpulseImpactIfNeeded(false); // Leaf - Fix MC-270656
+         if (this.fallDistance > 0.0 && this.startingToFallPosition == null) {
+             this.startingToFallPosition = this.position();
+             if (this.currentImpulseImpactPos != null && this.currentImpulseImpactPos.y <= this.startingToFallPosition.y) {
+@@ -1282,6 +_,22 @@
+         }
+     }
+ 
++    // Leaf start - Fix MC-270656
++    private void resetImpulseImpactIfNeeded(final boolean force) {
++        if (this.currentImpulseImpactPos == null) return;
++        if (this.currentExplosionCause == null || this.currentExplosionCause.getType() != EntityType.WIND_CHARGE) return;
++
++        if (force || this.getAbilities().flying
++            || this.isFallFlying()
++            || this.onClimbable()
++            || this.isPassenger()
++            || this.hasEffect(MobEffects.LEVITATION)) {
++            this.currentImpulseImpactPos = null;
++            this.currentExplosionCause = null;
++        }
++    }
++    // Leaf end - Fix MC-270656
++
+     public void trackEnteredOrExitedLavaOnVehicle() {
+         if (this.getVehicle() != null && this.getVehicle().isInLava()) {
+             if (this.enteredLavaOnVehiclePosition == null) {
 @@ -1451,6 +_,7 @@
          if (killer != null) {
              this.awardStat(Stats.ENTITY_KILLED_BY.get(killer.getType()));
@@ -117,6 +148,22 @@
 +                        fudgeSpawnLocation(this.server.getLevel(io.canvasmc.canvas.GlobalConfiguration.fetchRespawnDimensionKey()), spawnPosComplete); // Canvas - default respawn dimension config
                          return;
                      }
+ 
+@@ -2167,6 +_,7 @@
+             this.connection.internalTeleport(PositionMoveRotation.of(transition), transition.relatives()); // CraftBukkit  
+             this.connection.resetPosition();
+             transition.postTeleportTransition().onTransition(this);
++            this.resetImpulseImpactIfNeeded(true); // Leaf - Fix MC-270656
+             return this;
+         }
+ 
+@@ -2207,6 +_,7 @@
+             this.stopUsingItem();
+         }
+         // Paper end - Reset shield blocking on dimension change
++        this.resetImpulseImpactIfNeeded(true); // Leaf - Fix MC-270656
+         return this;
+     }
  
 @@ -2233,7 +_,7 @@
              CriteriaTriggers.CHANGED_DIMENSION.trigger(this, oldKey, newKey);
