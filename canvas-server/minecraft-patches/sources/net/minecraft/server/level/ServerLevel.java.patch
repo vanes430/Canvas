@@ -22,7 +22,7 @@
      }
  
      // Folia start - region threading
-@@ -1038,72 +_,80 @@
+@@ -1038,72 +_,87 @@
      // Paper start - optimise random ticking
      private final io.papermc.paper.threadedregions.util.SimpleThreadLocalRandomSource simpleRandom = io.papermc.paper.threadedregions.util.SimpleThreadLocalRandomSource.INSTANCE; // Folia - region threading
  
@@ -59,8 +59,9 @@
 +                loadedSection = sectionIndex;
 +            }
 +
++            final int tickingBlocks = tickList.size(); // Canvas - optimize random tick
 +            final int index = io.canvasmc.canvas.world.chunk.RandomTickSchedule.index(landing);
-+            if (index >= tickList.size()) continue; // Paper's own bound on the pick
++            if (index >= tickingBlocks) continue; // Paper's own bound on the pick
 +
 +            final int location = (int)tickList.getRaw(index) & 0xFFFF;
 +            final BlockState state = states.get(location);
@@ -94,6 +95,8 @@
 -                    if (fluidState.isRandomlyTicking()) {
 -                        fluidState.randomTick((ServerLevel)(Object)this, pos, simpleRandom);
 -                    }
+-                }
+-            }
 +
 +            final BlockPos pos = new BlockPos(
 +                (location & 15) | offsetX,
@@ -106,8 +109,14 @@
 +                final FluidState fluidState = state.getFluidState();
 +                if (fluidState.isRandomlyTicking()) {
 +                    fluidState.randomTick(this, pos, random);
-                 }
-             }
++                }
++            }
++
++            // Canvas start - optimize random tick
++            // a tick can add a ticking block to its own section, so the schedule draws this section's next pick
++            // from the count the list holds after the pick, as Paper's loop reads it for every pick
++            schedule.count(sectionIndex, tickList.size());
++            // Canvas end - optimize random tick
          }
 -
 -        return;
