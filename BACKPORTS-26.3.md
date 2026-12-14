@@ -8,7 +8,7 @@
 | Backported fixes | 42 (builds 908–948, 951) |
 | Skipped (not applicable) | 7 items (8 commits) |
 | Deferred | 1 (`fd6328d3`) |
-| Optimizations (separate queue) | 10 backported (builds 949, 977, 980, 984-986, 992, 994-995, 1104), 4 queued |
+| Optimizations (separate queue) | 11 backported (builds 949, 977, 980, 984-986, 992, 994-995, 1104, 1115), 3 queued |
 
 ---
 
@@ -97,7 +97,7 @@
 
 ## Optimizations
 
-### Backported (10)
+### Backported (11)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
@@ -111,10 +111,11 @@
 | **994** | `1d772418` | `980f6527` | `DONE` | Iterate worldData.getLocalPlayers() directly without allocating ObjectArrayList in TickRegions.drainOnePacket() |
 | **995** | `070f3a9b` | `354b41ec` | `DONE` | Send join ClientboundPlayerInfoUpdatePacket in batches of 200 entries (#364) |
 | **1104** | `b679d034` | `e4cd1f23` | `DONE` | Use cheaper nearest player check for spawning (bounded region-local-player scan with spectator skip and 24-block early exit instead of per-candidate `getNearestPlayer` world scans in `NaturalSpawner.spawnCategoryForPosition`) |
+| **1115** | `0d51fb8c` | `03fec4ca` | `DONE` | Optimize collision thread checks (add `TickThread.isTickThreadFor(Level, int, int, int, int, int)` buffer overload and hoist `ownsEveryChunk` / `searchingOneChunk` in `CollisionUtil`) |
 
-### Remaining queue (4)
+### Remaining queue (3)
 
-`6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `0d51fb8c` Collision thread checks · `4f19441f` Root-locale TPS numbers.
+`6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `4f19441f` Root-locale TPS numbers.
 
 <details>
 <summary>Upstream, chore, and structural commits in range (not fixes)</summary>

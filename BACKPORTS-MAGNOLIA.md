@@ -1,15 +1,15 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-13 complete (138 triaged: 127 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1113], 7 skipped, 2 already present/superseded, 2 deferred; latest build 1113)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-14 complete (150 triaged: 138 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125], 8 skipped, 2 already present/superseded, 2 deferred; latest build 1125)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–13) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–14) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 138 |
-| Backported total (`Fixes`: 28 · `Correct Threading`: 30 · `Optimizations`: 69) | 127 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1113) |
-| Skipped (not applicable) | 7 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`) |
+| Triaged | 150 |
+| Backported total (`Fixes`: 28 · `Correct Threading`: 31 · `Optimizations`: 79) | 138 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125) |
+| Skipped (not applicable) | 8 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `a1bbe5da`) |
 | Already present / superseded | 2 (`82659102` already present in Batch 06 build 1017; `a95ab91b` superseded by `54e744b5` / build 1097) |
 | Deferred | 2 (`12ae80b6`, `f4dee687`) |
 
@@ -52,7 +52,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Correct Threading (30)
+## Correct Threading (31)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -86,10 +86,11 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1072** | 10 | `bb79d9c1` | `832b12c0` | `DONE` | Consume respawn anchor charges on the anchor's region (immediately after respawn event + re-dispatch lookup via `canvas$loadOrRunAtChunksAsync`) |
 | **1073** | 10 | `c2ede208` | `b7cee5d2` | `DONE` | Drop wither roses for skulls whose wither is on another region (record victim tick on ownerless wither-skull hit, rose if dies within 100 ticks, Folia#388) |
 | **1107** | 12 | `0116218d` | `18bd4027` | `DONE` (adapted) | Keep patrol, trader and cat spawns at the vanilla rate per player across regions (each spawner picks a random world player again and only acts in the region whose tick thread owns them via `TickThread.isTickThreadFor`; per-region timers and the trader's global spawn-delay data kept) |
+| **1114** | 14 | `92bf3b66` | `94b63865` | `DONE` | Keep the fluid shape cache safe across regions (replace `Maps.newIdentityHashMap()` with `ConcurrentHashMap` for `FlowingFluid.shapes`) |
 
 ---
 
-## Optimizations (69)
+## Optimizations (79)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -162,10 +163,20 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1111** | 12 | `50e433b7` | `b9c9399c` | `DONE` (adapted) | Skip spawn cost lookups no biome can answer (per-level `canvas$mayHaveSpawnCost` check guards the per-entity spawn-cost lookup in `NaturalSpawner.createState`; a lazily memoized per-type predicate stands in for upstream's absent `EnvironmentAttributes`/timeline API) |
 | **1112** | 12 | `3f2033aa` | `e9c19e82` | `DONE` (adapted) | Stop the structure mob lookup at the first matching start (iterate structure-start keys and early-return on the first matching bounding box/piece via `SectionPos` + `getStartForStructure`; `NaturalSpawner.mobsAt` passes the chunk into a guarded `getMobsAt(..., LevelChunk)` overload) |
 | **1113** | 12 | `3a732f8d` | `f66e513a` | `DONE` | Skip the player scan when fire spreading is disabled (`spreadRadius == 0` early-return in `ServerLevel.canSpreadFireAround` skips the `ChunkMap.anyPlayerCloseEnoughTo` distance scan) |
+| **1116** | 14 | `f1faa223` | `868c40d4` | `DONE` | Read a section's palette once per collision scan (`PalettedContainer.readPalette` AT, skip empty AABB-adjusted section ranges, hoist `blocksData`/`blocksStorage` in `CollisionUtil`) |
+| **1117** | 14 | `38d8c957` | `7cf3e686` | `DONE` | Cache the collision shapes of moving blocks (copy-on-write 30-slot `canvas$movedShapes` cache on `VoxelShape` and fast path in `PistonMovingBlockEntity.getCollisionShape`) |
+| **1118** | 14 | `167da691` | `f60b29ef` | `DONE` | Cache retracting piston collision shapes (precomputed 18-slot `PISTON_BASE_WITH_MOVING_HEAD_SHAPES` array in `PistonMovingBlockEntity`) |
+| **1119** | 14 | `7a4b62c1` | `fb157367` | `DONE` (adapted) | Read piston neighbor signals without a capture check per block (`canvas$neighborSignal` reading `ChunkStatus.FULL` directly when `!worldData.captureTreeGeneration` in `PistonBaseBlock`) |
+| **1120** | 14 | `5a0adf5b` | `7af3e68b` | `DONE` | Search fluid slopes without allocating (parallel-array `SlopeDistanceNodeDeque`, `MutableBlockPos` scratch locals, and `HORIZONTAL_DIRECTIONS` array in `FlowingFluid`) |
+| **1121** | 14 | `b5b9de6a` | `c92d09a9` | `DONE` | Avoid allocating a lambda per fluid hole check (`holeCache.containsKey` / `get` / `put` replacing `computeIfAbsent` in `FlowingFluid.SpreadContext`) |
+| **1122** | 14 | `295b2152` | `09f9ecc0` | `DONE` | Read grass and mycelium spread light without a second chunk lookup (`StarLightInterface.isRawBrightnessAtLeast` + `SpreadingSnowyBlock` `cachedChunk` + `BuiltInRegistries.BLOCK`) |
+| **1123** | 14 | `cc9d2ef3` | `e55c2376` | `DONE` | Check a neighbor update source's ownership once (`canvas$sourceOwned` byte memoization in `CollectingNeighborUpdater.MultiNeighborUpdate` with 26-block radius probe) |
+| **1124** | 14 | `b4f75391` | `d4880167` | `DONE` | Count redstone torch toggles per position (`RedstoneTorchBlock.Toggles` combining `ArrayDeque` + `Long2IntOpenHashMap` across `RegionizedWorldData` and `RedstoneTorchBlock`) |
+| **1125** | 14 | `43bb801f` | `a709a161` | `DONE` (adapted) | Share cached block data with physics events (`BlockStateBase.canvas$sharedBlockData()` in `Level` and `NeighborUpdater`, avoiding per-event `.clone()`; EVD-only hunk skipped) |
 
 ---
 
-## Skipped — not applicable to 26.1.2 (7)
+## Skipped — not applicable to 26.1.2 (8)
 
 | Magnolia | Batch | Policy | Reason |
 |---|---:|---|---|
@@ -176,6 +187,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | `56ff9f4c` | 09 | Policy-a | Fix retrogen chunk loads — 26.4 retrogen target absent on ver/26.1.2. |
 | `ad6391b0` | 09 | Policy-a | Fix Restricted Command API — `CommandBox.java` absent on ver/26.1.2. |
 | `ca2b7d53` | 10 | Policy-a | Load the whole stand-up area before validating respawn locations async — `getRespawnLocationAsync` API absent on ver/26.1.2. |
+| `a1bbe5da` | 14 | Policy-a | Index entity fluid trackers instead of iterating them — `EntityFluidInteraction.java` already uses an O(1) `Reference2ObjectArrayMap` (`trackerByFluid`) in 26.1.2. |
 
 <details>
 <summary>Verification evidence for skipped items</summary>
@@ -186,6 +198,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 - `56ff9f4c`: Fix retrogen chunk loads — the 26.4 retrogen target is absent on ver/26.1.2, so there is no applicable code to port.
 - `ad6391b0`: Fix Restricted Command API — `CommandBox.java` is absent on ver/26.1.2.
 - `ca2b7d53`: `getRespawnLocationAsync` is absent on ver/26.1.2 — grep-verified across the tree (no matches), so the async respawn-location validation API this commit modifies does not exist to port to. (`b10ab36b` was initially skipped for the same reason but was backported by the deep audit as build 1092 / `98b2b7d4`: `CraftOfflinePlayer#getRespawnLocation` now returns the stored location directly instead of the cross-thread validation lookup.)
+- `a1bbe5da`: `EntityFluidInteraction.java` on ver/26.1.2 already stores fluid trackers in `private final Map<TagKey<Fluid>, EntityFluidInteraction.Tracker> trackerByFluid = new Reference2ObjectArrayMap<>()` with direct `trackerByFluid.get(fluid)` lookups, so there is no `fluidTrackers` list iteration to replace.
 
 </details>
 
