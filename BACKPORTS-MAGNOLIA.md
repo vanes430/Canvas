@@ -1,22 +1,22 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-10 complete (107 triaged: 96 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075], 8 skipped, 3 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-11 complete (119 triaged: 109 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088], 8 skipped, 2 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–10) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–11) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 107 |
-| Backported total (`Fixes`: 26 · `Correct Threading`: 29 · `Optimizations`: 41) | 96 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075) |
+| Triaged | 119 |
+| Backported total (`Fixes`: 27 · `Correct Threading`: 29 · `Optimizations`: 53) | 109 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088) |
 | Skipped (not applicable) | 8 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `b10ab36b`) |
-| Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
+| Deferred | 2 (`12ae80b6`, `f4dee687`) |
 
 > Note: Upstream 26.3 items executed alongside Batches 03–04 (builds 977, 980, 984, 985, 986, 992, 994, 995) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations). Full per-commit rationale and adaptation notes live in the git commit messages (`git show <fork-hash>`).
 
 ---
 
-## Fixes (26)
+## Fixes (27)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -46,6 +46,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1066** | 09 | `35b93872` | `22e06d5d` | `DONE` | Compute the region tick length in double precision |
 | **1074** | 10 | `e7602f11` | `64c2f51e` | `DONE` | Spawn group members in the chunk they land in (unclamp `NaturalSpawner.spawnCategoryForPosition` chunk lookup via `getChunkIfLoaded`) |
 | **1075** | 10 | `a12904de` | `76cd2b5e` | `DONE` | Find a profiled region's split successor by its section (shift center chunk coords by `sectionChunkShift` before split-map lookup) |
+| **1082** | 11 | `60662504` | `e8ce6572` | `DONE` | Wake a resting mob when a section around it is swapped or written directly (block-write counter moved onto `PalettedContainer`, `RestFingerprint` remembers each captured section's slot) |
 
 ---
 
@@ -85,7 +86,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Optimizations (41)
+## Optimizations (53)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -130,6 +131,18 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1063** | 09 | `4432e8df` | `6d216ed4` | `DONE` | Cache block entity ticker lookups and index game event listener sections |
 | **1067** | 10 | `138a7575` | `93174e21` | `DONE` | Expire chunk tickets on the tick they are due via `SectionTicketExpiry` stamp swept only when due (portal tickets keep every-tick sweep) |
 | **1068** | 10 | `a8af4ab9` | `3b3ab535` | `DONE` (adapted) | Leave claimed chunk ticket updates to their thread during the tick (`waitForOthers=false` in tick/poll paths) |
+| **1076** | 11 | `86979180` | `f1863c38` | `DONE` | Skip unchanged frozen ticks and empty effect ticks (`activeEffects.isEmpty()` guard in `tickEffects`, no `setTicksFrozen` write when the counter is already zero) |
+| **1077** | 11 | `14633a23` | `3e77c7bf` | `DONE` | Skip equipment checks while nothing held changed (`StackHolder`/`StackHolders` in-place mutation tracking; `detectEquipmentUpdates` early-return, enchantment tick effects skipped unless a held item carries one) |
+| **1078** | 02 / 11 | `d8df6dc7` | `bd15e448` | `DONE` | Remember failed hopper transfers until either side changes (`TrackedStackList` version memoization in `HopperBlockEntity`; un-defers the Batch 02 entry once `14633a23` landed) |
+| **1079** | 11 | `8dedd3d9` | `17fb52ae` | `DONE` | Skip repeated work in entity movement and fire checks (cache the supporting chunk in `getOnPos`, skip the speed-factor multiply without horizontal delta, evaluate `fireImmune()` only when fire is possible) |
+| **1080** | 11 | `195ed968` | `847bc1c2` | `DONE` | Skip the physics of a resting item and keep a sign's update tag until it changes (rest snapshot in `ItemEntity`, cached update tag in `SignBlockEntity`) |
+| **1081** | 11 | `60da45ba` | `857d5b88` | `DONE` | Skip the travel of a resting entity while nothing it rests on changed (`RestFingerprint` over per-section `canvas$changes` counters) |
+| **1083** | 11 | `341d6e3c` | `be962451` | `DONE` | Keep the supporting block when it is the same block (reuse the `mainSupportingBlockPos` Optional in `Level.findSupportingBlock`) |
+| **1084** | 11 | `81670151` | `d8531846` | `DONE` | Reuse recorded block effects between steps (packed position long + type bitmask in the step collector) |
+| **1085** | 11 | `beeabe15` | `6da1e8ff` | `DONE` | Search for an entity's supporting block without allocating (scalar candidate tracking, `CollisionUtil.voxelShapeIntersectNoEmpty`) |
+| **1086** | 11 | `f0a01b3c` | `4116c439` | `DONE` | Check the blocks an entity is inside without allocating (entity-retained `InsideBlockScan`, scalar fluid-box math, `BlockGetter#canvas$forEachBlockIn`) |
+| **1087** | 11 | `d8e8928c` | `b86a4151` | `DONE` (adapted) | Figure the inside block pre-check's area without making boxes (bounds derived arithmetically from dimensions; also lands the no-effect pre-check it builds on) |
+| **1088** | 11 | `9ab0115b` | `01c1480c` | `DONE` | Iterate intersected blocks without allocating (scalar bounds, reused `MutableBlockPos` cursor, lazily allocated visited set) |
 
 ---
 
@@ -160,11 +173,10 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Deferred (3)
+## Deferred (2)
 
 | Magnolia | Batch | Status | Reason |
 |---|---:|---|---|
-| `d8df6dc7` | 02 | `DEFERRED` | Remember failed hopper transfers until either side changes — depends on `StackHolder`/`StackHolders` + `ItemStack` in-place mutation tracking from `14633a23` (Batch 11); without it, in-place `ItemStack.shrink`/`grow` mutations would leave `TrackedStackList.version` stale. |
 | `12ae80b6` | 05 | `DEFERRED` | Fix world unloads hanging on plugin teleports and losing players in transit — requires 26.2+ EntityRegionTransferState / PluginTeleportAsyncState subsystem absent in 26.1.2. |
 | `f4dee687` | 05 | `DEFERRED` | Keep entities moving into or out of a world safe through its unload — requires 26.2+ EntityRegionTransferState / PortalTransferState subsystem absent in 26.1.2. |
 
