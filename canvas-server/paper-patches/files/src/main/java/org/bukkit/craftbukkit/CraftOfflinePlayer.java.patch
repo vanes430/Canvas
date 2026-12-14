@@ -1,0 +1,11 @@
+--- a/src/main/java/org/bukkit/craftbukkit/CraftOfflinePlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/CraftOfflinePlayer.java
+@@ -375,7 +_,7 @@
+         final ServerLevel level = this.server.console.getLevel(respawnConfig.respawnData().dimension());
+         if (level == null) return null;
+ 
+-        if (!loadLocationAndValidate) {
++        if (!loadLocationAndValidate || true) { // Canvas - region threading - we cannot validate safely if the respawn pos is out of region
+             return CraftLocation.toBukkit(respawnConfig.respawnData().pos(), level, respawnConfig.respawnData().yaw(), respawnConfig.respawnData().pitch());
+         }
+ 
