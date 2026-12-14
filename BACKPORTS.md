@@ -13,6 +13,7 @@ This branch (`ver/26.1.2`) forks [Canvas](https://github.com/CraftCanvasMC/Canva
 | **26.3 optimizations** | `ver/26.2..main` (separate queue) | 14 | 9 (`846f94a9`, `458a3a18`, `7b701ef3`, `24034fe6`, `c43bd4ac`, `958848ff`, `0bfe3590`, `1d772418`, `070f3a9b`) | — | — | 5 queued | [26.3 optimizations](BACKPORTS-26.3.md#optimizations) |
 | **Lophine selective fixes** | `LophineLabs/Lophine` `ver/26.3` (`3c738f5a`) | 7 | 5 (builds 953–957) | — | — | 2 | [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md) |
 | **Magnolia selective backports** | `MagnoliaLLC/Canvas` `main` (`8ae7b5e4`, in progress — Batches 01-07) | 73 | 67 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032) | 3 | — | 3 | [BACKPORTS-MAGNOLIA.md](BACKPORTS-MAGNOLIA.md) |
+| **Leaf selective fixes** | [`Winds-Studio/Leaf`](https://github.com/Winds-Studio/Leaf) PR [#1002](https://github.com/Winds-Studio/Leaf/pull/1002) (`644546ba`, backport of [#965](https://github.com/Winds-Studio/Leaf/pull/965)) | 1 | 1 (build 1033) | — | — | — | [BACKPORTS-LEAF.md](BACKPORTS-LEAF.md) |
 
 ## Deferred items (2)
 
