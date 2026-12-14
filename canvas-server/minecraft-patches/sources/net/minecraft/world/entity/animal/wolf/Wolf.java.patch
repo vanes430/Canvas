@@ -1,0 +1,43 @@
+--- a/net/minecraft/world/entity/animal/wolf/Wolf.java
++++ b/net/minecraft/world/entity/animal/wolf/Wolf.java
+@@ -308,6 +_,7 @@
+ 
+         if (!this.level().isClientSide()) {
+             this.updatePersistentAnger((ServerLevel)this.level(), true);
++            this.canvas$syncAnger(); // Canvas - optimize wolf anger sync
+         }
+     }
+ 
+@@ -568,14 +_,30 @@
+         return 8;
+     }
+ 
++    // Canvas start - optimize wolf anger sync
++    private static final long ANGER_SYNC_MARGIN = 100L;
++    private long canvas$angerEndTime = -1L;
++
++    private void canvas$syncAnger() {
++        final long synced = this.entityData.get(DATA_ANGER_END_TIME);
++        final io.papermc.paper.threadedregions.RegionizedWorldData worldData = io.papermc.paper.threadedregions.TickRegionScheduler.getCurrentRegionizedWorldData();
++        if (this.canvas$angerEndTime < synced || worldData == null || worldData.world != this.level() || synced - worldData.getTickData().nonRedstoneGameTime() <= ANGER_SYNC_MARGIN) {
++            this.entityData.set(DATA_ANGER_END_TIME, this.canvas$angerEndTime);
++        }
++    }
++    // Canvas end - optimize wolf anger sync
++
+     @Override
+     public long getPersistentAngerEndTime() {
+-        return this.entityData.get(DATA_ANGER_END_TIME);
++        return this.canvas$angerEndTime; // Canvas - optimize wolf anger sync
+     }
+ 
+     @Override
+     public void setPersistentAngerEndTime(final long endTime) {
+-        this.entityData.set(DATA_ANGER_END_TIME, endTime);
++        // Canvas start - optimize wolf anger sync
++        this.canvas$angerEndTime = endTime;
++        this.canvas$syncAnger();
++        // Canvas end - optimize wolf anger sync
+     }
+ 
+     @Override
