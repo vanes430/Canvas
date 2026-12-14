@@ -4,6 +4,7 @@ import ca.spottedleaf.concurrentutil.numa.OSNuma;
 import ca.spottedleaf.concurrentutil.scheduler.EDFSchedulerThreadPool;
 import ca.spottedleaf.concurrentutil.scheduler.Scheduler;
 import ca.spottedleaf.concurrentutil.scheduler.StealingScheduledThreadPool;
+import ca.spottedleaf.moonrise.common.util.CoordinateUtils;
 import ca.spottedleaf.moonrise.common.util.MoonriseConstants;
 import io.canvasmc.canvas.GlobalConfiguration;
 import io.canvasmc.canvas.spark.profiler.RegionProfiler;
@@ -318,7 +319,9 @@ public class SchedulerUtil {
             AffinitySchedulerThreadPool.TickThreadRunner threadRunner = RegionProfiler.STATE.get().threadRunner();
             if (!threadRunner.isLinkedTo(from.tickHandle)) return;
             ChunkPos center = ((RegionScheduleHandlePinner.RegionPinner) RegionProfiler.STATE.get().handlePinner()).getCenter();
-            tryTransferPinningState(from.tickHandle, into.get(center.longKey()).getData().tickHandle);
+            // note: the profiler's hold tickets keep the center chunk loaded, so its section is in into
+            final int shift = level.regioniser.sectionChunkShift;
+            tryTransferPinningState(from.tickHandle, into.get(CoordinateUtils.getChunkKey(center.x() >> shift, center.z() >> shift)).getData().tickHandle);
         }
 
         // both destroy and inactive only happen on split and merge
