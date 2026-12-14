@@ -2,7 +2,7 @@
 
 This branch (`ver/26.1.2`) forks [Canvas](https://github.com/CraftCanvasMC/Canvas) at `abd7a65b` (**Canvas 26.1.2, build 876**) and selectively backports bug fixes and verified optimizations from newer Canvas lines (`ver/26.2`, `main` / 26.3).
 
-> Server admin quick summary (Indonesian): [QUICK_FEATURE.md](QUICK_FEATURE.md)
+> Server admin quick summary: [QUICK_FEATURE.md](QUICK_FEATURE.md)
 
 ## Overview
 
