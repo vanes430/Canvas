@@ -9,3 +9,12 @@
                          CriteriaTriggers.LIGHTNING_STRIKE.trigger(player, this, viewers);
                      }
                  }
+@@ -156,7 +_,7 @@
+                 }
+ 
+                 this.hitEntities.addAll(entities);
+-                if (this.cause != null) {
++                if (this.cause != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.cause)) { // Canvas - region threading
+                     CriteriaTriggers.CHANNELED_LIGHTNING.trigger(this.cause, entities);
+                 }
+             }

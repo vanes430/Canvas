@@ -214,6 +214,23 @@
          this.ejectPassengers();
  
          // Paper start - Workaround vehicle not tracking the passenger disconnection dismount
+@@ -2854,14 +_,14 @@
+             this.levitationStartPos = this.position();
+         }
+ 
+-        CriteriaTriggers.EFFECTS_CHANGED.trigger(this, source);
++        CriteriaTriggers.EFFECTS_CHANGED.trigger(this, source != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(source) ? source : null); // Canvas - region threading
+     }
+ 
+     @Override
+     protected void onEffectUpdated(final MobEffectInstance effect, final boolean doRefreshAttributes, final @Nullable Entity source) {
+         super.onEffectUpdated(effect, doRefreshAttributes, source);
+         this.connection.send(new ClientboundUpdateMobEffectPacket(this.getId(), effect, false));
+-        CriteriaTriggers.EFFECTS_CHANGED.trigger(this, source);
++        CriteriaTriggers.EFFECTS_CHANGED.trigger(this, source != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(source) ? source : null); // Canvas - region threading
+     }
+ 
+     @Override
 @@ -3193,7 +_,7 @@
          if (this != cameraFinal) {
              this.getBukkitEntity().taskScheduler.scheduleOrExecute((final ServerPlayer newPlayer) -> { // Canvas - region threading
@@ -223,6 +240,15 @@
                          org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE, null,
                          (final ServerPlayer newerPlayer) -> {
                              return newerPlayer.camera == cameraFinal;
+@@ -3468,7 +_,7 @@
+     public void onItemPickup(final ItemEntity entity) {
+         super.onItemPickup(entity);
+         Entity thrower = entity.getOwner();
+-        if (thrower != null) {
++        if (thrower != null && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(thrower)) { // Canvas - region threading
+             CriteriaTriggers.THROWN_ITEM_PICKED_UP_BY_PLAYER.trigger(this, entity.getItem(), thrower);
+         }
+     }
 @@ -3639,7 +_,7 @@
      }
  

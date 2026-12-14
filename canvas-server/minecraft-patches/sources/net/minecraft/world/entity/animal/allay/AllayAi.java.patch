@@ -23,3 +23,11 @@
              && level.getBlockState(likedNoteblockPos.pos()).is(Blocks.NOTE_BLOCK)
              && likedNoteblockCooldown.isPresent();
      }
+@@ -153,6 +_,7 @@
+             Optional<UUID> likedPlayer = allay.getBrain().getMemory(MemoryModuleType.LIKED_PLAYER);
+             if (likedPlayer.isPresent()) {
+                 if (serverLevel.getEntity(likedPlayer.get()) instanceof ServerPlayer serverPlayer
++                    && ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(serverPlayer) // Canvas - region threading
+                     && (serverPlayer.gameMode.isSurvival() || serverPlayer.gameMode.isCreative())
+                     && serverPlayer.closerThan(allay, 64.0)) {
+                     return Optional.of(serverPlayer);
