@@ -33,7 +33,15 @@
                  // CraftBukkit end
              }
          }
-@@ -450,7 +_,7 @@
+@@ -443,14 +_,14 @@
+             this.getSleepingPos().ifPresent(this::setPosToBed);
+         }
+ 
+-        if (this.level() instanceof ServerLevel serverLevel) {
++        if (this.level() instanceof ServerLevel serverLevel && this.equipment.canvas$mayTickEnchantments()) { // Canvas - optimize equipment checks
+             EnchantmentHelper.tickEffects(serverLevel, this);
+         }
+ 
          super.baseTick();
          if (this.isAlive() && this.level() instanceof ServerLevel level) {
              boolean isPlayer = this instanceof Player;
@@ -251,6 +259,18 @@
              slowDown += (0.54600006F - slowDown) * waterWalker;
              speed += (this.getSpeed() - speed) * waterWalker;
          }
+@@ -3568,6 +_,11 @@
+     }
+ 
+     public void detectEquipmentUpdates() {
++        // Canvas start - optimize equipment checks
++        if (this.equipment.canvas$unchangedSinceCompared()) {
++            return;
++        }
++        // Canvas end - optimize equipment checks
+         Map<EquipmentSlot, ItemStack> changedItems = this.collectEquipmentChanges();
+         if (changedItems != null) {
+             this.handleHandSwap(changedItems);
 @@ -3790,7 +_,7 @@
  
          if (this.level() instanceof ServerLevel serverLevel) {
