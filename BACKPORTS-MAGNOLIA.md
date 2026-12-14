@@ -1,14 +1,14 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-05 complete (47 triaged: 41 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006], 3 skipped, 3 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-06 complete (61 triaged: 55 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1020], 3 skipped, 3 deferred)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, and **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed batches, starting with **Batch 01 — API Threading Guards, Diagnostics & Block Entity Sleep** and continuing with **Batch 02 — Experience Orb Merging, Hopper & Item-Entity Performance, and Container Broadcast Fixes**, **Batch 03 — POI Access, Village Distance & Region World Data Reuse**, **Batch 04 — Connection Packet Batching, Ordering & Timeouts**, **Batch 05 — Async Teleports, Rotation & Cross-Region Portal Handling**, and **Batch 06 — Sword Use Cleanup, Captured Block States & Region-Scoped Gameplay Checks**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 47 |
-| Backported fixes & optimizations | 41 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006) |
+| Triaged | 61 |
+| Backported fixes & optimizations | 55 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1020) |
 | Skipped (not applicable) | 3 (`f2f6965c`, `438c056c`, `7e1a1e69`) |
 | Deferred | 3 (`d8df6dc7`, `12ae80b6`, `f4dee687`) |
 
@@ -151,6 +151,31 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in themed
 |---|---|---|
 | `12ae80b6` | `DEFERRED` | Fix world unloads hanging on plugin teleports and losing players in transit — requires 26.2+ EntityRegionTransferState / PluginTeleportAsyncState subsystem absent in 26.1.2. |
 | `f4dee687` | `DEFERRED` | Keep entities moving into or out of a world safe through its unload — requires 26.2+ EntityRegionTransferState / PortalTransferState subsystem absent in 26.1.2. |
+
+---
+
+## Batch 06 — Sword Use Cleanup, Captured Block States & Region-Scoped Gameplay Checks
+
+### Backported (55 cumulative — 14 in Batch 06)
+
+| Build | Magnolia | Fork | Status | Summary |
+|---:|---|---|---|---|
+| **1007** | `821b26af` | `0fdee916` | `DONE` | Clear temporary sword blocking and synthetic `BLOCKS_ATTACKS` in `LivingEntity.stopUsingItem`, strip it on `SwordItem` PASS fall-through |
+| **1008** | `5829b968` | `91106ee4` | `DONE` | Add `SwordItem.inventoryTick` safety net removing leaked synthetic `BLOCKS_ATTACKS` (upstream dev/26.4) |
+| **1009** | `5dae7f5e` | `5e68833b` | `DONE` (adapted) | Abort `startRiding` after a refused dismount and drop stale listed passengers in `Entity.baseTick` |
+| **1010** | `8cddd3f7` | `6257d035` | `DONE` (adapted) | Skip `popExperience` in `Level.destroyBlock` while block states are captured |
+| **1011** | `c7832ca9` | `ab135db3` | `DONE` | Snapshot block entities via `CraftBlock#getState(true)` when capturing pre-change state in `Level.setBlock` |
+| **1012** | `495d8d77` | `f35f293c` | `DONE` (adapted) | Recheck removal/invulnerability/cancelled damage and notify `EnderDragonFight` for chained end crystal explosions |
+| **1013** | `416c2fff` | `2b7583ca` | `DONE` (adapted) | Only recurse from a small dripleaf's upper half when the block below is its own lower half |
+| **1014** | `94aad35f` | `3b8dd7be` | `DONE` | Keep disarmed tripwires static across `TripWireBlock` updates and `TripWireHookBlock` state calculation |
+| **1015** | `5cae5a8f` | `7b222805` | `DONE` (adapted) | Mark item-meta block entities as not in the world; skip open/close updates for non-real barrels, chests and shulkers |
+| **1016** | `0a4d6fb6` | `7a796863` | `DONE` (adapted) | Send nearby block/level events and sounds to the region's own players via `RegionizedWorldData#getLocalPlayers()` |
+| **1017** | `65034041` | `b9a358b2` | `DONE` (adapted) | Sync wolf anger from `TickRegionScheduler` world data without reading a world its region does not tick |
+| **1018** | `227d2cee` | `05454b3c` | `DONE` (adapted) | Sample another world's environment attributes from a fresh `ValueSampler` copy |
+| **1019** | `ac49f8d6` | `442d2ee8` | `DONE` | Abandon a goat's ram preparation once its target leaves the ticking region |
+| **1020** | `c929d896` | `41a10216` | `DONE` (adapted) | Check the whole reachable area of structure, test and jigsaw block actions |
+
+> Full per-commit rationale and adaptation notes are in the git commit messages (`git show <fork-hash>`).
 
 ---
 
