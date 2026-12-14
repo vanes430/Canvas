@@ -70,3 +70,43 @@
  
          public TickThreadRunner(final ThreadGroup group, final Runnable run, final String name) {
              super(group, run, name);
+@@ -467,6 +_,19 @@
+ 
+             final long cpuStart = MEASURE_CPU_TIME ? THREAD_MX_BEAN.getCurrentThreadCpuTime() : 0L;
+             final long tickStart = System.nanoTime();
++
++            if (!this.tryMarkTicking()) {
++                if (!this.cancelled.get()) {
++                    throw new IllegalStateException("Scheduled region should be acquirable");
++                }
++                // region was killed
++                return false;
++            }
++            if (this.cancelled.get()) {
++                this.markNotTicking();
++                // region should be killed
++                return false;
++            }
+             // Canvas start - region threading
+             io.canvasmc.canvas.tick.ScheduledHandleTickState tickState = getTickManager();
+             long deadlineFuture = tickState.tickStart(tickStart);
+@@ -474,19 +_,6 @@
+ 
+             // use max(), don't assume that tickStart >= scheduledStart
+             final long tickCount = Math.max(1L, this.tickSchedule.getPeriodsAhead(deadlineFuture, tickStart)); // Canvas - region threading
+-
+-            if (!this.tryMarkTicking()) {
+-                if (!this.cancelled.get()) {
+-                    throw new IllegalStateException("Scheduled region should be acquirable");
+-                }
+-                // region was killed
+-                return false;
+-            }
+-            if (this.cancelled.get()) {
+-                this.markNotTicking();
+-                // region should be killed
+-                return false;
+-            }
+ 
+             TickRegionScheduler.setTickTask(this);
+             if (this.region != null) {

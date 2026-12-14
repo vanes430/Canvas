@@ -4,8 +4,10 @@ import io.canvasmc.canvas.GlobalConfiguration;
 import io.papermc.paper.threadedregions.RegionizedServer;
 import io.papermc.paper.threadedregions.TickRegionScheduler;
 import io.papermc.paper.threadedregions.TickRegions;
+import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.network.protocol.game.ClientboundTickingStatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +29,10 @@ public final class ScheduledHandleTickState {
     private long lastTickTimeEndNanos = UNSET;
 
     private boolean runsGameElements = true;
+
+    // set once this state is retired, actions posted to it are then handed to the states replacing it
+    private volatile List<ScheduledHandleTickState> successors;
+    private final AtomicInteger forwarding = new AtomicInteger();
 
     public ScheduledHandleTickState(TickRegionScheduler.RegionScheduleHandle scheduleHandle) {
         this.scheduleHandle = scheduleHandle;
@@ -72,8 +78,29 @@ public final class ScheduledHandleTickState {
         return tickSprint();
     }
 
+    public static void carry(final ScheduledHandleTickState from, final List<ScheduledHandleTickState> into) {
+        for (final ScheduledHandleTickState state : into) {
+            if (!from.runsGameElements) state.postAction(new Action.Pause());
+            if (from.isSprinting()) state.postAction(new Action.ExtendSprint(from.tickCountToSprintTo - from.scheduleHandle.getCurrentTick()));
+        }
+        from.successors = into;
+        from.forwardActions();
+    }
+
     public void postAction(@NonNull Action action) {
         actionQueue.add(action);
+        if (successors != null) forwardActions();
+    }
+
+    private void forwardActions() {
+        // one thread forwards at a time, so actions reach the successors in the order they were posted
+        if (forwarding.getAndIncrement() != 0) return;
+        do {
+            Action action;
+            while ((action = actionQueue.poll()) != null) {
+                for (final ScheduledHandleTickState successor : successors) successor.postAction(action);
+            }
+        } while (forwarding.decrementAndGet() != 0);
     }
 
     public void tickEnd(long nanos) {
@@ -103,6 +130,15 @@ public final class ScheduledHandleTickState {
 
     private void play() {
         runsGameElements = true;
+    }
+
+    private void extendSprinting(final long howLongInTicks) {
+        if (howLongInTicks <= 0) return;
+        if (tickCountToSprintTo == UNSET) {
+            startSprinting(howLongInTicks);
+            return;
+        }
+        tickCountToSprintTo = Math.max(tickCountToSprintTo, scheduleHandle.getCurrentTick() + howLongInTicks);
     }
 
     private void startSprinting(long howLongInTicks) {
@@ -160,6 +196,13 @@ public final class ScheduledHandleTickState {
             @Override
             public void apply(final @NonNull ScheduledHandleTickState state) {
                 state.startSprinting(howLongInTicks);
+            }
+        }
+
+        record ExtendSprint(long howLongInTicks) implements Action {
+            @Override
+            public void apply(final ScheduledHandleTickState state) {
+                state.extendSprinting(howLongInTicks);
             }
         }
 

@@ -1,5 +1,21 @@
 --- a/io/papermc/paper/threadedregions/TickRegions.java
 +++ b/io/papermc/paper/threadedregions/TickRegions.java
+@@ -7,6 +_,7 @@
+ import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager;
+ import com.mojang.logging.LogUtils;
+ import io.papermc.paper.configuration.GlobalConfiguration;
++import io.canvasmc.canvas.tick.ScheduledHandleTickState;
+ import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
+ import it.unimi.dsi.fastutil.longs.Long2ReferenceOpenHashMap;
+ import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
+@@ -18,6 +_,7 @@
+ import net.minecraft.server.level.ServerPlayer;
+ import org.slf4j.Logger;
+ import java.util.Iterator;
++import java.util.List;
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ import java.util.concurrent.atomic.AtomicInteger;
 @@ -34,7 +_,7 @@
      }
  
@@ -44,6 +60,30 @@
                  }
              }
  
+@@ -362,6 +_,7 @@
+                 }
+             }
+ 
++            ScheduledHandleTickState.carry(this.tickHandle.getTickManager(), regions.stream().map((region) -> region.getData().tickHandle.getTickManager()).toList()); // Canvas - region threading
+             io.canvasmc.canvas.tick.SchedulerUtil.getHandle().onRegionSplit(this, into, world); // Canvas - region profiler
+             // generic regionised data
+             for (final Iterator<Reference2ReferenceMap.Entry<RegionizedData<?>, Object>> dataIterator = this.regionizedData.reference2ReferenceEntrySet().fastIterator();
+@@ -428,6 +_,7 @@
+             // there's not really a great solution to the tick problem, no matter what it'll be messed up
+             // we will pick the greatest time delay so that tps will not exceed TICK_RATE
+             data.tickHandle.updateSchedulingToMax(this.tickHandle);
++            ScheduledHandleTickState.carry(this.tickHandle.getTickManager(), List.of(data.tickHandle.getTickManager())); // Canvas - region threading
+             // just be lazy about this one, it's not very important
+             if (this.hasPackets.getOpaque()) {
+                 data.hasPackets.setOpaque(true);
+@@ -469,6 +_,7 @@
+             ret.currentTick = this.currentTick;
+             ret.lastTickStart = this.lastTickStart;
+             ret.tickSchedule.setLastPeriod(this.tickSchedule.getLastPeriod());
++            ScheduledHandleTickState.carry(this.getTickManager(), List.of(ret.getTickManager())); // Canvas - region threading
+             io.canvasmc.canvas.tick.SchedulerUtil.getHandle().tryTransferPinningState(this, ret); // Canvas - region profiler
+ 
+             return ret;
 @@ -539,7 +_,7 @@
  
              if (processedChunkTask) {
