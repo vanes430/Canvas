@@ -126,8 +126,16 @@
              this.broadcastChangedChunks();
          }
      }
-@@ -524,7 +_,7 @@
+@@ -522,9 +_,15 @@
+         int chunkCount = this.distanceManager.getNaturalSpawnChunkCount();
+         // Paper start - Optional per player mob spawns
          NaturalSpawner.SpawnState spawnCookie;
++        // Canvas start - optimize natural spawning
++        final boolean mobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS) && !regionizedWorldData.getLocalPlayers().isEmpty();
++        if (!(this.spawnFriendlies || this.spawnEnemies) || !mobSpawning) {
++            spawnCookie = null;
++        } else
++        // Canvas end - optimize natural spawning
          if ((this.spawnFriendlies || this.spawnEnemies) && this.level.paperConfig().entities.spawning.perPlayerMobSpawns) { // don't count mobs when animals and monsters are disabled
              // re-set mob counts
 -            for (ServerPlayer player : this.level.getLocalPlayers()) { // Folia - region threading
@@ -151,7 +159,8 @@
 +        boolean doMobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS) && !regionizedWorldData.getLocalPlayers().isEmpty(); // CraftBukkit // Folia & Canvas - region threading
          int tickSpeed = this.level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
          List<MobCategory> spawningCategories;
-         if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
+-        if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
++        if (mobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper // Canvas - optimize natural spawning
              // Paper start - PlayerNaturallySpawnCreaturesEvent
 -            for (ServerPlayer player : this.level.getLocalPlayers()) { // Folia - region threading
 +            for (ServerPlayer player : regionizedWorldData.getLocalPlayers()) { // Folia & Canvas - region threading
