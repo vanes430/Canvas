@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/levelgen/Heightmap.java
++++ b/net/minecraft/world/level/levelgen/Heightmap.java
+@@ -123,6 +_,12 @@
+         this.data.set(getIndex(x, z), height - this.chunk.getMinY());
+     }
+ 
++    // DivineMC start - lithium: combined_heightmap_update
++    public final Predicate<BlockState> isOpaque() {
++        return this.isOpaque;
++    }
++    // DivineMC end - lithium: combined_heightmap_update
++
+     public void setRawData(final ChunkAccess chunk, final Heightmap.Types type, final long[] data) {
+         long[] rawData = this.data.getRaw();
+         if (rawData.length == data.length) {
