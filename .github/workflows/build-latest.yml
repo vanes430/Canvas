@@ -49,6 +49,13 @@ jobs:
           key: gradle-buildcache-${{ runner.os }}-${{ github.sha }}
           restore-keys: gradle-buildcache-${{ runner.os }}-
 
+      - name: Cache gradle downloaded modules & plugins
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-modules-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: gradle-modules-${{ runner.os }}-
+
       - name: Cache project weaver/mache caches
         uses: actions/cache@v4
         with:
@@ -73,7 +80,16 @@ jobs:
       # validation problem (:applyAllPatches uses :canvas-api:generateApiVersioningFile
       # output without a declared dependency).
       - name: Apply patches
-        run: ./gradlew applyAllPatches --console=plain
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew applyAllPatches --console=plain && break
+            if [ "$attempt" -eq 3 ]; then
+              echo "applyAllPatches failed after 3 attempts"
+              exit 1
+            fi
+            echo "applyAllPatches attempt $attempt failed (transient maven/network error?); retrying in 15s..."
+            sleep 15
+          done
 
       - name: Build paperclip jar
         run: ./gradlew createPaperclipJar --console=plain
