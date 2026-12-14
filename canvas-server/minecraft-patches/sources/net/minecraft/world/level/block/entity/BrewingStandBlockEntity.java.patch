@@ -53,7 +53,7 @@
 +        }
 +
 +        final ItemStack fuelItem = this.items.get(FUEL_SLOT);
-+        return (this.fuel > 0 || !fuelItem.is(ItemTags.BREWING_FUEL))
++        return (this.fuel > 0 || fuelItem.isEmpty())
 +            && this.lastPotionCount != null && !this.lastPotionCount[0] && !this.lastPotionCount[1] && !this.lastPotionCount[2];
 +    }
 +
