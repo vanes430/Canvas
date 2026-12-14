@@ -17,3 +17,24 @@
                  if (!copiedSet) {
                      copiedSet = true;
                      targets = new java.util.HashSet<>(targets);
+@@ -281,6 +_,20 @@
+ 
+             if (!this.isDone()) {
+                 Vec3 target = this.path.getNextEntityPos(this.mob);
++                // Canvas start - region threading
++
++                // the next entity pos can be out of region(stale?), which basically deletes
++                // the mob that is pathfinding whenever we try and get that location when it's
++                // out of region assuming the chunk is unloaded
++
++                // thread check here so that we don't set an out of region position
++                // sorry to the many horses that died on MagnoliaMC bc of this :sob:
++
++                if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.mob.level(), target)) {
++                    this.hasDelayedRecomputation = true; // set this so next tick will recompute path
++                    return;
++                }
++                // Canvas end - region threading
+                 this.mob.getMoveControl().setWantedPosition(target.x, this.getGroundY(target), target.z, this.speedModifier);
+             }
+         }
