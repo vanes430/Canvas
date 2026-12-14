@@ -1,26 +1,26 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-11 complete (119 triaged: 109 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088], 8 skipped, 2 deferred)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-11 complete (119 triaged: 110 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092], 7 skipped, 2 deferred; latest build 1095)
 
 This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–11) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
 | Triaged | 119 |
-| Backported total (`Fixes`: 27 · `Correct Threading`: 29 · `Optimizations`: 53) | 109 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088) |
-| Skipped (not applicable) | 8 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `b10ab36b`) |
+| Backported total (`Fixes`: 28 · `Correct Threading`: 29 · `Optimizations`: 53) | 110 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092) |
+| Skipped (not applicable) | 7 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`) |
 | Deferred | 2 (`12ae80b6`, `f4dee687`) |
 
 > Note: Upstream 26.3 items executed alongside Batches 03–04 (builds 977, 980, 984, 985, 986, 992, 994, 995) are logged in [BACKPORTS-26.3.md](BACKPORTS-26.3.md#optimizations). Full per-commit rationale and adaptation notes live in the git commit messages (`git show <fork-hash>`).
 
 ---
 
-## Fixes (27)
+## Fixes (28)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
-| **962** | 01 | `c78f1ae6` | `07a6d551` | `DONE` (adapted) | Restrict `BrewingStandBlockEntity` sleep (`canSleep()`, adapted to `ItemTags.BREWING_FUEL`) + wake hooks in `CraftBrewingStand` |
+| **962** | 01 | `c78f1ae6` | `07a6d551` | `DONE` (adapted) | Restrict `BrewingStandBlockEntity` sleep (`canSleep()`, adapted to `ItemTags.BREWING_FUEL`) + wake hooks in `CraftBrewingStand`; fixup **1095** (`f40aa8a2`) regenerates the tracked `BrewingStandBlockEntity.java.patch` for the one-line `canSleep()` fuel-empty check correction |
 | **963** | 01 | `7f0be458` | `6b25f59b` | `DONE` | Tighten `AbstractFurnaceBlockEntity.checkSleep` to empty input/fuel + wake hooks in `CraftFurnace` |
 | **964** | 01 | `4511ff5d` | `60db66d7` | `DONE` | Wake sleeping campfire via `wakeUpNow()` in `CraftCampfire.setItem` / `setCookTime` |
 | **965** | 01 | `381233a4` | `d66ddec7` | `DONE` | Add `ThreadDumps` lock/plugin diagnostics to watchdog & stuck-region crash reports + `disablePlugins` hang watcher |
@@ -47,6 +47,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1074** | 10 | `e7602f11` | `64c2f51e` | `DONE` | Spawn group members in the chunk they land in (unclamp `NaturalSpawner.spawnCategoryForPosition` chunk lookup via `getChunkIfLoaded`) |
 | **1075** | 10 | `a12904de` | `76cd2b5e` | `DONE` | Find a profiled region's split successor by its section (shift center chunk coords by `sectionChunkShift` before split-map lookup) |
 | **1082** | 11 | `60662504` | `e8ce6572` | `DONE` | Wake a resting mob when a section around it is swapped or written directly (block-write counter moved onto `PalettedContainer`, `RestFingerprint` remembers each captured section's slot) |
+| **1092** | 10 / Audit | `b10ab36b` | `98b2b7d4` | `DONE` | Return offline respawn locations without validating them — `CraftOfflinePlayer#getRespawnLocation` returns the stored respawn location directly instead of the cross-thread `findRespawnAndUseSpawnBlock` validation lookup (deep-audit backport; initially skipped policy-a) |
 
 ---
 
@@ -146,7 +147,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Skipped — not applicable to 26.1.2 (8)
+## Skipped — not applicable to 26.1.2 (7)
 
 | Magnolia | Batch | Policy | Reason |
 |---|---:|---|---|
@@ -157,7 +158,6 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | `56ff9f4c` | 09 | Policy-a | Fix retrogen chunk loads — 26.4 retrogen target absent on ver/26.1.2. |
 | `ad6391b0` | 09 | Policy-a | Fix Restricted Command API — `CommandBox.java` absent on ver/26.1.2. |
 | `ca2b7d53` | 10 | Policy-a | Load the whole stand-up area before validating respawn locations async — `getRespawnLocationAsync` API absent on ver/26.1.2. |
-| `b10ab36b` | 10 | Policy-a | Return offline respawn locations without validating them — `getRespawnLocationAsync` API absent on ver/26.1.2. |
 
 <details>
 <summary>Verification evidence for skipped items</summary>
@@ -167,7 +167,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 - `ab9bd77d`: Extended View Distance (EVD) feature is absent on ver/26.1.2 — no `0006-Extended-View-Distance.patch` or EVD fake-chunk shaping code exists to apply the block-id-array reuse to (grep-verified across the tree and patches).
 - `56ff9f4c`: Fix retrogen chunk loads — the 26.4 retrogen target is absent on ver/26.1.2, so there is no applicable code to port.
 - `ad6391b0`: Fix Restricted Command API — `CommandBox.java` is absent on ver/26.1.2.
-- `ca2b7d53` / `b10ab36b`: `getRespawnLocationAsync` is absent on ver/26.1.2 — grep-verified across the tree (no matches), so the async respawn-location validation API these commits modify does not exist to port to.
+- `ca2b7d53`: `getRespawnLocationAsync` is absent on ver/26.1.2 — grep-verified across the tree (no matches), so the async respawn-location validation API this commit modifies does not exist to port to. (`b10ab36b` was initially skipped for the same reason but was backported by the deep audit as build 1092 / `98b2b7d4`: `CraftOfflinePlayer#getRespawnLocation` now returns the stored location directly instead of the cross-thread validation lookup.)
 
 </details>
 

@@ -17,7 +17,7 @@
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
 | **908** | `b9375295` | `e947cf8b` | `DONE` | Mark `TickRegions.started` `volatile` (completes `d3519838` watchdog fix) |
-| **909** | `99106478` | `9c0601de` | `DONE` | Fix swapped `loadOrRunAtChunksAsync` args (`minZ, maxX` → `maxX, minZ`) |
+| **909** | `99106478` | `9c0601de` | `DONE` | Fix swapped `loadOrRunAtChunksAsync` args (`minZ, maxX` → `maxX, minZ`); fixup **1089** (`1c2d7afa`) corrects the `moonrise$areChunksLoaded` pre-check coordinate order in the `BlockPos`/radius overload |
 | **910** | `0f485c1d` | `95c56e0f` | `DONE` (adapted) | Add NPE-safe thread checks to `CraftPlayer.setShoulderEntityLeft`/`Right` |
 | **911** | `3969b5f7` | `b1feb69b` | `DONE` | Deduplicate `PlayerList.countConnection` and restore `>= limit` vanilla check |
 | **912** | `6a5b48e9` | `faa0dfa1` | `DONE` | Schedule `WorldShutdownThread` world-list removal & callback to global tick |
@@ -39,7 +39,7 @@
 | **928** | `e5a620c9` | `70f7f57a` | `DONE` | Add `isTickThreadFor` guards to `CraftPlayer` tracker unregister & show-path `seenBy` (Folia#536) |
 | **929** | `2d289a0f` | `e330f9a5` | `DONE` (partial) | Add `isTickThreadFor` guards in `Warden.canTargetEntity`, `MobEffectUtil`, `LivingEntity.canAttack`, `TargetingConditions.test` |
 | **930** | `546ea293` | `a50d4860` | `DONE` | Teleport pearl owner to `this.oldPosition()` instead of `this.position()` (Folia#529) |
-| **931** | `230cce23` | `8309ddd8` | `DONE` (adapted) | Abort `ShulkerBullet.tick()` mid-tick if `this.handlePortal()` returns `true` |
+| **931** | `230cce23` | `8309ddd8` | `DONE` (adapted) | Abort `ShulkerBullet.tick()` mid-tick if `this.handlePortal()` returns `true`; fixup **1094** (`db4579af`) ports the missing mid-tick portal abort to `AbstractArrow.stepMoveAndHit` |
 | **932** | `14b91c8a` | `cb224912` | `DONE` | Enforce `isAllowedToEnterPortal` gamerule in `canvas$ensureCanPortalAsync` |
 | **933** | `9767c6b8` | `e8e6f768` | `DONE` | Add `unRide(boolean)` / `ejectPassengers(boolean)` cancellation-suppression overloads |
 | **934** | `4a717828` | `29bbfc33` | `DONE` | Pass `reason` parameter (not stale `this.removalReason`) to `Entity.preRemove` |

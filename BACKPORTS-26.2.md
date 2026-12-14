@@ -17,7 +17,7 @@
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
 | **877** | `ebd5382f` `b8080fea` `3b777a77` `3c1f3d15` | `6c82a99e` | `DONE` | Wrap `PlayerList.reloadAdvancementData`/`reloadRecipes` loops in `scheduleOrExecute` (fixes CME kick on `/mi reload all`) |
-| **878** | `14553ed3` | `8ea7aa08` | `DONE` | Add tick-thread guards to `PlayerAdvancements.award`/`revoke` |
+| **878** | `14553ed3` | `8ea7aa08` | `DONE` | Add tick-thread guards to `PlayerAdvancements.award`/`revoke`; fixup **1091** (`f21660f1`) routes `CraftMagicNumbers.loadAdvancement` reload/flush through each online player's `EntityScheduler` |
 | **878** | `9ad41deb` | `e3a14008` | `DONE` | Schedule breeding criterion triggers (`Animal`, `Turtle`) on love-causer's region |
 | **878** | `021409f8` | `8307a5f7` | `DONE` | Schedule fox breeding criterion trigger (`FoxBreedGoal.breed`) |
 | **878** | `66e84257` | `dd954440` | `DONE` | Add `ServerLevel.getLocalPlayers(selector[, max])` and use in `LightningBolt` & `EnderDragonFight` |
@@ -33,7 +33,7 @@
 | **881** | `d5553b6f` | `e25d2442` | `DONE` | Allow global-tick-owned `ServerPlayer` during disconnect in `Scoreboard` reset/list thread checks |
 | **881** | `843d9d71` | `e3a7d4bf` | `DONE` (adapted) | Null-guard `Score` in `Scoreboard.getPlayerScoreInfo` before wrapping in `ReadOnlyScore` |
 | **882** | `ddc374bb` | `3f6183fa` | `DONE` | Guard `Creaking` home-pos block entity lookups with `isTickThreadFor` |
-| **882** | `11f9083d` | `1f58a0b7` | `DONE` | Filter out-of-region targets in `PathNavigation` before `EntityPathfindEvent` |
+| **882** | `11f9083d` | `1f58a0b7` | `DONE` | Filter out-of-region targets in `PathNavigation` before `EntityPathfindEvent`; fixup **1090** (`5dca7557`) ports the missing per-tick out-of-region guard in `PathNavigation.tick` |
 | **882** | `df0f2ebb` | `77a52374` | `DONE` | Refresh `EnderDragonFight` players before iterating on dragon creation (#295) |
 | **882** | `ed2a35d0` | `ebcebcd0` | `DONE` | Schedule `WorldShutdownThread` uncaught-error stop to global tick; mark teleport transfer fields `volatile` |
 | **883** | `1771aead` | `e90946da` | `DONE` | Add opt-in `vanillaFixes.mc261810` firework below-void discard fix (default `false`) |
@@ -42,7 +42,7 @@
 | **907** | `5f5bb692` | `b81137b4` | `DONE` | Use `buildNumber().orElse(-1)` in bStats `Metrics` patch for non-CI builds |
 | **907** | `0c7cdcea` | `b902febc` | `DONE` | Fix `BiomeManager` fiddle-distance pruning bound (`maxDistance` → `minDistance`, #311) |
 | **907** | `d3519838` | `b3273862` | `DONE` (partial) | Exit `FoliaWatchdogThread` cleanly on shutdown; make tick-rate fields `volatile` |
-| **907** | `4ad5c341` | `392bfa9b` | `DONE` (adapted) | Route JSON-RPC executor & `saveEverything` onto region-safe threads (`SaveAllCommand.triggerSaveEverything`) |
+| **907** | `4ad5c341` | `392bfa9b` | `DONE` (adapted) | Route JSON-RPC executor & `saveEverything` onto region-safe threads (`SaveAllCommand.triggerSaveEverything`); fixup **1093** (`33dba367`) moves the `jsonRpcServer` tick from `DedicatedServer.tickServer` into `RegionizedServer.globalTick` |
 | **917** | `4920e986` | `ced8a6f9` | `DONE` | Fix `ActivityArrayMap` `hashCode`/`equals`/iterator removal and add `@NullMarked` (#279) |
 | **917** | `97d6fd44` | `900c9352` | `DONE` | Switch `LevelStorageSource.LevelDirectory.resources` to concurrent map (#272) |
 | **917** | `e197fc98` | `d53016b7` | `DONE` | Use `getLocalPlayers()` in block-destroy-progress broadcast |
