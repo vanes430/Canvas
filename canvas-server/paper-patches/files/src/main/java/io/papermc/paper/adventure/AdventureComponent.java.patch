@@ -29,3 +29,17 @@
              this.vanilla = vanilla;
          }
          return vanilla;
+@@ -56,6 +_,13 @@
+     public List<net.minecraft.network.chat.Component> getSiblings() {
+         return this.deepConverted().getSiblings();
+     }
++
++    // Canvas start - optimize component conversion
++    @Override
++    public @Nullable String tryCollapseToString() {
++        return this.adventure instanceof TextComponent text && text.children().isEmpty() && text.style().isEmpty() ? text.content() : null;
++    }
++    // Canvas end - optimize component conversion
+ 
+     @Override
+     public MutableComponent plainCopy() {
