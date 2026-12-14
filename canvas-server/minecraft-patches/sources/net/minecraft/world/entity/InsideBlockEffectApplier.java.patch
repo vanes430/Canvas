@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/InsideBlockEffectApplier.java
 +++ b/net/minecraft/world/entity/InsideBlockEffectApplier.java
-@@ -30,20 +_,29 @@
+@@ -30,20 +_,30 @@
      void runAfter(InsideBlockEffectType type, Consumer<Entity> effect);
  
      class StepBasedCollector implements InsideBlockEffectApplier {
@@ -26,9 +26,11 @@
 +
 +        private final it.unimi.dsi.fastutil.objects.ObjectArrayList<Consumer<Entity>> finalEffects = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
          private int lastStep = -1;
- 
+-
 -        public void advanceStep(final int step, net.minecraft.core.BlockPos pos) { // Paper - track position inside effect was triggered on
 -            this.currentBlockPos = pos; // Paper - track position inside effect was triggered on
++        private boolean canvas$recorded; // Canvas - optimize checkInsideBlocks
++
 +        public StepBasedCollector() {
 +            for (int i = 0; i < APPLY_ORDER.length; i++) {
 +                beforeEffectsInStep[i] = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(2);
@@ -41,7 +43,7 @@
              if (this.lastStep != step) {
                  this.lastStep = step;
                  this.flushStep();
-@@ -53,53 +_,94 @@
+@@ -53,53 +_,103 @@
          public void applyAndClear(final Entity entity) {
              this.flushStep();
  
@@ -101,6 +103,13 @@
 -                List<Consumer<Entity>> afterEffects = this.afterEffectsInStep.get(type);
 -                this.finalEffects.addAll(afterEffects);
 -                afterEffects.clear();
+-            }
++            // Canvas start - optimize checkInsideBlocks
++            if (!this.canvas$recorded) {
++                return;
++            }
++            this.canvas$recorded = false;
++            // Canvas end - optimize checkInsideBlocks
 +            final int len = APPLY_ORDER.length;
 +            final List<Consumer<Entity>> finalList = this.finalEffects;
 +
@@ -120,13 +129,14 @@
 +                    finalList.addAll(afterList);
 +                    afterList.clear();
 +                }
-             }
++            }
 +            this.typesInStep = 0;
          }
  
          @Override
          public void apply(final InsideBlockEffectType type) {
 -            this.effectsInStep.put(type, recorded(type)); // Paper - track position inside effect was triggered on
++            this.canvas$recorded = true; // Canvas - optimize checkInsideBlocks
 +            this.positionsInStep[type.ordinal()] = java.util.Objects.requireNonNull(this.currentBlockPos, "Cannot record effect without a current block position set").asLong();
 +            this.typesInStep |= 1 << type.ordinal();
          }
@@ -134,12 +144,14 @@
          @Override
          public void runBefore(final InsideBlockEffectType type, final Consumer<Entity> effect) {
 -            this.beforeEffectsInStep.get(type).add(effect);
++            this.canvas$recorded = true; // Canvas - optimize checkInsideBlocks
 +            beforeEffectsInStep[type.ordinal()].add(effect);
          }
  
          @Override
          public void runAfter(final InsideBlockEffectType type, final Consumer<Entity> effect) {
 -            this.afterEffectsInStep.get(type).add(effect);
++            this.canvas$recorded = true; // Canvas - optimize checkInsideBlocks
 +            afterEffectsInStep[type.ordinal()].add(effect);
          }
  

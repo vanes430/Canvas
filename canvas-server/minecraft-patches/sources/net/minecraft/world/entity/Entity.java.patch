@@ -136,11 +136,18 @@
              return (!(offset <= 0.5) || !belowState.is(BlockTags.FENCES))
                      && !belowState.is(BlockTags.WALLS)
                      && !(belowState.getBlock() instanceof FenceGateBlock)
-@@ -1719,6 +_,60 @@
+@@ -1719,8 +_,143 @@
          return SoundEvents.GENERIC_SPLASH;
      }
  
 +    // Canvas start - optimize checkInsideBlocks
++    // only blocks in the swept boxes can act, so skip the walk when none can
++    private static final ClassValue<Boolean> OVERRIDES_ON_INSIDE_BLOCK = new ClassValue<>() {
++        @Override
++        protected Boolean computeValue(final Class<?> type) {
++            return canvas$declares(type, "onInsideBlock", BlockState.class);
++        }
++    };
 +    private static final ClassValue<Boolean> OVERRIDES_MAKE_BOUNDING_BOX = new ClassValue<>() {
 +        @Override
 +        protected Boolean computeValue(final Class<?> type) {
@@ -157,6 +164,72 @@
 +            }
 +        }
 +        return false;
++    }
++
++    private boolean canvas$insideEffectFree(final List<Entity.Movement> movements) {
++        if (this.level instanceof ServerLevel serverLevel && serverLevel.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS)) {
++            return false;
++        }
++        double minX = Double.POSITIVE_INFINITY;
++        double minY = Double.POSITIVE_INFINITY;
++        double minZ = Double.POSITIVE_INFINITY;
++        double maxX = Double.NEGATIVE_INFINITY;
++        double maxY = Double.NEGATIVE_INFINITY;
++        double maxZ = Double.NEGATIVE_INFINITY;
++        final boolean ownBox = OVERRIDES_MAKE_BOUNDING_BOX.get(this.getClass());
++        for (int i = 0, len = movements.size(); i < len; ++i) {
++            final Entity.Movement movement = movements.get(i);
++            if (ownBox) {
++                final AABB fromBox = this.makeBoundingBox(movement.from());
++                final AABB toBox = this.makeBoundingBox(movement.to());
++                minX = Math.min(minX, Math.min(fromBox.minX, toBox.minX));
++                minY = Math.min(minY, Math.min(fromBox.minY, toBox.minY));
++                minZ = Math.min(minZ, Math.min(fromBox.minZ, toBox.minZ));
++                maxX = Math.max(maxX, Math.max(fromBox.maxX, toBox.maxX));
++                maxY = Math.max(maxY, Math.max(fromBox.maxY, toBox.maxY));
++                maxZ = Math.max(maxZ, Math.max(fromBox.maxZ, toBox.maxZ));
++                continue;
++            }
++            final float halfWidth = this.dimensions.width() / 2.0F;
++            final float height = this.dimensions.height();
++            final Vec3 from = movement.from();
++            final Vec3 to = movement.to();
++            minX = Math.min(minX, Math.min(Math.min(from.x - halfWidth, from.x + halfWidth), Math.min(to.x - halfWidth, to.x + halfWidth)));
++            minY = Math.min(minY, Math.min(Math.min(from.y, from.y + height), Math.min(to.y, to.y + height)));
++            minZ = Math.min(minZ, Math.min(Math.min(from.z - halfWidth, from.z + halfWidth), Math.min(to.z - halfWidth, to.z + halfWidth)));
++            maxX = Math.max(maxX, Math.max(Math.max(from.x - halfWidth, from.x + halfWidth), Math.max(to.x - halfWidth, to.x + halfWidth)));
++            maxY = Math.max(maxY, Math.max(Math.max(from.y, from.y + height), Math.max(to.y, to.y + height)));
++            maxZ = Math.max(maxZ, Math.max(Math.max(from.z - halfWidth, from.z + halfWidth), Math.max(to.z - halfWidth, to.z + halfWidth)));
++        }
++        if (!(maxX - minX < 8.0 && maxY - minY < 8.0 && maxZ - minZ < 8.0)) {
++            return false;
++        }
++        final int x0 = Mth.floor(minX - 1.0E-4);
++        final int y0 = Mth.floor(minY - 1.0E-4);
++        final int z0 = Mth.floor(minZ - 1.0E-4);
++        final int x1 = Mth.floor(maxX + 1.0E-4);
++        final int y1 = Mth.floor(maxY + 1.0E-4);
++        final int z1 = Mth.floor(maxZ + 1.0E-4);
++        if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 64) {
++            return false;
++        }
++        final boolean airOnly = OVERRIDES_ON_INSIDE_BLOCK.get(this.getClass());
++        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
++        for (int x = x0; x <= x1; ++x) {
++            for (int z = z0; z <= z1; ++z) {
++                final net.minecraft.world.level.chunk.ChunkAccess chunk = this.level.getChunkIfLoaded(x >> 4, z >> 4);
++                if (chunk == null) {
++                    continue;
++                }
++                for (int y = y0; y <= y1; ++y) {
++                    final BlockState state = chunk.getBlockState(cursor.set(x, y, z));
++                    if (airOnly ? !state.isAir() : !state.canvas$noInsideEffect) {
++                        return false;
++                    }
++                }
++            }
++        }
++        return true;
 +    }
 +
 +    private void canvas$boundingBox(final Vec3 position, final double[] bounds) {
@@ -196,7 +269,17 @@
 +
      private void checkInsideBlocks(final List<Entity.Movement> movements, final InsideBlockEffectApplier.StepBasedCollector effectCollector) {
          if (this.isAffectedByBlocks()) {
++            // Canvas start - optimize checkInsideBlocks
++            final Boolean keptFree = this.canvas$insideEffectFreeAtRest(); // Canvas - optimize resting entities
++            final boolean free = keptFree != null ? keptFree : this.canvas$insideEffectFree(movements); // Canvas - optimize resting entities
++            this.canvas$noteInsideEffectFree(free); // Canvas - optimize resting entities
++            if (free) { // Canvas - optimize resting entities
++                return;
++            }
++            // Canvas end - optimize checkInsideBlocks
              LongSet visitedBlocks = this.visitedBlocks;
+ 
+             for (Entity.Movement movement : movements) {
 @@ -1756,77 +_,164 @@
          final LongSet visitedBlocks,
          final int maxMovementIterations
