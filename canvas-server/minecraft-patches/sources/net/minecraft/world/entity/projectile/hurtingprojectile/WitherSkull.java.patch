@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
++++ b/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
+@@ -72,6 +_,7 @@
+                 }
+             } else {
+                 wasHurt = var8.hurtServer(serverLevel, this.damageSources().magic().eventEntityDamager(this), 5.0F); // Paper - Fire EntityDamageByEntityEvent for unowned wither skulls // Paper - fix DamageSource API
++                if (wasHurt && var8 instanceof LivingEntity hurt && this.getOwnerRaw() instanceof WitherBoss) hurt.canvas$witherSkullHitTick = hurt.tickCount; // Canvas - fix Folia#388
+             }
+ 
+             if (wasHurt && var8 instanceof LivingEntity livingEntity) {
