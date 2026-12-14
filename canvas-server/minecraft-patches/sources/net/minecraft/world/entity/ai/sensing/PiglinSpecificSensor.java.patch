@@ -1,0 +1,23 @@
+--- a/net/minecraft/world/entity/ai/sensing/PiglinSpecificSensor.java
++++ b/net/minecraft/world/entity/ai/sensing/PiglinSpecificSensor.java
+@@ -47,7 +_,7 @@
+     @Override
+     protected void doTick(final ServerLevel level, final LivingEntity body) {
+         Brain<?> brain = body.getBrain();
+-        brain.setMemory(MemoryModuleType.NEAREST_REPELLENT, findNearestRepellent(level, body));
++        brain.setMemory(MemoryModuleType.NEAREST_REPELLENT, io.canvasmc.canvas.world.block.search.CommonBlockSearchesCheckAndCache.hasNoMatch(level, body.blockPosition(), 8, 4, PiglinSpecificSensor::isValidRepellent, true) ? Optional.empty() : findNearestRepellent(level, body)); // Canvas - optimize non-POI block searches
+         Optional<Mob> nemesis = Optional.empty();
+         Optional<Hoglin> huntableHoglin = Optional.empty();
+         Optional<Hoglin> babyHoglin = Optional.empty();
+@@ -113,7 +_,10 @@
+     }
+ 
+     private static boolean isValidRepellent(final ServerLevel level, final BlockPos pos) {
+-        BlockState blockState = level.getBlockState(pos);
++        return isValidRepellent(level.getBlockState(pos)); // Canvas - optimize non-POI block searches
++    }
++
++    private static boolean isValidRepellent(final BlockState blockState) { // Canvas - optimize non-POI block searches
+         boolean isRepellent = blockState.is(BlockTags.PIGLIN_REPELLENTS);
+         return isRepellent && blockState.is(Blocks.SOUL_CAMPFIRE) ? CampfireBlock.isLitCampfire(blockState) : isRepellent;
+     }
