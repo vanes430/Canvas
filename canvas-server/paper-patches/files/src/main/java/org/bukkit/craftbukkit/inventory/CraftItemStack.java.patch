@@ -1,0 +1,54 @@
+--- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftItemStack.java
++++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftItemStack.java
+@@ -3,6 +_,8 @@
+ import com.google.common.base.Preconditions;
+ import io.papermc.paper.adventure.PaperAdventure;
+ import java.util.Map;
++import java.util.Optional;
++import java.util.Set;
+ import java.util.function.Consumer;
+ import java.util.function.Predicate;
+ import net.kyori.adventure.text.Component;
+@@ -464,8 +_,40 @@
+ 
+     @Override
+     public boolean hasItemMeta() {
+-        return CraftItemStack.hasItemMeta(this.handle) && !CraftItemFactory.instance().equals(this.getItemMeta(), null);
+-    }
++        // Canvas start - optimize hasItemMeta
++        if (this.handle == null) {
++            return false;
++        }
++
++        final DataComponentPatch patch = this.handle.getComponentsPatch();
++        if (patch.isEmpty()) {
++            return false;
++        }
++
++        for (final Map.Entry<DataComponentType<?>, Optional<?>> entry : patch.entrySet()) {
++            if (CraftItemStack.canvas$alwaysMeta(entry.getKey(), entry.getValue())) {
++                return true;
++            }
++        }
++
++        return !CraftItemFactory.instance().equals(this.getItemMeta(), null);
++        // Canvas end - optimize hasItemMeta
++    }
++
++    // Canvas start - optimize hasItemMeta
++    private static final Set<DataComponentType<?>> ALWAYS_META_COMPONENTS = Set.of(
++        DataComponents.DAMAGE, DataComponents.MAX_DAMAGE, DataComponents.CUSTOM_NAME, DataComponents.ITEM_NAME, DataComponents.LORE,
++        DataComponents.ITEM_MODEL, DataComponents.CUSTOM_MODEL_DATA, DataComponents.UNBREAKABLE, DataComponents.RARITY,
++        DataComponents.MAX_STACK_SIZE, DataComponents.ENCHANTMENT_GLINT_OVERRIDE, DataComponents.TOOLTIP_STYLE
++    );
++
++    private static boolean canvas$alwaysMeta(final DataComponentType<?> type, final Optional<?> value) {
++        return value.isEmpty()
++            || ALWAYS_META_COMPONENTS.contains(type)
++            || (type == DataComponents.ENCHANTMENTS && !((ItemEnchantments) value.get()).isEmpty())
++            || (type == DataComponents.REPAIR_COST && (Integer) value.get() > 0);
++    }
++    // Canvas end - optimize hasItemMeta
+ 
+     static boolean hasItemMeta(net.minecraft.world.item.ItemStack item) {
+         return !(item == null || item.getComponentsPatch().isEmpty());
