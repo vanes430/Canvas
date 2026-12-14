@@ -22,6 +22,14 @@
          int batchSize = 5;
          int rate = 20;
          MutableLong nextScheduledStart = new MutableLong(0L);
+@@ -79,6 +_,7 @@
+ 
+                         nextScheduledStart.setValue(timestamp + 20L + random.nextInt(20));
+                         if (level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.enabled() && body.getNavigation().isStuck()) nextScheduledStart.add(level.paperConfig().entities.behavior.stuckEntityPoiRetryDelay.intValue()); // Paper - Next stuck check delay config
++                        if (poiType == PoiType.NONE) return true; // DivineMC - lithium: nitwit_job_search - nothing can match, but the schedule above still draws from the level random like vanilla
+                         PoiManager poiManager = level.getPoiManager();
+                         batchCache.long2ObjectEntrySet().removeIf(entry -> !entry.getValue().isStillValid(timestamp));
+                         Predicate<BlockPos> cacheTest = pos -> {
 @@ -96,7 +_,7 @@
                          };
                          // Paper start - optimise POI searches
