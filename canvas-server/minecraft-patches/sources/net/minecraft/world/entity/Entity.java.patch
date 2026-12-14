@@ -128,6 +128,26 @@
              return (!(offset <= 0.5) || !belowState.is(BlockTags.FENCES))
                      && !belowState.is(BlockTags.WALLS)
                      && !(belowState.getBlock() instanceof FenceGateBlock)
+@@ -1719,6 +_,19 @@
+         return SoundEvents.GENERIC_SPLASH;
+     }
+ 
++    // Canvas start - optimize resting entities
++    protected @Nullable Boolean canvas$insideEffectFreeAtRest() {
++        return null;
++    }
++
++    protected void canvas$noteInsideEffectFree(final boolean free) {
++    }
++
++    protected boolean canvas$dryAtRest() {
++        return false;
++    }
++    // Canvas end - optimize resting entities
++
+     private void checkInsideBlocks(final List<Entity.Movement> movements, final InsideBlockEffectApplier.StepBasedCollector effectCollector) {
+         if (this.isAffectedByBlocks()) {
+             LongSet visitedBlocks = this.visitedBlocks;
 @@ -1761,6 +_,11 @@
          boolean debugEntityBlockIntersections = this.level instanceof ServerLevel serverLevel
              && serverLevel.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS);
@@ -189,6 +209,18 @@
          AABB fluidAABB = fluidState.getAABB(this.level(), blockPos);
          return fluidAABB != null && this.collidedWithShapeMovingFrom(from, to, List.of(fluidAABB));
      }
+@@ -2088,6 +_,11 @@
+     }
+ 
+     protected boolean updateFluidInteraction() {
++        // Canvas start - optimize resting entities
++        if (this.canvas$dryAtRest()) {
++            return false;
++        }
++        // Canvas end - optimize resting entities
+         this.fluidInteraction.update(this, !this.isPushedByFluid());
+         boolean inWater = this.fluidInteraction.isInFluid(FluidTags.WATER);
+         boolean inLava = this.fluidInteraction.isInFluid(FluidTags.LAVA);
 @@ -2128,6 +_,7 @@
  
          float yt = Mth.floor(this.getY());
