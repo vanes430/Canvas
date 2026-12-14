@@ -1,5 +1,6 @@
 package io.canvasmc.canvas.util.ticket;
 
+import java.util.function.BinaryOperator;
 import java.util.function.Consumer;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class TicketHolder<T extends Record> {
     private volatile T ticket;
+    private boolean closed;
 
     /**
      * Fetches the current ticket
@@ -30,9 +32,11 @@ public class TicketHolder<T extends Record> {
      */
     @Nullable
     public T pop() {
-        T ticket = this.ticket;
-        this.ticket = null;
-        return ticket;
+        synchronized (this) {
+            final T ticket = this.ticket;
+            this.ticket = null;
+            return ticket;
+        }
     }
 
     /**
@@ -84,10 +88,45 @@ public class TicketHolder<T extends Record> {
      *     when a ticket is already present
      */
     public void propagate(T ticket) {
-        if (this.ticket != null) {
-            throw new IllegalStateException("Ticket already propagated");
+        synchronized (this) {
+            if (this.ticket != null) {
+                throw new IllegalStateException("Ticket already propagated");
+            }
+            this.ticket = ticket;
         }
-        this.ticket = ticket;
+    }
+
+    /**
+     * Pushes a ticket object to the holder, combining it with the ticket already present
+     *
+     * @param ticket
+     *     the new ticket
+     * @param combine
+     *     merges the present ticket with the new one
+     *
+     * @return false when the holder is closed and did not take the ticket
+     */
+    public boolean propagate(final T ticket, final BinaryOperator<T> combine) {
+        synchronized (this) {
+            if (this.closed) return false;
+            this.ticket = this.ticket == null ? ticket : combine.apply(this.ticket, ticket);
+            return true;
+        }
+    }
+
+    /**
+     * Fetches and clears the current ticket, and refuses every ticket pushed after
+     *
+     * @return the active ticket
+     */
+    @Nullable
+    public T close() {
+        synchronized (this) {
+            this.closed = true;
+            final T ticket = this.ticket;
+            this.ticket = null;
+            return ticket;
+        }
     }
 
     /**

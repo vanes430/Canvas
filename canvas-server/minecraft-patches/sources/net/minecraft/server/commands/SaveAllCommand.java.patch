@@ -1,6 +1,29 @@
 --- a/net/minecraft/server/commands/SaveAllCommand.java
 +++ b/net/minecraft/server/commands/SaveAllCommand.java
-@@ -67,4 +_,16 @@
+@@ -32,6 +_,8 @@
+                 source.sendSuccess(() -> Component.translatable("commands.save.success"), true);
+             }
+         };
++        // held until every region has its ticket, so one saving early can't finish the count
++        regionCount.incrementAndGet();
+         for (final net.minecraft.server.level.ServerLevel world : server.getAllLevels()) {
+             world.regioniser.computeForAllRegions((region) -> {
+                 regionCount.getAndIncrement();
+@@ -40,7 +_,7 @@
+                     new io.canvasmc.canvas.util.ticket.SaveAllTicket(callback, (ex) -> {
+                         source.sendFailure(Component.literal(ERROR_FAILED.create().getMessage()));
+                         MinecraftServer.LOGGER.error(ERROR_FAILED.create().getMessage(), ex);
+-                    }, flush)
++                    }, flush), io.canvasmc.canvas.util.ticket.SaveAllTicket::and
+                 );
+             });
+         }
+@@ -63,8 +_,20 @@
+ 
+         // if no regions loaded, run callback
+         source.sendSuccess(() -> Component.literal("Saving " + totalCount.get() + " regions"), true);
+-        if (totalCount.get() == 0) callback.run();
++        callback.run();
          // Canvas end - region threading
          return 1;
      }

@@ -25,6 +25,57 @@
      private static TickRegionScheduler scheduler;
  
      public static TickRegionScheduler getScheduler() {
+@@ -104,6 +_,20 @@
+     public void onRegionDestroy(final ThreadedRegionizer.ThreadedRegion<TickRegionData, TickRegionSectionData> region) {
+         // nothing for now
+         io.canvasmc.canvas.tick.SchedulerUtil.getHandle().onRegionDestroy(region); // Canvas - region profiler
++        // Canvas start - region threading
++        final io.canvasmc.canvas.util.ticket.SaveAllTicket ticket = region.getData().canvas$saveAllTicket.close();
++        if (ticket != null) {
++
++            // if a region is destroyed when they have a ticket present, this could
++            // make the callback for the save-all command and such never actually
++            // complete, leaving the command execution in an incomplete state
++
++            // if a region dies, it's probably saved, or being merged into a region
++            // of which WILL save the combined data, or being split
++
++            ticket.callback().run();
++        }
++        // Canvas end - region threading
+     }
+ 
+     @Override
+@@ -128,13 +_,27 @@
+     @Override
+     public void preMerge(final ThreadedRegionizer.ThreadedRegion<TickRegionData, TickRegionSectionData> from,
+                          final ThreadedRegionizer.ThreadedRegion<TickRegionData, TickRegionSectionData> into) {
+-
++        // Canvas start - region threading
++        final io.canvasmc.canvas.util.ticket.SaveAllTicket ticket = from.getData().canvas$saveAllTicket.close();
++        if (ticket != null) into.getData().canvas$saveAllTicket.propagate(ticket, io.canvasmc.canvas.util.ticket.SaveAllTicket::and);
++        // Canvas end - region threading
+     }
+ 
+     @Override
+     public void preSplit(final ThreadedRegionizer.ThreadedRegion<TickRegionData, TickRegionSectionData> from,
+                          final java.util.List<ThreadedRegionizer.ThreadedRegion<TickRegionData, TickRegionSectionData>> into) {
+-
++        // Canvas start - region threading
++        final io.canvasmc.canvas.util.ticket.SaveAllTicket ticket = from.getData().canvas$saveAllTicket.close();
++        if (ticket != null) {
++            final AtomicInteger left = new AtomicInteger(into.size());
++            final io.canvasmc.canvas.util.ticket.SaveAllTicket share = new io.canvasmc.canvas.util.ticket.SaveAllTicket(() -> {
++                if (left.decrementAndGet() == 0) ticket.callback().run();
++            }, ticket.exceptionPropagator(), ticket.flush());
++            for (final ThreadedRegionizer.ThreadedRegion<TickRegionData, TickRegionSectionData> region : into) {
++                region.getData().canvas$saveAllTicket.propagate(share, io.canvasmc.canvas.util.ticket.SaveAllTicket::and);
++            }
++        }
++        // Canvas end - region threading
+     }
+ 
+     public static final class TickRegionSectionData implements ThreadedRegionizer.ThreadedRegionSectionData {}
 @@ -278,15 +_,25 @@
              boolean hasPacketsNew = false;
  

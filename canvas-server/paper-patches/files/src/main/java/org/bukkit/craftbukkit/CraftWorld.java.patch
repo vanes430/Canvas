@@ -9,7 +9,7 @@
          }
          return size;
      }
-@@ -409,14 +_,26 @@
+@@ -409,15 +_,27 @@
      @Override
      public boolean isChunkGenerated(int x, int z) {
          // Paper start - Fix this method
@@ -21,7 +21,7 @@
          ChunkAccess chunk = world.getChunkSource().getChunkAtImmediately(x, z);
          if (chunk != null) {
              return chunk instanceof ImposterProtoChunk || chunk instanceof net.minecraft.world.level.chunk.LevelChunk;
-+        }
+         }
 +        if (!ca.spottedleaf.moonrise.common.util.TickThread.isTickThreadFor(this.getHandle(), x, z)) { // Folia - region threading
 +            // Canvas start - region threading - waiting on the owning region can deadlock a region thread, so read the chunk without it
 +            try {
@@ -38,6 +38,19 @@
 +                return false;
 +            }
 +            // Canvas end - region threading
-         }
++        }
          final java.util.concurrent.CompletableFuture<ChunkAccess> future = new java.util.concurrent.CompletableFuture<>();
          ca.spottedleaf.moonrise.common.PlatformHooks.get().scheduleChunkLoad(
+             this.world, x, z, false, ChunkStatus.EMPTY, true, ca.spottedleaf.concurrentutil.util.Priority.NORMAL, future::complete
+@@ -1153,9 +_,9 @@
+         org.spigotmc.AsyncCatcher.catchOp("world save"); // Spigot
+         this.server.checkSaveState();
+         // Canvas start - region threading
+-        this.world.regioniser.computeForAllRegionsUnsynchronised((region) -> {
++        this.world.regioniser.computeForAllRegions((region) -> {
+             region.getData().canvas$saveAllTicket.propagate(
+-                new io.canvasmc.canvas.util.ticket.SaveAllTicket(() -> {}, (thrown) -> net.minecraft.server.MinecraftServer.LOGGER.error("Failed to save region", thrown), flush)
++                new io.canvasmc.canvas.util.ticket.SaveAllTicket(() -> {}, (thrown) -> net.minecraft.server.MinecraftServer.LOGGER.error("Failed to save region", thrown), flush), io.canvasmc.canvas.util.ticket.SaveAllTicket::and
+             );
+         });
+         // Canvas end - region threading
