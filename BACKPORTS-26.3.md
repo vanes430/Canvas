@@ -8,7 +8,7 @@
 | Backported fixes | 42 (builds 908–948, 951) |
 | Skipped (not applicable) | 7 items (8 commits) |
 | Deferred | 1 (`fd6328d3`) |
-| Optimizations (separate queue) | 9 backported (builds 949, 977, 980, 984-986, 992, 994-995), 5 queued |
+| Optimizations (separate queue) | 10 backported (builds 949, 977, 980, 984-986, 992, 994-995, 1104), 4 queued |
 
 ---
 
@@ -97,7 +97,7 @@
 
 ## Optimizations
 
-### Backported (9)
+### Backported (10)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
@@ -110,10 +110,11 @@
 | **992** | `0bfe3590` | `90f259a1` | `DONE` (adapted) | Suspend/resume flushing around TickRegions.drainOnePacket() and replace per-packet isTickThreadFor with canvas$flushSuspender |
 | **994** | `1d772418` | `980f6527` | `DONE` | Iterate worldData.getLocalPlayers() directly without allocating ObjectArrayList in TickRegions.drainOnePacket() |
 | **995** | `070f3a9b` | `354b41ec` | `DONE` | Send join ClientboundPlayerInfoUpdatePacket in batches of 200 entries (#364) |
+| **1104** | `b679d034` | `e4cd1f23` | `DONE` | Use cheaper nearest player check for spawning (bounded region-local-player scan with spectator skip and 24-block early exit instead of per-candidate `getNearestPlayer` world scans in `NaturalSpawner.spawnCategoryForPosition`) |
 
-### Remaining queue (5)
+### Remaining queue (4)
 
-`6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `b679d034` Cheaper nearest-player spawning · `0d51fb8c` Collision thread checks · `4f19441f` Root-locale TPS numbers.
+`6c907c03` Only copy tracked entity viewers · `0b3d2978` Minecraft2Bukkit conversion caching · `0d51fb8c` Collision thread checks · `4f19441f` Root-locale TPS numbers.
 
 <details>
 <summary>Upstream, chore, and structural commits in range (not fixes)</summary>
