@@ -1,5 +1,22 @@
 --- a/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BarrelBlockEntity.java
+@@ -106,6 +_,7 @@
+ 
+     public BarrelBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
+         super(BlockEntityType.BARREL, worldPosition, blockState);
++        this.items = io.canvasmc.canvas.world.inventory.TrackedStackList.withSize(this.getContainerSize()); // Canvas - optimize hoppers
+     }
+ 
+     @Override
+@@ -119,7 +_,7 @@
+     @Override
+     protected void loadAdditional(final ValueInput input) {
+         super.loadAdditional(input);
+-        this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
++        this.items = io.canvasmc.canvas.world.inventory.TrackedStackList.withSize(this.getContainerSize()); // Canvas - optimize hoppers
+         if (!this.tryLoadLootTable(input)) {
+             ContainerHelper.loadAllItems(input, this.items);
+         }
 @@ -170,6 +_,7 @@
  
      @Override
