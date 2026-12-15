@@ -1,15 +1,15 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4` + post-rebase `724eb283`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-14, 16 complete (163 triaged: 150 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125, 1128-1139], 9 skipped, 2 already present/superseded, 2 deferred; latest build 1139)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4` + post-rebase `724eb283`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** Complete — Batches 01-16 complete (174 triaged: 158 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125, 1128-1139, 1141-1148], 12 skipped, 2 already present/superseded, 2 deferred; latest build 1148)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–14, 16) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–16) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 163 |
-| Backported total (`Fixes`: 30 · `Correct Threading`: 31 · `Optimizations`: 89) | 150 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125, 1128-1139) |
-| Skipped (not applicable) | 9 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `a1bbe5da`, `0ee8711c`) |
+| Triaged | 174 |
+| Backported total (`Fixes`: 31 · `Correct Threading`: 31 · `Optimizations`: 96) | 158 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125, 1128-1139, 1141-1148) |
+| Skipped (not applicable) | 12 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `a1bbe5da`, `0ee8711c`, `1e4349b4`, `dfb739f3`, `1d218b49`) |
 | Already present / superseded | 2 (`82659102` already present in Batch 06 build 1017; `a95ab91b` superseded by `54e744b5` / build 1097) |
 | Deferred | 2 (`12ae80b6`, `f4dee687`) |
 
@@ -17,7 +17,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Fixes (30)
+## Fixes (31)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -51,6 +51,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1092** | 10 / Audit | `b10ab36b` | `98b2b7d4` | `DONE` | Return offline respawn locations without validating them — `CraftOfflinePlayer#getRespawnLocation` returns the stored respawn location directly instead of the cross-thread `findRespawnAndUseSpawnBlock` validation lookup (deep-audit backport; initially skipped policy-a) |
 | **1137** | 16 | `c363ceb8` | `05822491` | `DONE` | Create the console command source when the command runs (`DedicatedServer.handleConsoleInputs` falls back to `createCommandSourceStack()` when `input.source.getLevel() == null`) |
 | **1138** | 16 | `8ddc9fea` | `b8b92ebb` | `DONE` | Search treasure maps from the nearest ring, within the world border (`ChunkGenerator.findNearestMapStructure` skips rings/chunks outside `WorldBorder` unless `locateStructuresOutsideWorldBorder` is enabled) |
+| **1141** | 15 | `a394a3e0` | `e6f2eb8d` | `DONE` | Keep a canceled entity track refused until the player leaves view (`ChunkMap.TrackedEntity.canvas$refusedBy` remembers canceled `PlayerTrackEntityEvent` rejections across ticks until purge, disconnect, or `removePlayer`) |
 
 ---
 
@@ -92,7 +93,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Optimizations (89)
+## Optimizations (96)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -185,10 +186,17 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1135** | 16 | `6fdd48d1` | `0ffbe8c3` | `DONE` | Answer an entity's region ownership without a hash lookup (`Entity.canvas$worldData` volatile back-pointer checked in `RegionizedWorldData.hasEntity`) |
 | **1136** | 16 | `dea9d203` | `3aae3a4d` | `DONE` | Build `GenericGameEvent` only when something listens (`GameEventDispatcher.post` checks `GenericGameEvent.getHandlerList().getRegisteredListeners().length != 0`) |
 | **1139** | 16 | `724eb283` | `e61d43da` | `DONE` | Stop the push scan once it has what pushing reads (`ChunkEntitySlices` / `EntityLookup` / `Level.canvas$getPushableEntities` / `LivingEntity` early exit on `maxCollisions` + `maxCramming`, post-rebase `main`) |
+| **1142** | 15 | `2af72072` | `894b27c1` | `DONE` (adapted) | Only clean up hidden entities for removed entities a player hid (`ViewerVisibility.hold`/`release` gating `ServerLevel` `onEntityRemove` loop; EVD hunks skipped) |
+| **1143** | 15 | `84ee4f91` | `13719ac7` | `DONE` (adapted) | Skip players with nothing hidden when an entity is removed (`CraftPlayer.onEntityRemove` early-returns when `invertedVisibilityEntities.isEmpty()`; EVD hunk skipped) |
+| **1144** | 15 | `64f43be0` | `1581f2a0` | `DONE` | Track a bare interaction hitbox only near the viewer's reach (`ChunkMap.TrackedEntity.updatePlayer` clamps passenger-less `Interaction` `visibleRange` to `entityInteractionRange + width + 16.0`) |
+| **1145** | 15 | `1e88df68` | `1a0362bc` | `DONE` (adapted) | Hold a one-step head turn until the head stops or turns on (`ServerEntity.tick` defers `headTurn == 1` `ClientboundRotateHeadPacket` until `yHeadRot == canvas$lastSeenYHeadRot`; skipped `forceStateResync` hunk) |
+| **1146** | 15 | `56adbcb2` | `72c77d28` | `DONE` (adapted) | Let a collision push wait for the next tracker update (`Entity.canvas$collisionPush` restores `needsSync` for non-players with periodic `updateInterval`) |
+| **1147** | 15 | `b764cd11` | `dec470cd` | `DONE` | Build vehicle event locations only for vehicles that move (`AbstractBoat` & `AbstractMinecart` bitwise movement checks and listener guards for `VehicleUpdateEvent`/`VehicleMoveEvent`) |
+| **1148** | 15 | `63d90e92` | `1ed43782` | `DONE` | Ask whether an entity is pushable once per push check (`EntitySelector.pushableBy` drops redundant `!input.isPushable()` check already covered by `canCollideWithBukkit`) |
 
 ---
 
-## Skipped — not applicable to 26.1.2 (9)
+## Skipped — not applicable to 26.1.2 (12)
 
 | Magnolia | Batch | Policy | Reason |
 |---|---:|---|---|
@@ -201,6 +209,9 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | `ca2b7d53` | 10 | Policy-a | Load the whole stand-up area before validating respawn locations async — `getRespawnLocationAsync` API absent on ver/26.1.2. |
 | `a1bbe5da` | 14 | Policy-a | Index entity fluid trackers instead of iterating them — `EntityFluidInteraction.java` already uses an O(1) `Reference2ObjectArrayMap` (`trackerByFluid`) in 26.1.2. |
 | `0ee8711c` | 16 | Policy-a | Keep the fallback of object components (`AdventureCodecs.java`) — `ObjectComponent#fallback()` requires `adventure-api` 5.x; 26.1.2 pins `adventureVersion = "4.26.1"`. |
+| `1e4349b4` | 15 | Policy-a | Two-phase entity tracker tick — relies on >=26.4 entity-tracker refactor (`newPairingEntities`/`newSendEntityChanges`, `NearbyPlayers` counters, `UpdateInterval` enum, `InterpolationTracker`, and 26.3 `MoveSimulationType` API, all absent in 26.1.2). |
+| `dfb739f3` | 15 | Policy-a | Upstream EVD/tracker `ViewerVisibility.java` refactor — target class does not exist in 26.1.2. |
+| `1d218b49` | 15 | Policy-a | `fixPassengerDesync()` / tracker passenger desync — target `fixPassengerDesync()` method is absent in 26.1.2. |
 
 <details>
 <summary>Verification evidence for skipped items</summary>
@@ -213,6 +224,9 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 - `ca2b7d53`: `getRespawnLocationAsync` is absent on ver/26.1.2 — grep-verified across the tree (no matches), so the async respawn-location validation API this commit modifies does not exist to port to. (`b10ab36b` was initially skipped for the same reason but was backported by the deep audit as build 1092 / `98b2b7d4`: `CraftOfflinePlayer#getRespawnLocation` now returns the stored location directly instead of the cross-thread validation lookup.)
 - `a1bbe5da`: `EntityFluidInteraction.java` on ver/26.1.2 already stores fluid trackers in `private final Map<TagKey<Fluid>, EntityFluidInteraction.Tracker> trackerByFluid = new Reference2ObjectArrayMap<>()` with direct `trackerByFluid.get(fluid)` lookups, so there is no `fluidTrackers` list iteration to replace.
 - `0ee8711c`: `canvas-api/build.gradle.kts` on ver/26.1.2 pins `adventureVersion = "4.26.1"`; `ObjectComponent#fallback()` is an `adventure-api` 5.x addition absent in 4.26.1.
+- `1e4349b4`: Requires the >=26.4 two-phase entity-tracker refactor (`newPairingEntities`/`newSendEntityChanges`, `NearbyPlayers` wake/removed counters, `UpdateInterval` enum, `InterpolationTracker`, and 26.3 `MoveSimulationType`), all absent on ver/26.1.2.
+- `dfb739f3`: Targets upstream EVD/tracker `ViewerVisibility.java`, which does not exist on ver/26.1.2.
+- `1d218b49`: Targets `fixPassengerDesync()`, which does not exist on ver/26.1.2.
 
 </details>
 
