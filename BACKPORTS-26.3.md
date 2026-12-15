@@ -8,7 +8,7 @@
 | Backported fixes | 42 (builds 908–948, 951) |
 | Skipped (not applicable) | 7 items (8 commits) |
 | Deferred | 1 (`fd6328d3`) |
-| Optimizations (separate queue) | 13 backported (builds 949, 977, 980, 984-986, 992, 994-995, 1104, 1115, 1126-1127), 1 queued |
+| Optimizations (separate queue) | 14 backported (builds 949, 977, 980, 984-986, 992, 994-995, 1104, 1115, 1126-1127, 1140), 0 queued |
 
 ---
 
@@ -97,7 +97,7 @@
 
 ## Optimizations
 
-### Backported (13)
+### Backported (14)
 
 | Build | Upstream | Fork | Status | Summary |
 |---:|---|---|---|---|
@@ -114,10 +114,11 @@
 | **1115** | `0d51fb8c` | `03fec4ca` | `DONE` | Optimize collision thread checks (add `TickThread.isTickThreadFor(Level, int, int, int, int, int)` buffer overload and hoist `ownsEveryChunk` / `searchingOneChunk` in `CollisionUtil`) |
 | **1126** | `0b3d2978` | `cbf7ac8a` | `DONE` | Optimize Minecraft2Bukkit entity type conversion caching (hoist config read, gate lookup and `putIfAbsent` behind it, enable `cacheMinecraft2BukkitEntityTypeConversion` by default) |
 | **1127** | `4f19441f` | `660bb36e` | `DONE` (adapted) | Use root locale for TPS numbers in `/tps` (`CommandServerHealth` uses `DecimalFormatSymbols.getInstance(Locale.ROOT)`) |
+| **1140** | `6c907c03` | `d451e077` | `DONE` | Only copy tracked entity viewers when removing them (`ChunkMap.TrackedEntity.updatePlayers` collects `toRemove` only when players leave instead of copying `seenBy` every chunk update) |
 
-### Remaining queue (1)
+### Remaining queue (0)
 
-`6c907c03` Only copy tracked entity viewers.
+None — all 14 queued 26.3 optimizations have been backported.
 
 <details>
 <summary>Upstream, chore, and structural commits in range (not fixes)</summary>
