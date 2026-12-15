@@ -8,6 +8,86 @@
  
      public ChunkGenerator(final BiomeSource biomeSource) {
          this(biomeSource, biome -> biome.value().getGenerationSettings());
+@@ -191,12 +_,22 @@
+         if (!randomSpreadEntries.isEmpty()) {
+             int chunkOriginX = SectionPos.blockToSectionCoord(pos.getX());
+             int chunkOriginZ = SectionPos.blockToSectionCoord(pos.getZ());
++            final net.minecraft.world.level.border.@Nullable WorldBorder worldBorder = level.paperConfig().environment.locateStructuresOutsideWorldBorder ? null : level.getWorldBorder(); // Canvas - fix treasure map search
+ 
+             for (int radius = 0; radius <= maxSearchRadius; radius++) {
+                 boolean foundSomething = false;
++                boolean insideWorldBorder = worldBorder == null; // Canvas - fix treasure map search
+ 
+                 for (Entry<StructurePlacement, Set<Holder<Structure>>> entry : randomSpreadEntries) {
+                     RandomSpreadStructurePlacement randomPlacement = (RandomSpreadStructurePlacement)entry.getKey();
++                    // Canvas start - fix treasure map search
++                    if (worldBorder != null) {
++                        if (isRingOutsideWorldBorder(worldBorder, chunkOriginX, chunkOriginZ, radius, randomPlacement.spacing())) {
++                            continue;
++                        }
++                        insideWorldBorder = true;
++                    }
++                    // Canvas end - fix treasure map search
+                     Pair<BlockPos, Holder<Structure>> structurePos = getNearestGeneratedStructure(
+                         entry.getValue(),
+                         level,
+@@ -206,7 +_,8 @@
+                         radius,
+                         createReference,
+                         generatorState.getLevelSeed(),
+-                        randomPlacement
++                        randomPlacement,
++                        worldBorder // Canvas - fix treasure map search
+                     );
+                     if (structurePos != null) {
+                         foundSomething = true;
+@@ -221,12 +_,28 @@
+                 if (foundSomething) {
+                     return nearest;
+                 }
++                // Canvas start - fix treasure map search
++                if (!insideWorldBorder) {
++                    break;
++                }
++                // Canvas end - fix treasure map search
+             }
+         }
+ 
+         return nearest;
+     }
+ 
++    // Canvas start - fix treasure map search
++    private static boolean isRingOutsideWorldBorder(final net.minecraft.world.level.border.WorldBorder worldBorder, final int chunkOriginX, final int chunkOriginZ, final int radius, final int spacing) {
++        int gridX = Math.floorDiv(chunkOriginX, spacing);
++        int gridZ = Math.floorDiv(chunkOriginZ, spacing);
++        return SectionPos.sectionToBlockCoord((gridX + radius) * spacing, 15) >= worldBorder.getMaxX()
++            && SectionPos.sectionToBlockCoord((gridX - radius + 1) * spacing - 1, 15) < worldBorder.getMinX()
++            && SectionPos.sectionToBlockCoord((gridZ + radius) * spacing, 15) >= worldBorder.getMaxZ()
++            && SectionPos.sectionToBlockCoord((gridZ - radius + 1) * spacing - 1, 15) < worldBorder.getMinZ();
++    }
++    // Canvas end - fix treasure map search
++
+     private @Nullable Pair<BlockPos, Holder<Structure>> getNearestGeneratedStructure(
+         final Set<Holder<Structure>> structures,
+         final ServerLevel level,
+@@ -270,7 +_,8 @@
+         final int radius,
+         final boolean createReference,
+         final long seed,
+-        final RandomSpreadStructurePlacement config
++        final RandomSpreadStructurePlacement config,
++        final net.minecraft.world.level.border.@Nullable WorldBorder worldBorder // Canvas - fix treasure map search
+     ) {
+         int spacing = config.spacing();
+ 
+@@ -286,6 +_,7 @@
+                     int sectorX = chunkOriginX + spacing * x;
+                     int sectorZ = chunkOriginZ + spacing * z;
+                     ChunkPos chunkTarget = config.getPotentialStructureChunk(seed, sectorX, sectorZ);
++                    if (worldBorder != null && !worldBorder.isChunkInBounds(chunkTarget.x(), chunkTarget.z())) continue; // Canvas - fix treasure map search
+                     Pair<BlockPos, Holder<Structure>> generating = getStructureGeneratingAt(
+                         structures, level, structureManager, createReference, config, chunkTarget
+                     );
 @@ -502,23 +_,50 @@
          final Holder<Biome> biome, final StructureManager structureManager, final MobCategory mobCategory, final BlockPos pos
      ) {
@@ -56,7 +136,7 @@
 +                    ChunkAccess startChunk = chunk != null && key == chunk.coordinateKey ? chunk : structureManager.level.getChunk(ChunkPos.getX(key), ChunkPos.getZ(key), ChunkStatus.STRUCTURE_STARTS);
 +                    SectionPos sectionPos = SectionPos.of(ChunkPos.unpack(key), structureManager.level.getMinSectionY());
 +                    StructureStart start = structureManager.getStartForStructure(sectionPos, structure, startChunk);
-+                    if (start != null && start.isValid()
++                    if (start != null
 +                        && (override.boundingBox() == StructureSpawnOverride.BoundingBoxType.PIECE
 +                            ? structureManager.structureHasPieceAt(pos, start)
 +                            : start.getBoundingBox().isInside(pos))) {
