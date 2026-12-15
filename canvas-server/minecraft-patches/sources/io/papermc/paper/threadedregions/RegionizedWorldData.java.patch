@@ -27,6 +27,14 @@
  import java.util.ArrayList;
  import java.util.Arrays;
  import java.util.Collection;
+@@ -86,6 +_,7 @@
+             }
+             for (final Entity entity : from.allEntities) {
+                 into.allEntities.add(entity);
++                entity.canvas$worldData = into; // Canvas - optimize thread check
+                 entity.updateTicks(fromTickOffset, fromRedstoneTimeOffset);
+                 entity.getBukkitEntity().taskScheduler.registerTo(into.entitySchedulerTickList);
+             }
 @@ -120,7 +_,13 @@
              }
              for (final TickingBlockEntity tileEntityWrapped : from.blockEntityTickers) {
@@ -62,6 +70,14 @@
          }
  
          @Override
+@@ -185,6 +_,7 @@
+                 // the chunk holder must _exist_, and so the region section exists.
+                 final RegionizedWorldData into = regionToData.get(CoordinateUtils.getChunkKey(pos.x() >> chunkToRegionShift, pos.z() >> chunkToRegionShift));
+                 into.allEntities.add(entity);
++                entity.canvas$worldData = into; // Canvas - optimize thread check
+                 // Note: entityTickList is a subset of allEntities
+                 if (from.entityTickList.contains(entity)) {
+                     into.entityTickList.add(entity);
 @@ -248,7 +_,18 @@
                    //       marked as removed. So if there is no section, it's probably removed!
              }
@@ -243,12 +259,10 @@
  
              try {
                  conn.tick();
-@@ -551,6 +_,15 @@
- 
-     public List<ServerPlayer> getLocalPlayers() {
+@@ -553,6 +_,15 @@
          return this.localPlayers;
-+    }
-+
+     }
+ 
 +    public ServerPlayer getRandomLocalPlayer() {
 +        final List<ServerPlayer> list = new ObjectArrayList<>(this.getLocalPlayers());
 +        list.removeIf((ServerPlayer player) -> {
@@ -256,6 +270,33 @@
 +        });
 +
 +        return list.isEmpty() ? null : list.get(this.simpleUnsafeLocalRandom.nextInt(list.size()));
++    }
++
+     public void addLoadedEntity(final Entity entity) {
+         this.loadedEntities.add(entity);
+     }
+@@ -605,6 +_,7 @@
+             throw new IllegalArgumentException("Entity " + entity + " is not under this region's control");
+         }
+         if (this.allEntities.add(entity)) {
++            entity.canvas$worldData = this; // Canvas - optimize thread check
+             if (entity instanceof ServerPlayer player) {
+                 this.localPlayers.add(player);
+                 player.getBukkitEntity().updateRegion(this);
+@@ -614,7 +_,7 @@
      }
  
-     public void addLoadedEntity(final Entity entity) {
+     public boolean hasEntity(final Entity entity) {
+-        return this.allEntities.contains(entity);
++        return entity.canvas$worldData == this || this.allEntities.contains(entity); // Canvas - optimize thread check
+     }
+ 
+     public void removeEntity(final Entity entity) {
+@@ -622,6 +_,7 @@
+             throw new IllegalArgumentException("Entity " + entity + " is not under this region's control");
+         }
+         if (this.allEntities.remove(entity)) {
++            entity.canvas$worldData = null; // Canvas - optimize thread check
+             if (entity instanceof ServerPlayer player) {
+                 this.localPlayers.remove(player);
+                 player.getBukkitEntity().updateRegion(null);
