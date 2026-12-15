@@ -1,15 +1,15 @@
 # Backports from Magnolia (`MagnoliaLLC/Canvas`)
 
 > **Hub:** [BACKPORTS.md](BACKPORTS.md) · **Previous campaign:** [BACKPORTS-LOPHINE.md](BACKPORTS-LOPHINE.md)  
-> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-14 complete (150 triaged: 138 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125], 8 skipped, 2 already present/superseded, 2 deferred; latest build 1125)
+> **Source:** [`MagnoliaLLC/Canvas`](https://github.com/MagnoliaLLC/Canvas) (`main` @ `8ae7b5e4` + post-rebase `724eb283`, GPL-3.0) · **Base:** `40dccea0` (build 957) · **Status:** In progress — Batches 01-14, 16 complete (163 triaged: 150 backported [builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125, 1128-1139], 9 skipped, 2 already present/superseded, 2 deferred; latest build 1139)
 
-This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–14) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
+This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batches (01–14, 16) and organized below into **Fixes**, **Correct Threading**, and **Optimizations**.
 
 | Outcome | Count |
 |---|---:|
-| Triaged | 150 |
-| Backported total (`Fixes`: 28 · `Correct Threading`: 31 · `Optimizations`: 79) | 138 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125) |
-| Skipped (not applicable) | 8 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `a1bbe5da`) |
+| Triaged | 163 |
+| Backported total (`Fixes`: 30 · `Correct Threading`: 31 · `Optimizations`: 89) | 150 (builds 958-976, 978-979, 981-983, 987-991, 993, 996-1006, 1007-1032, 1034-1044, 1058-1066, 1067-1075, 1076-1088, 1092, 1096-1103, 1105-1114, 1116-1125, 1128-1139) |
+| Skipped (not applicable) | 9 (`f2f6965c`, `438c056c`, `7e1a1e69`, `ab9bd77d`, `56ff9f4c`, `ad6391b0`, `ca2b7d53`, `a1bbe5da`, `0ee8711c`) |
 | Already present / superseded | 2 (`82659102` already present in Batch 06 build 1017; `a95ab91b` superseded by `54e744b5` / build 1097) |
 | Deferred | 2 (`12ae80b6`, `f4dee687`) |
 
@@ -17,7 +17,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Fixes (28)
+## Fixes (30)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -49,6 +49,8 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1075** | 10 | `a12904de` | `76cd2b5e` | `DONE` | Find a profiled region's split successor by its section (shift center chunk coords by `sectionChunkShift` before split-map lookup) |
 | **1082** | 11 | `60662504` | `e8ce6572` | `DONE` | Wake a resting mob when a section around it is swapped or written directly (block-write counter moved onto `PalettedContainer`, `RestFingerprint` remembers each captured section's slot) |
 | **1092** | 10 / Audit | `b10ab36b` | `98b2b7d4` | `DONE` | Return offline respawn locations without validating them — `CraftOfflinePlayer#getRespawnLocation` returns the stored respawn location directly instead of the cross-thread `findRespawnAndUseSpawnBlock` validation lookup (deep-audit backport; initially skipped policy-a) |
+| **1137** | 16 | `c363ceb8` | `05822491` | `DONE` | Create the console command source when the command runs (`DedicatedServer.handleConsoleInputs` falls back to `createCommandSourceStack()` when `input.source.getLevel() == null`) |
+| **1138** | 16 | `8ddc9fea` | `b8b92ebb` | `DONE` | Search treasure maps from the nearest ring, within the world border (`ChunkGenerator.findNearestMapStructure` skips rings/chunks outside `WorldBorder` unless `locateStructuresOutsideWorldBorder` is enabled) |
 
 ---
 
@@ -90,7 +92,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 
 ---
 
-## Optimizations (79)
+## Optimizations (89)
 
 | Build | Batch | Magnolia | Fork | Status | Summary |
 |---:|---:|---|---|---|---|
@@ -173,10 +175,20 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | **1123** | 14 | `cc9d2ef3` | `e55c2376` | `DONE` | Check a neighbor update source's ownership once (`canvas$sourceOwned` byte memoization in `CollectingNeighborUpdater.MultiNeighborUpdate` with 26-block radius probe) |
 | **1124** | 14 | `b4f75391` | `d4880167` | `DONE` | Count redstone torch toggles per position (`RedstoneTorchBlock.Toggles` combining `ArrayDeque` + `Long2IntOpenHashMap` across `RegionizedWorldData` and `RedstoneTorchBlock`) |
 | **1125** | 14 | `43bb801f` | `a709a161` | `DONE` (adapted) | Share cached block data with physics events (`BlockStateBase.canvas$sharedBlockData()` in `Level` and `NeighborUpdater`, avoiding per-event `.clone()`; EVD-only hunk skipped) |
+| **1128** | 16 | `77f95c8a` | `d2615ce6` | `DONE` | Format numbers with the root locale (`CpuInfoReport` `String.format(Locale.ROOT, ...)`, `RegionizedTpsBar` & `RegionizedRamBar` `DecimalFormatSymbols.getInstance(Locale.ROOT)`) |
+| **1129** | 16 | `68439a7a` | `e7263566` | `DONE` | Convert an adventure component once for every packet it is sent in (weak-keyed Guava `CONVERTED` cache on `AdventureComponent`) |
+| **1130** | 16 | `eac3d2ff` | `29eaa295` | `DONE` | Answer whether an adventure component is plain text without converting it (`AdventureComponent.tryCollapseToString()`) |
+| **1131** | 16 | `0551923c` | `dc7ccb81` | `DONE` | Compare adventure components without converting them (`AdventureComponent.equals` wrapper fast path) |
+| **1132** | 16 | `297170b5` | `23c5cf3c` | `DONE` | Write three- to five-byte VarInts and VarLongs in whole words (`VarInt.write` and `VarLong.write` using `writeMedium`/`writeInt` + trailing `writeByte`) |
+| **1133** | 16 | `3a6103c6` | `20be96d5` | `DONE` | Copy fixed-size long arrays into heap buffers in one pass (`FriendlyByteBuf.writeFixedSizeLongArray` `VarHandle` bulk copy for big-endian heap buffers) |
+| **1134** | 16 | `40939efd` | `b43063be` | `DONE` (adapted) | Keep a mob's air supply off the wire (direct `SynchedEntityData.DataItem.setValue` + `onSyncedDataUpdated` for non-`ServerPlayer` in `Entity#setAirSupply`) |
+| **1135** | 16 | `6fdd48d1` | `0ffbe8c3` | `DONE` | Answer an entity's region ownership without a hash lookup (`Entity.canvas$worldData` volatile back-pointer checked in `RegionizedWorldData.hasEntity`) |
+| **1136** | 16 | `dea9d203` | `3aae3a4d` | `DONE` | Build `GenericGameEvent` only when something listens (`GameEventDispatcher.post` checks `GenericGameEvent.getHandlerList().getRegisteredListeners().length != 0`) |
+| **1139** | 16 | `724eb283` | `e61d43da` | `DONE` | Stop the push scan once it has what pushing reads (`ChunkEntitySlices` / `EntityLookup` / `Level.canvas$getPushableEntities` / `LivingEntity` early exit on `maxCollisions` + `maxCramming`, post-rebase `main`) |
 
 ---
 
-## Skipped — not applicable to 26.1.2 (8)
+## Skipped — not applicable to 26.1.2 (9)
 
 | Magnolia | Batch | Policy | Reason |
 |---|---:|---|---|
@@ -188,6 +200,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 | `ad6391b0` | 09 | Policy-a | Fix Restricted Command API — `CommandBox.java` absent on ver/26.1.2. |
 | `ca2b7d53` | 10 | Policy-a | Load the whole stand-up area before validating respawn locations async — `getRespawnLocationAsync` API absent on ver/26.1.2. |
 | `a1bbe5da` | 14 | Policy-a | Index entity fluid trackers instead of iterating them — `EntityFluidInteraction.java` already uses an O(1) `Reference2ObjectArrayMap` (`trackerByFluid`) in 26.1.2. |
+| `0ee8711c` | 16 | Policy-a | Keep the fallback of object components (`AdventureCodecs.java`) — `ObjectComponent#fallback()` requires `adventure-api` 5.x; 26.1.2 pins `adventureVersion = "4.26.1"`. |
 
 <details>
 <summary>Verification evidence for skipped items</summary>
@@ -199,6 +212,7 @@ This log tracks selective backports from `MagnoliaLLC/Canvas` executed in batche
 - `ad6391b0`: Fix Restricted Command API — `CommandBox.java` is absent on ver/26.1.2.
 - `ca2b7d53`: `getRespawnLocationAsync` is absent on ver/26.1.2 — grep-verified across the tree (no matches), so the async respawn-location validation API this commit modifies does not exist to port to. (`b10ab36b` was initially skipped for the same reason but was backported by the deep audit as build 1092 / `98b2b7d4`: `CraftOfflinePlayer#getRespawnLocation` now returns the stored location directly instead of the cross-thread validation lookup.)
 - `a1bbe5da`: `EntityFluidInteraction.java` on ver/26.1.2 already stores fluid trackers in `private final Map<TagKey<Fluid>, EntityFluidInteraction.Tracker> trackerByFluid = new Reference2ObjectArrayMap<>()` with direct `trackerByFluid.get(fluid)` lookups, so there is no `fluidTrackers` list iteration to replace.
+- `0ee8711c`: `canvas-api/build.gradle.kts` on ver/26.1.2 pins `adventureVersion = "4.26.1"`; `ObjectComponent#fallback()` is an `adventure-api` 5.x addition absent in 4.26.1.
 
 </details>
 
