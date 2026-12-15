@@ -40,6 +40,14 @@
              entry.updatePlayer(this.getHandle());
          }
  
+@@ -2115,6 +_,7 @@
+     // Paper end
+ 
+     public void onEntityRemove(Entity entity) {
++        if (this.invertedVisibilityEntities.isEmpty()) return; // Canvas - optimize visibility api
+         this.invertedVisibilityEntities.remove(entity.getUUID());
+     }
+ 
 @@ -2125,8 +_,14 @@
  
      @Override
