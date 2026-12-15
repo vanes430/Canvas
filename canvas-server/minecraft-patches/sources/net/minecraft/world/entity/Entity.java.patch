@@ -563,6 +563,35 @@
                  if (this.level.paperConfig().collisions.onlyPlayersCollide && !(entity instanceof ServerPlayer || this instanceof ServerPlayer)) return; // Paper - Collision option for requiring a player participant
                  double xa = entity.getX() - this.getX();
                  double za = entity.getZ() - this.getZ();
+@@ -2342,16 +_,26 @@
+                     xa *= 0.05F;
+                     za *= 0.05F;
+                     if (!this.isVehicle() && this.isPushable()) {
+-                        this.push(-xa, 0.0, -za);
++                        this.canvas$collisionPush(-xa, -za); // Canvas - optimize collision pushes
+                     }
+ 
+                     if (!entity.isVehicle() && entity.isPushable()) {
+-                        entity.push(xa, 0.0, za);
++                        entity.canvas$collisionPush(xa, za); // Canvas - optimize collision pushes
+                     }
+                 }
+             }
+         }
+     }
++
++    // Canvas start - optimize collision pushes
++    private void canvas$collisionPush(final double xa, final double za) {
++        final boolean needsSync = this.needsSync;
++        this.push(xa, 0.0, za);
++        if (!(this instanceof ServerPlayer) && this.getType().updateInterval() != Integer.MAX_VALUE) { // Canvas - hasUpdateInterval() equivalent; never-updating types must sync immediately
++            this.needsSync = needsSync;
++        }
++    }
++    // Canvas end - optimize collision pushes
+ 
+     public void push(final Vec3 impulse) {
+         if (impulse.isFinite()) {
 @@ -3315,6 +_,7 @@
              } // Folia - region threading - suppress entire event logic during worldgen
              if (this.isPassenger()) {
