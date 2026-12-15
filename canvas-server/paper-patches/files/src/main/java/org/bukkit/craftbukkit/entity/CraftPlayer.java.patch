@@ -11,6 +11,17 @@
      private int hash = 0;
      private double health = 20;
      private boolean scaledHealth = false;
+@@ -1923,6 +_,10 @@
+         }
+         // Canvas end - fix folia visibility api
+ 
++        if (!(entity instanceof Player)) {
++            io.canvasmc.canvas.util.ViewerVisibility.hold(uuid); // Canvas - optimize visibility api
++        }
++
+         return true;
+     }
+ 
 @@ -1938,7 +_,7 @@
          // Paper end
          ChunkMap tracker = ((ServerLevel) this.getHandle().level()).getChunkSource().chunkMap;
